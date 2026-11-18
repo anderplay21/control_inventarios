@@ -1,0 +1,91 @@
+# Comparativo Alegra vs. módulo ERP de `control_inventarios`
+
+Revisado el 18 de noviembre de 2026 contra el código de `main` (commit `b798ccd`).
+
+Complementa la sección 10 de [mapeo-alegra.md](mapeo-alegra.md). Esa sección se armó leyendo solo los nombres de modelos y endpoints. Este documento lee los modelos, el motor contable (`core/erp_motor.py`), los servicios (`core/erp_*.py`) y los endpoints. En varios puntos corrige lo que dice el mapeo.
+
+Leyenda: ✅ existe y funciona · 🟡 existe a medias · ❌ no existe.
+
+## 1. Correcciones al mapeo
+
+| Lo que dice el mapeo | Lo que hay en el código |
+|---|---|
+| Faltan las cuentas CxC y CxP por tercero | `ERPTercero` ya tiene `cuenta_cxc_id` y `cuenta_cxp_id`. Lo que falta es que el motor las use: `erp_motor.cuenta_para` solo consulta `ERPReglaContable` (evento, papel, condición) |
+| No hay catálogo de retenciones | `ERPReglaImpuesto` ya es ese catálogo: tiene concepto, tarifa, base mínima en UVT y en pesos, municipio, vigencia y exclusión de autorretenedores. `/erp/ingresos/pagos-recibidos/retenciones/conceptos` lo usa. Faltan las cuentas separadas de retención practicada y soportada, y las retenciones asumidas |
+| `ERPPago` admite una factura por pago | Del lado de ingresos ya está resuelto: `ERPReciboCaja` paga varias facturas, registra anticipos y otros ingresos con retenciones (spec `erp/pagos-recibidos-registro`). **El hueco está en egresos:** el pago a proveedores sigue siendo de una factura por pago |
+| Falta la nota débito de ventas | Ya existe: `POST /erp/ingresos/facturas/{id}/notas-debito` y el evento `VENTA_NOTA_DEBITO` |
+| Falta la plantilla PUC precargada | `core/erp_semilla.py` siembra un PUC operativo de unas 136 cuentas, con sus reglas y parámetros, desde `POST /erp/contabilidad/sembrar`. Faltan el PUC completo hasta el nivel de cuenta (4 dígitos), la importación de un catálogo propio y el flujo de saldos iniciales |
+| Los estados financieros no filtran por centro de costo | El balance de comprobación y el estado de resultados ya reciben `centro_costo_id`. Faltan el comparativo, el análisis vertical, la vista resumida y la exportación |
+
+## 2. Hallazgos que el mapeo no menciona
+
+1. **El tercero de cada línea contable se guarda como el id convertido a texto.** El motor escribe `tercero=str(ln.tercero_id)` en `erp_comprobante_lineas.tercero` (`erp_motor.py:362`). El libro mayor y el libro diario devuelven ese texto tal cual, así que la columna "tercero" muestra `"17"` en vez del nombre. Los comprobantes manuales guardan texto libre en la misma columna. Esto confirma la prioridad 1 y además sirve para el backfill: los valores que son solo dígitos y coinciden con un `ERPTercero` se migran directamente.
+2. **La factura de proveedor no tiene líneas ni tercero.** `ERPFacturaProveedor` solo guarda totales, `proveedor_nombre` y `proveedor_nit`. Sin líneas no es posible comprar contra una cuenta contable, aplicar un impuesto por concepto ni calcular retenciones por concepto. Es un requisito previo de las prioridades 4 y 5.
+3. **La factura de venta no tiene catálogo de ítems.** `ERPLineaFacturaCliente.item_id` existe sin clave foránea, reservado para el futuro. Por eso la jerarquía "cuenta del ítem" de la prioridad 2 solo se puede aplicar a lo que llega del WMS (`wms_contable.py`). Para el resto queda como un punto de extensión.
+4. **`ERPTipoImpuesto` mezcla impuestos y retenciones en el mismo enum** (`IVA`, `RETENCION_FUENTE`, `RETENCION_ICA`…). Además tiene solo dos cuentas, débito y crédito, y convive con `ERPReglaImpuesto`. Hay dos fuentes de verdad para lo tributario.
+5. **El flujo de caja de `/erp/reportes/flujo-caja` sale de los bancos**, no del método indirecto. Es útil para tesorería, pero no es el estado de flujo de efectivo.
+6. **CxP tiene errores además de huecos.**
+   - `POST /erp/cxp/facturas` deja la factura en `BORRADOR` aunque ya la contabilizó. Además mete todas las retenciones en la 236540 y no impide registrar dos veces el mismo número de un mismo proveedor.
+   - `POST /erp/pagos` a proveedor deja el saldo en cero cuando se paga de más, pero asienta el monto completo. Tampoco bloquea la factura ni crea el movimiento bancario.
+   - `erp.py` importa WMS dentro de la función para saldar las recepciones (220510).
+7. **La semilla tiene mal dos códigos de retención.** Usa la 236525 como «Honorarios» y la 236530 como «Servicios». En el PUC, la 236515 es honorarios, la 236525 es servicios y la 236530 es arrendamientos. La corrección va en P3.
+8. **Los reportes tienen detalles a corregir.**
+   - El estado de resultados suma a «gastos» los no operacionales (53) y el impuesto de renta (54), así que la utilidad operacional sale mal.
+   - El estado de situación financiera ya acepta `comparar_con`.
+   - `ERPReportes.tsx` todavía consume las rutas viejas de `erp.py`, y el flujo de caja de `erp.py` no filtra por empresa.
+   - En la semilla faltan la 3610 «Pérdida del ejercicio» y la 3710 «Pérdidas acumuladas».
+9. **El esquema se migra al arrancar** (`main._migrar_esquema`, con `IF NOT EXISTS`) y hay un esquema por cliente. Los changes nuevos tienen que seguir ese patrón y ser idempotentes.
+
+## 3. Comparativo por capacidad
+
+| Capacidad (Alegra) | Estado | Qué falta | Change |
+|---|---|---|---|
+| Plan de cuentas jerárquico | ✅ | — | — |
+| PUC precargado completo · importar catálogo · exportar | 🟡 | PUC completo hasta 4 dígitos, importación CSV/Excel y exportación | P2 |
+| Saldos iniciales | ❌ | Carga en período 0 con comprobante SI, por cuenta, tercero y centro de costo | P2 |
+| Parametrización contable (cuentas por defecto) | ✅ | `ERPReglaContable` por evento y papel | — |
+| Jerarquía cuenta propia → cuenta por defecto | ❌ | Que el motor resuelva en orden: ítem, tercero, impuesto, regla | P2 |
+| Recontabilizar periodos abiertos | ❌ | Reproceso de eventos en los periodos abiertos al cambiar la parametrización | P2 |
+| Comprobante contable con tercero (FK) | 🟡 | Hoy el tercero es texto | **P1** |
+| Tipos de comprobante y numeraciones editables | 🟡 | Hoy es un enum fijo. `ERPConsecutivo` ya numera por prefijo | P6 |
+| Periodos: cierre y reapertura mensual | ✅ | — | — |
+| Cierre anual (CA) y cierre por tercero | ❌ | Asiento de cierre en el período 13 y bloqueo | P6 |
+| Centros de costo | ✅ | — | — |
+| Terceros con DV y responsabilidades | ✅ | — | — |
+| Impuestos con 4 cuentas · INC/ICUI/ICL · acreditable | 🟡 | Separar impuesto de retención, 4 cuentas y tipos | P3 |
+| Catálogo de retenciones | 🟡 | Cuentas practicada y soportada, retenciones asumidas, catálogo semilla completo, ReteICA por municipio | P3 |
+| Factura de venta · resolución DIAN · NC · ND · retenciones · anticipos | ✅ | Factura recurrente, cotización → remisión → factura | Fuera de las 7 prioridades |
+| Recibos de caja multi-factura, anticipos y otros ingresos | ✅ | — | — |
+| Comprobante de egreso multi-factura, pagos a cuentas y anticipos a proveedores | ❌ | Todo | P4 |
+| Factura de compra con líneas (ítem o cuenta) | ❌ | Líneas, tercero, impuestos y retenciones por línea | P5 |
+| Documento soporte y nota de ajuste | ❌ | Todo (la transmisión DIAN queda como interfaz) | P5 |
+| Notas de compra (devolución o ND al proveedor) | ❌ | Todo | P5 |
+| Importación de XML DIAN de compras | ❌ | Lectura del UBL, mapeo y control de duplicados por CUFE | P5 |
+| Bancos, movimientos y conciliación | ✅ | Transferencias entre cuentas, saldo inicial con asiento, tipos tarjeta y caja | Fuera de las 7 prioridades |
+| Multimoneda y diferencia en cambio (DTB) | 🟡 | Ajuste por diferencia en cambio y su reporte | Fuera de las 7 prioridades |
+| Activos fijos y depreciación | ✅ | Verificar el asiento de alta | — |
+| Libro diario, mayor y balance de comprobación | ✅ | La columna tercero muestra el id (P1) | P1 |
+| ER y ESF con filtro de centro de costo | ✅ | Comparativo interanual, análisis vertical, vista resumida y Excel/PDF | P7 |
+| Flujo de efectivo indirecto | ❌ | Mapeo configurable de conceptos a cuentas | P7 |
+| Auxiliar y balance por tercero | ❌ | Depende de P1 | P7 |
+| Impuestos y retenciones · F300 · F350 | 🟡 | Hoy solo existe `/tributacion/simular` | P7 |
+| Exógena 1001–2276 | ❌ | Todo | P7 |
+| Certificados de retención | ❌ | Depende de P1 y P3 | P7 |
+| Auditoría | ✅ | — | — |
+| Presupuestos, proyectos, ABC, EPM y consolidación | ✅ | Ventaja propia: Alegra no los tiene | — |
+
+## 4. Secuencia de desarrollo
+
+Cada prioridad tiene su change de OpenSpec en `openspec/changes/`:
+
+| # | Change | Depende de |
+|---|---|---|
+| 1 | `erp-tercero-en-asientos` | — |
+| 2 | `erp-catalogo-cuentas-y-saldos-iniciales` | 1 |
+| 3 | `erp-impuestos-y-retenciones` | 2 (cuentas de la semilla) |
+| 4 | `erp-pagos-egresos` | 1 y 3 |
+| 5 | `erp-compras-documento-soporte` | 1, 3 y 4 (tercero en la factura de proveedor) |
+| 6 | `erp-tipos-comprobante-y-cierre-anual` | 1 (el cierre por tercero) |
+| 7 | `erp-reportes-financieros-y-fiscales` | 1 y 3. Los estados comparativos pueden adelantarse |
+
+Los changes 1 y 6 tocan `ERPComprobante` y `ERPComprobanteLinea`, así que conviene archivar el 1 antes de empezar el 6. Los estados comparativos del 7 no dependen de nada y pueden avanzar en paralelo con el 2 y el 3.
