@@ -71,4 +71,4 @@ Fuera de alcance:
   - `api/v1/endpoints/erp.py` y `erp_contable.py`: las rutas `/tributacion/*`.
   - `main.py`: migración.
 - **Frontend:** `ERPTributacion.tsx` (los dos catálogos) y `ERPFacturaVenta.tsx` (agregar un impuesto a la línea).
-- **Dependencias:** requiere `erp-catalogo-cuentas-y-saldos-iniciales` (`resolver_cuenta` y las cuentas de la semilla completa: 2408, 2412 para el INC, 2365, 1355 y 5115).
+- **Dependencias:** requiere `erp-catalogo-cuentas-y-saldos-iniciales` (`resolver_cuenta` y las cuentas de la semilla completa: 2408, 2495 para el INC, 2365, 1355 y 5115).

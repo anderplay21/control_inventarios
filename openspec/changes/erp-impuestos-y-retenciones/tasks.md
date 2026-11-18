@@ -8,7 +8,7 @@
 ## 2. Semilla
 
 - [ ] 2.0 Corregir los códigos 2365 de la semilla (236515 honorarios, 236525 servicios, 236530 arrendamientos) y renombrar en las empresas ya sembradas solo las cuentas sin movimiento y con el nombre original (design §8). Verificar con una prueba de una empresa sembrada con y sin movimientos en la 236525.
-- [ ] 2.1 Sembrar las cuentas 240815, 240820, 2412/241205 y 531520, los impuestos IVA 19/5/exento/excluido e INC 8 % con sus cuatro cuentas, y las 13 retenciones con sus tres cuentas y la nota de verificación (design §8). Verificar que sembrar dos veces no duplica nada y que las 5 retenciones existentes conservan su tarifa.
+- [ ] 2.1 Sembrar las cuentas 240815, 240820, 249505 y 531520, los impuestos IVA 19/5/exento/excluido e INC 8 % con sus cuatro cuentas, y las 13 retenciones con sus tres cuentas y la nota de verificación (design §8). Verificar que sembrar dos veces no duplica nada y que las 5 retenciones existentes conservan su tarifa.
 
 ## 3. Motor y cálculo
 

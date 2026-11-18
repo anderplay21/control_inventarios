@@ -102,7 +102,7 @@ Las retenciones del encabezado de la factura (`retencion_fuente`…) se conserva
   - Se corrige la semilla.
   - En las empresas ya sembradas solo se renombran las cuentas que conservan el nombre original de la semilla y no tienen movimientos.
   - Las que tienen movimientos se reportan en el resultado de la siembra para que el contador decida.
-- **Impuestos:** IVA 19 % (240805 ventas y compras 240810; devoluciones 240815 y 240820, que se crean), IVA 5 %, exento y excluido con las mismas cuentas, e INC 8 % (2412 «Impuesto al consumo», que se crea). `descontable=true` salvo en el INC.
+- **Impuestos:** IVA 19 % (240805 ventas y compras 240810; devoluciones 240815 y 240820, que se crean), IVA 5 %, exento y excluido con las mismas cuentas, e INC 8 % (249505 «Impuesto nacional al consumo», subcuenta de la 2495 «Otros», que se crea: en el PUC la 2412 es industria y comercio). `descontable=true` salvo en el INC.
 - **Retenciones:** las 13 filas de `mapeo-alegra.md` §8 con tarifa y concepto:
   - practicada en 2365xx y soportada en 1355xx;
   - ReteIVA en 2367 y 135517;
