@@ -27,6 +27,7 @@ import { Layout } from '@/components/layout/Layout'
 import {
   ERP_COLOR, SelectorEmpresa, mensajeDeError, pesos, useEmpresaERP,
 } from './erp/nucleo'
+import { SelectorCuenta, useCuentas } from './erp/catalogo'
 
 interface Tercero {
   id: number
@@ -51,6 +52,8 @@ interface Tercero {
   exento_retencion: boolean
   dias_credito: number
   cupo_credito?: number | null
+  cuenta_cxc_id?: number | null
+  cuenta_cxp_id?: number | null
   activo: boolean
 }
 
@@ -95,6 +98,7 @@ const VACIO = {
   autorretenedor: false, gran_contribuyente: false,
   agente_retencion: false, exento_retencion: false,
   dias_credito: 0, cupo_credito: 0,
+  cuenta_cxc_id: null as number | null, cuenta_cxp_id: null as number | null,
   notas: '',
 }
 
@@ -106,6 +110,7 @@ export default function ERPTerceros() {
   const [abierto, setAbierto] = useState(false)
   const [editando, setEditando] = useState<Tercero | null>(null)
   const [f, setF] = useState({ ...VACIO })
+  const cuentas = useCuentas(empresaId)
 
   const { data: terceros = [], isLoading } = useQuery<Tercero[]>({
     queryKey: ['erp-terceros', empresaId, buscar],
@@ -447,6 +452,17 @@ export default function ERPTerceros() {
                          value={f.cupo_credito}
                          onChange={e => setF({ ...f, cupo_credito: Number(e.target.value) })}
                          sx={{ width: 200 }} />
+            </Stack>
+
+            {/* Cuentas propias: mandan sobre la parametrización general desde
+                la vigencia que se fija en Contabilidad → Cuentas por defecto. */}
+            <Stack direction="row" spacing={2}>
+              <SelectorCuenta cuentas={cuentas.filter(c => c.codigo.startsWith('1'))}
+                              valor={f.cuenta_cxc_id} label="Cuenta CxC propia"
+                              cambiar={id => setF({ ...f, cuenta_cxc_id: id })} ancho={300} />
+              <SelectorCuenta cuentas={cuentas.filter(c => c.codigo.startsWith('2'))}
+                              valor={f.cuenta_cxp_id} label="Cuenta CxP propia"
+                              cambiar={id => setF({ ...f, cuenta_cxp_id: id })} ancho={300} />
             </Stack>
           </Stack>
         </DialogContent>

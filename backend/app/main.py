@@ -1307,6 +1307,15 @@ async def _migrar_esquema(esquema: str) -> None:
             # cuenta dice si lo exige. `tercero` (texto) queda como histórico.
             ("erp_comprobante_lineas", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
             ("erp_plan_cuentas", "exige_tercero", "BOOLEAN DEFAULT false NOT NULL"),
+            # ERP · cuentas por defecto: de dónde salió cada cuenta, para poder
+            # recontabilizar, y desde cuándo mandan las cuentas propias.
+            ("erp_comprobantes", "evento", "VARCHAR(60)"),
+            ("erp_comprobante_lineas", "papel", "VARCHAR(60)"),
+            ("erp_comprobante_lineas", "condicion", "VARCHAR(60)"),
+            ("erp_comprobante_lineas", "item_ref", "VARCHAR(120)"),
+            ("erp_comprobante_lineas", "cuenta_fija", "BOOLEAN DEFAULT false NOT NULL"),
+            ("erp_comprobante_lineas", "cuenta_origen", "VARCHAR(20)"),
+            ("erp_empresas", "jerarquia_cuentas_desde", "DATE"),
             # Lubricación: el intervalo con que se programó cada cambio de
             # aceite, y con qué lubricante se hizo cada adición.
             ("eam_lube_carga", "intervalo_cambio", "DOUBLE PRECISION"),

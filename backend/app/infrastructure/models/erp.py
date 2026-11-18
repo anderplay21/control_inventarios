@@ -157,6 +157,9 @@ class ERPEmpresa(Base, TimestampMixin, SoftDeleteMixin):
     norma_contable  = Column(String(50), default="IFRS")
     logo_url        = Column(String(500), nullable=True)
     observaciones   = Column(Text, nullable=True)
+    # Desde qué fecha el motor usa las cuentas propias del ítem y del tercero
+    # antes que la parametrización general. Vacío = solo la parametrización.
+    jerarquia_cuentas_desde = Column(Date, nullable=True)
 
     filiales = relationship("ERPEmpresa", foreign_keys=[holding_id])
 
@@ -229,6 +232,9 @@ class ERPComprobante(Base, TimestampMixin):
     # UTC— y no había forma de saber cuál era cuál mirando el dato.
     contabilizado_en  = Column(DateTime(timezone=True), nullable=True)
     observaciones   = Column(Text, nullable=True)
+    # El evento del motor que lo produjo (VENTA_FACTURA, SALDOS_INICIALES…).
+    # Vacío en los manuales y en los anteriores a este campo.
+    evento          = Column(String(60), nullable=True)
 
     lineas          = relationship("ERPComprobanteLinea", back_populates="comprobante", cascade="all, delete-orphan")
 
@@ -251,6 +257,14 @@ class ERPComprobanteLinea(Base):
     # se pudieron asociar a un tercero. Ninguna línea nueva escribe acá.
     tercero         = Column(String(300), nullable=True)
     referencia      = Column(String(200), nullable=True)
+    # De dónde salió la cuenta, para poder volver a resolverla (recontabilizar):
+    # el papel que cumplía la línea, su condición y el ítem, y si la cuenta la
+    # puso quien llamó (fija) o la resolvió el motor y desde qué nivel.
+    papel           = Column(String(60), nullable=True)
+    condicion       = Column(String(60), nullable=True)
+    item_ref        = Column(String(120), nullable=True)
+    cuenta_fija     = Column(Boolean, nullable=False, default=False, server_default="false")
+    cuenta_origen   = Column(String(20), nullable=True)   # EXPLICITA, ITEM, TERCERO, REGLA_CONDICION, REGLA
 
     comprobante     = relationship("ERPComprobante", back_populates="lineas")
     cuenta          = relationship("ERPPlanCuenta", back_populates="lineas")

@@ -13,7 +13,7 @@ from decimal import Decimal
 import hashlib
 import logging
 
-from app.core import erp_motor, erp_terceros_lineas
+from app.core import erp_catalogo, erp_motor, erp_terceros_lineas
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_admin
 from app.infrastructure.models.usuario import Usuario
@@ -48,6 +48,9 @@ class EmpresaCreate(BaseModel):
     norma_contable: str = "IFRS"
     es_holding: bool = False
     holding_id: Optional[int] = None
+    # Desde qué fecha mandan las cuentas propias de ítems y terceros sobre la
+    # parametrización general. Vacía = solo la parametrización.
+    jerarquia_cuentas_desde: Optional[date] = None
 
 class EmpresaResponse(EmpresaCreate):
     id: int
@@ -58,8 +61,9 @@ class EmpresaResponse(EmpresaCreate):
 class PlanCuentaCreate(BaseModel):
     codigo: str
     nombre: str
-    tipo: TipoCuenta
-    naturaleza: NaturalezaCuenta
+    # Vacíos = se deducen de la clase del código (1 activo débito, 2 pasivo…).
+    tipo: Optional[TipoCuenta] = None
+    naturaleza: Optional[NaturalezaCuenta] = None
     nivel: int = 1
     cuenta_padre_id: Optional[int] = None
     es_auxiliar: bool = False
@@ -71,8 +75,16 @@ class PlanCuentaCreate(BaseModel):
 class PlanCuentaResponse(PlanCuentaCreate):
     id: int
     activo: bool
+    tipo: TipoCuenta
+    naturaleza: NaturalezaCuenta
     exige_tercero: bool = False
     model_config = {"from_attributes": True}
+
+
+class PlanCuentaUpdate(BaseModel):
+    nombre: Optional[str] = None
+    acepta_movimientos: Optional[bool] = None
+    exige_tercero: Optional[bool] = None
 
 
 class CentroCostoCreate(BaseModel):
@@ -578,6 +590,10 @@ async def actualizar_empresa(empresa_id: int, data: EmpresaCreate, db: AsyncSess
     if not emp:
         raise HTTPException(404, "Empresa no encontrada")
     for k, v in data.model_dump().items():
+        # La vigencia de la jerarquía solo cambia si viene: una pantalla que no
+        # la conoce no debe apagarla al guardar el resto de la empresa.
+        if k == "jerarquia_cuentas_desde" and k not in data.model_fields_set:
+            continue
         setattr(emp, k, v)
     await db.commit()
     await db.refresh(emp)
@@ -603,12 +619,31 @@ async def listar_cuentas(
 
 @router.post("/contabilidad/cuentas", response_model=PlanCuentaResponse, status_code=201)
 async def crear_cuenta(data: PlanCuentaCreate, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(require_admin)):
-    existing = await db.execute(select(ERPPlanCuenta).where(ERPPlanCuenta.codigo == data.codigo))
-    if existing.scalar_one_or_none():
-        raise HTTPException(409, f"Ya existe la cuenta con código {data.codigo}")
+    """Crea una cuenta en la jerarquía del PUC.
+
+    El padre se deduce del código —el prefijo existente más largo, a lo sumo dos
+    dígitos arriba— y no del cuerpo: un padre declarado a mano puede contradecir
+    el código, y entonces el balance agrupado deja de sumar."""
+    codigo = (data.codigo or "").strip()
+    if not erp_catalogo.codigo_valido(codigo):
+        raise HTTPException(422, f"El código «{data.codigo}» no es válido: solo dígitos, empezando por una clase del 1 al 9.")
+    existentes = await erp_catalogo.codigos_de(db, data.empresa_id)
+    if codigo in existentes:
+        raise HTTPException(409, f"Ya existe la cuenta con código {codigo}")
+    padre = None
+    if len(codigo) > 1:
+        codigo_padre = erp_catalogo.padre_requerido(codigo, existentes)
+        if codigo_padre is None:
+            raise HTTPException(422, f"Falta la cuenta padre de {codigo}: créela primero "
+                                     f"(la {codigo[:max(1, len(codigo) - 2)]}).")
+        padre = existentes[codigo_padre]
     datos = data.model_dump()
+    datos.update(
+        codigo=codigo, cuenta_padre_id=padre.id if padre else None, nivel=len(codigo),
+        tipo=data.tipo or erp_catalogo.tipo_por_codigo(codigo),
+        naturaleza=data.naturaleza or erp_catalogo.naturaleza_por_codigo(codigo))
     if datos.get("exige_tercero") is None:
-        datos["exige_tercero"] = await _exige_tercero_heredado(db, data)
+        datos["exige_tercero"] = bool(padre and padre.exige_tercero)
     cuenta = ERPPlanCuenta(**datos)
     db.add(cuenta)
     await db.commit()
@@ -616,21 +651,23 @@ async def crear_cuenta(data: PlanCuentaCreate, db: AsyncSession = Depends(get_db
     return cuenta
 
 
-async def _exige_tercero_heredado(db: AsyncSession, data: PlanCuentaCreate) -> bool:
-    """La marca «exige tercero» de la cuenta padre.
+@router.put("/contabilidad/cuentas/{cuenta_id}", response_model=PlanCuentaResponse)
+async def editar_cuenta(cuenta_id: int, data: PlanCuentaUpdate, db: AsyncSession = Depends(get_db),
+                        current_user: Usuario = Depends(require_admin)):
+    """Cambia nombre, movimiento o exigencia de tercero. El código no se edita:
+    cambiarlo movería la cuenta de lugar en la jerarquía."""
+    c = await db.get(ERPPlanCuenta, cuenta_id)
+    if not c:
+        raise HTTPException(404, "Cuenta no encontrada")
+    if data.acepta_movimientos is False and c.acepta_movimientos is not False             and await erp_catalogo.tiene_movimientos(db, c.id):
+        raise HTTPException(422, f"La cuenta {c.codigo} tiene movimientos: no puede pasar a "
+                                 f"agrupadora. Abra una subcuenta y reclasifique primero.")
+    for campo, valor in data.model_dump(exclude_none=True).items():
+        setattr(c, campo, valor)
+    await db.commit()
+    await db.refresh(c)
+    return c
 
-    El padre es el indicado o, si no viene, la cuenta de la misma empresa cuyo
-    código es el prefijo más largo del nuevo: la 130510 hereda de la 1305.
-    """
-    padre = await db.get(ERPPlanCuenta, data.cuenta_padre_id) if data.cuenta_padre_id else None
-    if padre is None:
-        prefijos = [data.codigo[:n] for n in range(len(data.codigo) - 1, 0, -1)]
-        candidatas = (await db.execute(select(ERPPlanCuenta).where(
-            ERPPlanCuenta.codigo.in_(prefijos),
-            ERPPlanCuenta.empresa_id == data.empresa_id if data.empresa_id
-            else ERPPlanCuenta.empresa_id.is_(None)))).scalars().all()
-        padre = max(candidatas, key=lambda c: len(c.codigo), default=None)
-    return bool(padre and padre.exige_tercero)
 
 @router.delete("/contabilidad/cuentas/{cuenta_id}", status_code=204)
 async def eliminar_cuenta(cuenta_id: int, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(require_admin)):

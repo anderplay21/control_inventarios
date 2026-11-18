@@ -31,7 +31,7 @@ Lo que ya existe (verificado el 18 de noviembre de 2026):
 ## Decisions
 
 ### 1. PUC como archivo de datos
-`core/datos/puc_colombia.csv`, con las columnas `codigo;nombre;nivel_minimo` (separador `;` porque los nombres llevan comas).
+`core/datos/puc_colombia.csv`, con las columnas `codigo;nombre;naturaleza` (separador `;` porque los nombres llevan comas). `naturaleza` solo se llena en las cuentas correctoras que invierten la de su clase: depreciación, amortización y agotamiento acumulados, provisiones, devoluciones en ventas (4175, 4275), devoluciones en compras (6225), pérdida del ejercicio y pérdidas acumuladas (3610, 3710). Ajuste de implementación: antes era `nivel_minimo`, que no hacía falta porque todo el archivo es el nivel completo.
 La lista `PUC` actual se conserva como nivel **operativo**: son las subcuentas con las que se opera. El archivo agrega las clases, los grupos y las cuentas de 4 dígitos del Decreto 2650.
 El tipo y la naturaleza se deducen de la clase:
 
@@ -42,8 +42,8 @@ El tipo y la naturaleza se deducen de la clase:
 | 3 | Patrimonio | Crédito |
 | 4 | Ingreso | Crédito |
 | 5, 6 y 7 | Egreso | Débito |
-| 8 | Orden deudoras | Débito |
-| 9 | Orden acreedoras | Crédito |
+| 8 | Orden deudoras | Débito (crédito en los grupos 84–86 «por contra») |
+| 9 | Orden acreedoras | Crédito (débito en los grupos 94–96 «por contra») |
 
 Las cuentas de 4 dígitos del archivo se crean con `acepta_movimientos=false`. La empresa abre las subcuentas que necesite.
 `sembrar_empresa(db, empresa_id, nivel="operativo"|"completo")` y `POST /contabilidad/sembrar?nivel=`.
@@ -56,6 +56,7 @@ Las cuentas de 4 dígitos del archivo se crean con `acepta_movimientos=false`. L
 
 Reglas de validación:
 - El código es solo dígitos.
+- El padre está a lo sumo dos dígitos arriba (`erp_catalogo.padre_requerido`): la 41359505 exige la 413595, aunque exista la 41. Es la misma regla de `POST /contabilidad/cuentas`, que ahora deduce el padre, el nivel, el tipo y la naturaleza del código. La edición (`PUT /contabilidad/cuentas/{id}`) no permite pasar a agrupadora una cuenta con movimientos.
 - Un código no se repite dentro del archivo.
 - El padre debe existir en el plan o en el mismo archivo.
 - Una cuenta con movimientos no puede pasar a agrupadora.
@@ -68,6 +69,10 @@ Reglas de validación:
 - Si la carga descuadra, se agrega una línea con el papel `ajuste_saldos_iniciales` (regla del evento `SALDOS_INICIALES`) y la previa devuelve una advertencia con el monto.
 - Al aplicar, el período de corte queda `CERRADO` con el motivo «saldos iniciales».
 - **Recarga**: se permite si no existen comprobantes `CONTABILIZADO` posteriores a la fecha de corte, salvo los de apertura. La recarga reversa el SI vigente y crea uno nuevo, reabriendo y cerrando el período de forma automática, con la auditoría de ambas cosas.
+- **Ajustes de implementación:**
+  - El contrario del SI anterior se asienta en la fecha de **su** corte, no hoy. `erp_motor.reversar` lo pondría en el período actual y movería los saldos de apertura hacia el presente.
+  - Los dos períodos (el del corte anterior y el del nuevo) se reabren y se vuelven a cerrar dentro de la misma transacción, con constancia en la auditoría.
+  - El archivo va por una ruta aparte, `POST /contabilidad/saldos-iniciales/archivo` (multipart, con `fecha_corte` en la consulta). El JSON va por `POST /contabilidad/saldos-iniciales`.
 - Con este diseño los reportes no cambian: el saldo inicial al 1 de enero de 2026 ya incluye el comprobante del 31 de diciembre.
 *Alternativa descartada:* el período `mes=0`. Obligaría a tocar `periodo_de` y todos los reportes para que entiendan un mes que no corresponde a ninguna fecha.
 
@@ -94,7 +99,10 @@ Reglas de validación:
 5. La regla general.
 
 Las cuentas que salen de los pasos 2 y 3 se validan igual que las demás: deben aceptar movimientos y respetar `exige_tercero`.
-`jerarquia_desde` se guarda en `erp_config_general` (clave `contabilidad.jerarquia_desde`). Si está vacía, la jerarquía no se aplica y el comportamiento es el de hoy.
+La vigencia se guarda **por empresa**, en `erp_empresas.jerarquia_cuentas_desde`, y se edita con `PUT /erp/empresas/{id}`. Si está vacía, la jerarquía no se aplica y el comportamiento es el de hoy.
+*Ajuste de implementación:* el diseño original la ponía en `erp_config_general`, pero esa tabla es una fila única por esquema, con columnas fijas, y en un esquema puede haber varias empresas (holding y filiales).
+
+**Tercero genérico.** Una línea que recibe el tercero genérico en `validar_lineas` se resolvió sin tercero. Por eso `asentar` la vuelve a resolver: si el genérico tiene cuenta propia para ese papel, manda la suya. Así el asiento coincide con lo que haría una recontabilización.
 La memoria por sesión se amplía a la clave `(empresa, evento, papel, condicion, item_ref, tercero_id)`.
 
 ### 6. Cuentas por ítem
@@ -104,6 +112,8 @@ Tabla nueva `erp_cuentas_item`, con la restricción única `(empresa_id, modulo,
 - `descripcion`.
 
 El ERP no necesita conocer los catálogos de otros módulos: el puente (`wms_contable`) manda `item_ref="WMS:<sku>"` en la línea. En ventas, `erp_ventas` manda `item_ref="ERP:<referencia>"` cuando la línea de la factura tiene referencia.
+- **WMS:** `wms_contable.por_sku` parte las líneas de inventario y costo en una por producto (recepción, despacho, devolución y ajustes). La suma redondea movimiento por movimiento, igual que `valor()`, así que el total del asiento no cambia.
+- **Ventas:** `erp_ventas.lineas_de_ingreso` emite una línea de ingreso por referencia, solo si las líneas suman exactamente el subtotal de la factura y ninguna referencia queda negativa. Si no, emite una sola línea, para no inventar a qué referencia le toca un descuento a nivel de factura.
 
 ### 7. Trazabilidad para recontabilizar
 - `ERPComprobante` gana `evento` (`String(60)`).
@@ -112,7 +122,7 @@ El ERP no necesita conocer los catálogos de otros módulos: el puente (`wms_con
 - Las líneas anteriores al cambio quedan con `papel` nulo y no se recontabilizan.
 
 ### 8. Recontabilización
-`POST /contabilidad/recontabilizar` recibe `{desde, modo: previa|aplicar}`:
+`POST /contabilidad/recontabilizar?modo=previa|aplicar` recibe `{empresa_id, desde}`:
 - Recorre los comprobantes `CONTABILIZADO` con `evento` no nulo, `fecha >= desde`, en periodos `ABIERTO`, procesando por lotes de 500.
 - Por cada línea con `papel` no nulo y `cuenta_fija=false`, vuelve a ejecutar `resolver_cuenta`.
 - Si la cuenta cambia, `previa` la lista: comprobante, línea, cuenta anterior, cuenta nueva, importe.

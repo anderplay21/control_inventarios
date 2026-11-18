@@ -39,6 +39,7 @@ import {
   CalendarMonth,
   MenuBook,
   PersonSearch,
+  Inventory2,
   Rule,
 } from '@mui/icons-material'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -51,6 +52,7 @@ import {
   PanelLibros, PanelPeriodos, PanelReglas, PanelTercerosPendientes, SelectorEmpresa,
   SelectorTercero, TerceroERP, mensajeDeError, useEmpresaERP,
 } from './erp/nucleo'
+import { AccionesCatalogo, AsistenteSaldosIniciales, PanelCuentasPorDefecto } from './erp/catalogo'
 const ERP_COLOR = COLOR_MODULO
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -780,6 +782,8 @@ export default function ERPContabilidad() {
         <Card sx={{ borderRadius: 2, overflow: 'hidden' }}>
           <Box sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: alpha(ERP_COLOR, 0.03) }}>
             <Tabs
+              variant="scrollable"
+              scrollButtons="auto"
               value={tabValue}
               onChange={(_, v) => { setTabValue(v); setFiltroTipo(''); setSearchCuenta(''); setFiltroPeriodo('') }}
               sx={{
@@ -796,6 +800,8 @@ export default function ERPContabilidad() {
               <Tab label="Reglas contables" icon={<Rule fontSize="small" />} iconPosition="start" />
               <Tab label="Libros" icon={<MenuBook fontSize="small" />} iconPosition="start" />
               <Tab label="Terceros pendientes" icon={<PersonSearch fontSize="small" />} iconPosition="start" />
+              <Tab label="Saldos iniciales" icon={<Inventory2 fontSize="small" />} iconPosition="start" />
+              <Tab label="Cuentas por defecto" icon={<AccountTree fontSize="small" />} iconPosition="start" />
             </Tabs>
           </Box>
 
@@ -830,7 +836,8 @@ export default function ERPContabilidad() {
                       ))}
                     </Select>
                   </FormControl>
-                  <Box sx={{ ml: 'auto' }}>
+                  <Box sx={{ ml: 'auto', display: 'flex', gap: 1, alignItems: 'center' }}>
+                    <AccionesCatalogo empresaId={empresaId} />
                     <Button
                       variant="contained"
                       startIcon={<Add />}
@@ -1130,6 +1137,8 @@ export default function ERPContabilidad() {
             {/* ── TAB 5: Libros ──────────────────────────────────────────────── */}
             {tabValue === 5 && <PanelLibros empresaId={empresaId} />}
             {tabValue === 6 && <PanelTercerosPendientes empresaId={empresaId} />}
+            {tabValue === 7 && <AsistenteSaldosIniciales empresaId={empresaId} />}
+            {tabValue === 8 && <PanelCuentasPorDefecto empresaId={empresaId} empresas={empresas} />}
           </Box>
         </Card>
       </Box>

@@ -428,3 +428,31 @@ class ERPConsecutivo(Base, TimestampMixin):
     prefijo = sa.Column(sa.String(8), nullable=False)
     anio = sa.Column(sa.Integer, nullable=False)
     ultimo = sa.Column(sa.Integer, nullable=False, default=0)
+
+
+# ─── Cuentas por ítem ─────────────────────────────────────────────────────────
+
+class ERPCuentaItem(Base, TimestampMixin):
+    """Las cuentas propias de un ítem, por módulo de origen y referencia.
+
+    El ERP no conoce los catálogos de otros módulos: el WMS manda la línea con
+    `item_ref = "WMS:<sku>"` y acá se dice qué cuentas usa esa referencia. Así
+    el ítem de inventario lleva su cuenta de inventario y de costo sin que el
+    motor importe nada del WMS. Las cuatro cuentas son opcionales: la que falta
+    cae a la del tercero o a la parametrización general.
+    """
+
+    __tablename__ = "erp_cuentas_item"
+    __table_args__ = (
+        sa.UniqueConstraint("empresa_id", "modulo", "referencia", name="uq_erp_cuenta_item"),
+    )
+
+    id = sa.Column(sa.Integer, primary_key=True, index=True)
+    empresa_id = sa.Column(sa.Integer, sa.ForeignKey("erp_empresas.id"), nullable=False)
+    modulo = sa.Column(sa.String(20), nullable=False)        # ERP, WMS, POS…
+    referencia = sa.Column(sa.String(100), nullable=False)
+    descripcion = sa.Column(sa.String(300))
+    cuenta_ingreso_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    cuenta_inventario_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    cuenta_costo_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    cuenta_devolucion_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))

@@ -67,6 +67,26 @@ def valor(movs: Iterable[M]) -> Decimal:
     return sum((r2(Decimal(str(m.cantidad)) * Decimal(str(m.costo_unitario or 0))) for m in movs), Decimal(0))
 
 
+async def por_sku(db: AsyncSession, movs: Iterable[M], papel: str, lado: str,
+                  **extra) -> List[erp_motor.Linea]:
+    """Una línea por producto, con `item_ref = "WMS:<sku>"`.
+
+    Así el ERP puede usar la cuenta de inventario o de costo propia de cada
+    referencia (erp_cuentas_item) sin conocer el catálogo del WMS. La suma por
+    producto redondea movimiento por movimiento, igual que `valor()`, así que el
+    total del asiento no cambia.
+    """
+    valores: Dict[int, Decimal] = {}
+    for m in movs:
+        valores[m.producto_id] = valores.get(m.producto_id, Decimal(0)) + r2(
+            Decimal(str(m.cantidad)) * Decimal(str(m.costo_unitario or 0)))
+    skus = dict((await db.execute(select(WMSProducto.id, WMSProducto.sku).where(
+        WMSProducto.id.in_(list(valores))))).all()) if valores else {}
+    return [erp_motor.Linea(papel, debito=v if lado == "D" else 0, credito=v if lado == "C" else 0,
+                            item_ref=f"WMS:{skus[pid]}" if skus.get(pid) else None, **extra)
+            for pid, v in valores.items() if v]
+
+
 async def _propios(db: AsyncSession, documento_tipo: str, documento_id: int, sentido: str,
                    tipos: Optional[Iterable[str]] = None) -> List[M]:
     """Movimientos sin contabilizar de un documento, de mercancía propia.
@@ -136,7 +156,7 @@ async def contabilizar_recepcion(db: AsyncSession, rec: WMSRecepcion, usuario: s
         prov = await tercero(db, emp, p.nombre, p.nit, p.email, proveedor=True) if p else None
     tid = prov.id if prov else None
     return await _asentar(db, emp, "INVENTARIO_ENTRADA", f"Recepción {rec.numero_recepcion}",
-                          [erp_motor.Linea("inventario", debito=total, tercero_id=tid),
+                          [*await por_sku(db, movs, "inventario", "D", tercero_id=tid),
                            erp_motor.Linea("por_facturar", credito=total, tercero_id=tid)],
                           usuario, "wms_recepcion", rec.id, rec.numero_recepcion, movs)
 
@@ -161,7 +181,7 @@ async def contabilizar_despacho(db: AsyncSession, despacho: WMSDespacho, usuario
     costo = valor(movs)
     if costo > 0:
         await _asentar(db, emp, "INVENTARIO_SALIDA", f"Costo del despacho {despacho.numero_despacho}",
-                       [erp_motor.Linea("costo_venta", debito=costo), erp_motor.Linea("inventario", credito=costo)],
+                       [*await por_sku(db, movs, "costo_venta", "D"), *await por_sku(db, movs, "inventario", "C")],
                        usuario, "wms_despacho", despacho.id, despacho.numero_despacho, movs)
     if not movs:
         return None   # nada propio: mercancía de un 3PL, que no se vende sino que se custodia
@@ -278,7 +298,7 @@ async def contabilizar_devolucion(db: AsyncSession, dev: WMSDevolucion, usuario:
     costo = valor(movs)
     if costo > 0:
         await _asentar(db, emp, "INVENTARIO_DEVOLUCION", f"Devolución {dev.numero_devolucion}: reingreso al inventario",
-                       [erp_motor.Linea("inventario", debito=costo), erp_motor.Linea("costo_venta", credito=costo)],
+                       [*await por_sku(db, movs, "inventario", "D"), *await por_sku(db, movs, "costo_venta", "C")],
                        usuario, "wms_devolucion", dev.id, dev.numero_devolucion, movs)
     if dev.nota_credito_id or not dev.orden_referencia_id:
         return None
@@ -358,10 +378,10 @@ async def contabilizar_ajuste(db: AsyncSession, movs: List[M], usuario: str, con
     if valor(menos) > 0:
         v = valor(menos)
         await _asentar(db, emp, "INVENTARIO_MERMA", f"{concepto}: faltante", [
-            erp_motor.Linea("merma", debito=v), erp_motor.Linea("inventario", credito=v)],
+            erp_motor.Linea("merma", debito=v), *await por_sku(db, menos, "inventario", "C")],
             usuario, documento_tipo, documento_id or 0, ref, menos)
     if valor(mas) > 0:
         v = valor(mas)
         await _asentar(db, emp, "INVENTARIO_SOBRANTE", f"{concepto}: sobrante", [
-            erp_motor.Linea("inventario", debito=v), erp_motor.Linea("sobrante", credito=v)],
+            *await por_sku(db, mas, "inventario", "D"), erp_motor.Linea("sobrante", credito=v)],
             usuario, documento_tipo, documento_id or 0, ref, mas)

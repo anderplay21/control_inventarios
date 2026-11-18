@@ -69,7 +69,8 @@ class Linea:
     """
 
     __slots__ = ("papel", "debito", "credito", "tercero_id", "centro_costo_id",
-                 "concepto", "condicion", "base", "cuenta_id", "tercero_texto")
+                 "concepto", "condicion", "base", "cuenta_id", "tercero_texto",
+                 "item_ref")
 
     def __init__(self, papel: str, debito: Any = 0, credito: Any = 0, *,
                  tercero_id: Optional[int] = None,
@@ -78,7 +79,8 @@ class Linea:
                  condicion: str = "",
                  base: Any = None,
                  cuenta_id: Optional[int] = None,
-                 tercero_texto: Optional[str] = None):
+                 tercero_texto: Optional[str] = None,
+                 item_ref: Optional[str] = None):
         self.papel = papel
         self.debito = _redondear(debito)
         self.credito = _redondear(credito)
@@ -93,6 +95,9 @@ class Linea:
         # Solo para reversar líneas antiguas cuyo tercero quedó como texto sin
         # asociar: el contrario conserva ese texto en vez de quedar sin tercero.
         self.tercero_texto = tercero_texto
+        # «MODULO:REFERENCIA» del ítem, para buscar sus cuentas propias
+        # (erp_cuentas_item): «ERP:SERV-TRANSP», «WMS:LLANTA-295».
+        self.item_ref = item_ref
 
 
 class ErrorContable(HTTPException):
@@ -270,6 +275,90 @@ async def cuenta_para(db: AsyncSession, empresa_id: int, evento: str,
     return regla
 
 
+# ─── Jerarquía de cuentas ─────────────────────────────────────────────────────
+#
+# Para cada línea manda la primera cuenta que exista, en este orden:
+#   1. la explícita de la línea (quien llama ya sabe la cuenta);
+#   2. la del ítem para ese papel (erp_cuentas_item);
+#   3. la del tercero para ese papel (cuenta CxC / CxP propias);
+#   4. la regla de la condición;
+#   5. la regla general.
+# Los niveles 2 y 3 solo desde la fecha de vigencia de la empresa
+# (`jerarquia_cuentas_desde`): sin fecha, el motor se comporta como antes.
+
+# Qué columna de erp_cuentas_item cumple cada papel.
+PAPELES_ITEM: Dict[str, str] = {
+    "ingreso": "cuenta_ingreso_id",
+    "inventario": "cuenta_inventario_id",
+    "costo_venta": "cuenta_costo_id",
+    "devolucion": "cuenta_devolucion_id",
+}
+# Qué cuenta propia del tercero cumple cada papel.
+PAPELES_TERCERO: Dict[str, str] = {
+    "cartera": "cuenta_cxc_id",
+    "proveedor": "cuenta_cxp_id",
+}
+
+
+async def _jerarquia_desde(db: AsyncSession, empresa_id: int) -> Optional[date]:
+    memoria = db.info.setdefault("erp_jerarquia", {})
+    if empresa_id not in memoria:
+        from app.infrastructure.models.erp import ERPEmpresa
+        memoria[empresa_id] = (await db.execute(select(ERPEmpresa.jerarquia_cuentas_desde)
+                                                .where(ERPEmpresa.id == empresa_id))).scalar()
+    return memoria[empresa_id]
+
+
+async def _cuenta_del_item(db: AsyncSession, empresa_id: int, item_ref: str,
+                           papel: str) -> Optional[int]:
+    from app.infrastructure.models.erp_nucleo import ERPCuentaItem
+    columna = PAPELES_ITEM.get(papel)
+    if not columna or ":" not in item_ref:
+        return None
+    modulo, referencia = item_ref.split(":", 1)
+    memoria = db.info.setdefault("erp_cuentas_item", {})
+    clave = (empresa_id, modulo.upper(), referencia)
+    if clave not in memoria:
+        memoria[clave] = (await db.execute(select(ERPCuentaItem).where(
+            ERPCuentaItem.empresa_id == empresa_id, ERPCuentaItem.modulo == clave[1],
+            ERPCuentaItem.referencia == referencia))).scalar_one_or_none()
+    fila = memoria[clave]
+    return getattr(fila, columna) if fila is not None else None
+
+
+async def _cuenta_del_tercero(db: AsyncSession, tercero_id: int, papel: str) -> Optional[int]:
+    columna = PAPELES_TERCERO.get(papel)
+    if not columna:
+        return None
+    memoria = db.info.setdefault("erp_cuentas_tercero", {})
+    if tercero_id not in memoria:
+        memoria[tercero_id] = (await db.execute(select(
+            ERPTercero.cuenta_cxc_id, ERPTercero.cuenta_cxp_id).where(
+            ERPTercero.id == tercero_id))).first()
+    fila = memoria[tercero_id]
+    return getattr(fila, columna) if fila is not None else None
+
+
+async def resolver_cuenta(db: AsyncSession, empresa_id: int, evento: Optional[str],
+                          linea: "Linea", fecha: date) -> tuple:
+    """(cuenta_id, origen) de una línea. `origen` dice qué nivel la dio:
+    EXPLICITA, ITEM, TERCERO, REGLA_CONDICION o REGLA."""
+    if linea.cuenta_id is not None:
+        return linea.cuenta_id, "EXPLICITA"
+    desde = await _jerarquia_desde(db, empresa_id)
+    if desde is not None and fecha >= desde:
+        if linea.item_ref:
+            cuenta_id = await _cuenta_del_item(db, empresa_id, linea.item_ref, linea.papel)
+            if cuenta_id:
+                return cuenta_id, "ITEM"
+        if linea.tercero_id:
+            cuenta_id = await _cuenta_del_tercero(db, linea.tercero_id, linea.papel)
+            if cuenta_id:
+                return cuenta_id, "TERCERO"
+    regla = await cuenta_para(db, empresa_id, evento, linea.papel, linea.condicion)
+    return regla.cuenta_id, ("REGLA_CONDICION" if regla.condicion else "REGLA")
+
+
 # ─── El tercero de las líneas ─────────────────────────────────────────────────
 
 # El tercero de los documentos sin cliente identificado (consumidor final, POS).
@@ -400,13 +489,11 @@ async def asentar(
     # Se resuelven TODAS las cuentas antes de escribir. Si falta una regla, se
     # falla sin haber dejado medio comprobante.
     resueltas: List[tuple] = []
+    origenes: List[str] = []
     for ln in vivas:
-        if ln.cuenta_id is not None:
-            cuenta_id = ln.cuenta_id
-        else:
-            regla = await cuenta_para(db, empresa_id, evento, ln.papel, ln.condicion)
-            cuenta_id = regla.cuenta_id
+        cuenta_id, origen = await resolver_cuenta(db, empresa_id, evento, ln, fecha)
         resueltas.append((ln, cuenta_id))
+        origenes.append(origen)
 
     total_debito = sum((ln.debito for ln in vivas), Decimal("0"))
     total_credito = sum((ln.credito for ln in vivas), Decimal("0"))
@@ -426,9 +513,22 @@ async def asentar(
     # Después del cuadre: un asiento descuadrado es el error más grave y el que
     # debe verse primero. `exigir_tercero=False` solo lo usa `reversar`: el
     # contrario refleja la línea original tal como fue.
+    sin_tercero = {id(ln) for ln, _ in resueltas if not ln.tercero_id}
     await validar_lineas(db, empresa_id, resueltas,
                          permitir_generico=permitir_generico,
                          exigir_tercero=exigir_tercero)
+    # Las líneas que recibieron el tercero genérico se resolvieron sin tercero:
+    # si el genérico tiene cuenta propia para ese papel, manda la suya, igual que
+    # mandaría al recontabilizar.
+    regeneradas = False
+    for i, (ln, cuenta_id) in enumerate(resueltas):
+        if id(ln) in sin_tercero and ln.tercero_id and ln.cuenta_id is None:
+            nueva, origen = await resolver_cuenta(db, empresa_id, evento, ln, fecha)
+            if nueva != cuenta_id:
+                resueltas[i], origenes[i] = (ln, nueva), origen
+                regeneradas = True
+    if regeneradas:
+        await validar_lineas(db, empresa_id, resueltas, exigir_tercero=exigir_tercero)
 
     numero = await siguiente_numero(db, empresa_id, tipo, fecha.year)
     ahora = datetime.now(timezone.utc)
@@ -448,12 +548,15 @@ async def asentar(
         creado_por=usuario,
         contabilizado_por=usuario if contabilizar else None,
         contabilizado_en=ahora if contabilizar else None,
+        evento=evento,
     )
     db.add(comp)
     await db.flush()
 
-    for ln, cuenta_id in resueltas:
+    for (ln, cuenta_id), origen in zip(resueltas, origenes):
         db.add(ERPComprobanteLinea(
+            papel=ln.papel, condicion=ln.condicion or None, item_ref=ln.item_ref,
+            cuenta_fija=origen == "EXPLICITA", cuenta_origen=origen,
             comprobante_id=comp.id,
             cuenta_id=cuenta_id,
             debito=ln.debito,
@@ -527,6 +630,108 @@ async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
                   antes={"estado": "CONTABILIZADO"},
                   despues={"estado": "ANULADO", "reversado_por": reverso.numero})
     return reverso
+
+
+# ─── Recontabilizar ───────────────────────────────────────────────────────────
+
+_MEMORIAS = ("erp_reglas", "erp_jerarquia", "erp_cuentas_item", "erp_cuentas_tercero")
+LOTE_RECONTABILIZAR = 500
+
+
+async def recontabilizar(db: AsyncSession, empresa_id: int, desde: date, *,
+                         aplicar: bool, usuario: str,
+                         commit_por_lote: bool = False) -> Dict[str, Any]:
+    """Vuelve a resolver las cuentas de los asientos automáticos desde una fecha.
+
+    Solo toca períodos ABIERTOS, solo líneas que guardaron su papel (las
+    anteriores a ese dato no se pueden volver a resolver) y nunca una cuenta
+    que puso quien llamó (`cuenta_fija`). Los importes no cambian: solo la
+    cuenta. Con `aplicar=False` es la vista previa.
+
+    Va por lotes de comprobantes; con `commit_por_lote` confirma cada lote, para
+    no tener bloqueada la tabla en una recontabilización grande. Es idempotente:
+    volver a resolver da la misma cuenta, así que se puede reintentar.
+    """
+    for clave in _MEMORIAS:
+        db.info.pop(clave, None)
+
+    cerrados = {(p.anio, p.mes) for p in (await db.execute(select(ERPPeriodo).where(
+        ERPPeriodo.empresa_id == empresa_id, ERPPeriodo.estado != "ABIERTO"))).scalars()}
+    cambios: List[Dict[str, Any]] = []
+    omitidos = set()
+    revisados = 0
+    ultimo_id = 0
+    while True:
+        lote = list((await db.execute(select(ERPComprobante).where(
+            ERPComprobante.empresa_id == empresa_id,
+            ERPComprobante.estado == EstadoComprobante.CONTABILIZADO,
+            ERPComprobante.evento.isnot(None),
+            ERPComprobante.fecha >= desde,
+            ERPComprobante.id > ultimo_id,
+        ).order_by(ERPComprobante.id).limit(LOTE_RECONTABILIZAR))).scalars().all())
+        if not lote:
+            break
+        ultimo_id = lote[-1].id
+        abiertos = []
+        for comp in lote:
+            if (comp.fecha.year, comp.fecha.month) in cerrados:
+                omitidos.add(f"{comp.fecha.year}-{comp.fecha.month:02d}")
+            else:
+                abiertos.append(comp)
+        if not abiertos:
+            continue
+        lineas = (await db.execute(select(ERPComprobanteLinea).where(
+            ERPComprobanteLinea.comprobante_id.in_([c.id for c in abiertos]),
+            ERPComprobanteLinea.papel.isnot(None),
+            ERPComprobanteLinea.cuenta_fija.is_(False)))).scalars().all()
+        por_comp: Dict[int, list] = {}
+        for ln in lineas:
+            por_comp.setdefault(ln.comprobante_id, []).append(ln)
+        for comp in abiertos:
+            revisados += 1
+            propios = []
+            for ln in por_comp.get(comp.id, []):
+                linea = Linea(ln.papel, tercero_id=ln.tercero_id, condicion=ln.condicion or "",
+                              item_ref=ln.item_ref)
+                cuenta_id, origen = await resolver_cuenta(db, empresa_id, comp.evento,
+                                                          linea, comp.fecha)
+                if cuenta_id != ln.cuenta_id:
+                    propios.append((ln, cuenta_id, origen))
+            if not propios:
+                continue
+            # La cuenta nueva tiene que poder recibir el movimiento.
+            await validar_lineas(db, empresa_id, [
+                (Linea(ln.papel, tercero_id=ln.tercero_id), c) for ln, c, _ in propios],
+                exigir_tercero=False)
+            detalle = [{"comprobante_id": comp.id, "numero": comp.numero, "fecha": comp.fecha,
+                        "linea_id": ln.id, "papel": ln.papel,
+                        "cuenta_anterior_id": ln.cuenta_id, "cuenta_nueva_id": c,
+                        "origen": o, "debito": float(ln.debito), "credito": float(ln.credito)}
+                       for ln, c, o in propios]
+            cambios += detalle
+            if aplicar:
+                for ln, c, o in propios:
+                    ln.cuenta_id, ln.cuenta_origen = c, o
+                await auditar(
+                    db, empresa_id=empresa_id, entidad="comprobante", entidad_id=comp.id,
+                    accion="RECONTABILIZAR", usuario=usuario,
+                    antes={"lineas": [{"id": d["linea_id"], "cuenta_id": d["cuenta_anterior_id"]}
+                                      for d in detalle]},
+                    despues={"lineas": [{"id": d["linea_id"], "cuenta_id": d["cuenta_nueva_id"],
+                                         "origen": d["origen"]} for d in detalle]})
+        if aplicar and commit_por_lote:
+            await db.commit()
+
+    # Los códigos de cuenta, para mostrar.
+    ids = {d["cuenta_anterior_id"] for d in cambios} | {d["cuenta_nueva_id"] for d in cambios}
+    codigos = dict((await db.execute(select(ERPPlanCuenta.id, ERPPlanCuenta.codigo).where(
+        ERPPlanCuenta.id.in_(ids)))).all()) if ids else {}
+    for d in cambios:
+        d["cuenta_anterior"] = codigos.get(d["cuenta_anterior_id"])
+        d["cuenta_nueva"] = codigos.get(d["cuenta_nueva_id"])
+    return {"desde": desde, "aplicado": aplicar, "comprobantes_revisados": revisados,
+            "comprobantes_cambiados": len({d["comprobante_id"] for d in cambios}),
+            "cambios": cambios, "periodos_omitidos": sorted(omitidos)}
 
 
 # ─── Auditoría ────────────────────────────────────────────────────────────────
@@ -652,6 +857,12 @@ NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
     "PAGO_PROVEEDOR": (TipoComprobante.EGRESO, {
         "proveedor": "D", "banco": "C", "caja": "C", "descuento": "C",
     }),
+    # La carga de saldos de apertura. Sus líneas van con cuenta explícita; el
+    # único papel es el ajuste cuando la carga no cuadra, que puede caer a
+    # cualquier lado: «*» = positivo al crédito, negativo al débito.
+    "SALDOS_INICIALES": (TipoComprobante.APERTURA, {
+        "ajuste_saldos_iniciales": "*",
+    }),
     "INVENTARIO_SALIDA": (TipoComprobante.DIARIO, {
         "costo_venta": "D", "inventario": "C",
     }),
@@ -728,6 +939,8 @@ async def contabilizar_evento(db: AsyncSession, evento_id: int,
                         f"«{ev.evento}».")
             ev.intentos = (ev.intentos or 0) + 1
             return None
+        if naturaleza == "*":
+            naturaleza, valor = ("C", valor) if valor > 0 else ("D", -valor)
         lineas.append(Linea(
             papel,
             debito=valor if naturaleza == "D" else 0,

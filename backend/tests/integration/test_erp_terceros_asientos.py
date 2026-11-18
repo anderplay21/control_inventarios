@@ -100,15 +100,14 @@ async def test_semilla_crea_el_tercero_generico_una_vez(db, empresa):
 
 @asyncio_session
 async def test_subcuenta_hereda_exige_tercero(db, empresa):
-    datos = erp_endpoints.PlanCuentaCreate(
-        codigo="130510", nombre="Clientes grandes superficies",
-        tipo=TipoCuenta.ACTIVO, naturaleza=NaturalezaCuenta.DEBITO,
-        empresa_id=empresa.id)
-    assert await erp_endpoints._exige_tercero_heredado(db, datos) is True
-    gasto = erp_endpoints.PlanCuentaCreate(
-        codigo="51353001", nombre="Energía sede", tipo=TipoCuenta.EGRESO,
-        naturaleza=NaturalezaCuenta.DEBITO, empresa_id=empresa.id)
-    assert await erp_endpoints._exige_tercero_heredado(db, gasto) is False
+    nueva = await erp_endpoints.crear_cuenta(erp_endpoints.PlanCuentaCreate(
+        codigo="130510", nombre="Clientes grandes superficies", empresa_id=empresa.id),
+        db=db, current_user=_Usuario())
+    assert nueva.exige_tercero is True
+    gasto = await erp_endpoints.crear_cuenta(erp_endpoints.PlanCuentaCreate(
+        codigo="51353001", nombre="Energía sede", empresa_id=empresa.id),
+        db=db, current_user=_Usuario())
+    assert gasto.exige_tercero is False
 
 
 # ─── Motor ────────────────────────────────────────────────────────────────────

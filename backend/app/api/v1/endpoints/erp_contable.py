@@ -22,12 +22,13 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import erp_impuestos, erp_motor, erp_semilla, erp_terceros_lineas
+from app.core import erp_catalogo, erp_impuestos, erp_motor, erp_semilla, erp_terceros_lineas
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core import erp_permisos
@@ -37,7 +38,7 @@ from app.infrastructure.models.erp import (
 )
 from app.infrastructure.models.erp_nucleo import (
     ERPEventoContable, ERPParametroFiscal, ERPPeriodo,
-    ERPReglaContable, ERPReglaImpuesto, ERPTercero,
+    ERPCuentaItem, ERPReglaContable, ERPReglaImpuesto, ERPTercero,
 )
 from app.infrastructure.models.usuario import Usuario
 
@@ -100,12 +101,35 @@ class TerceroEntrada(BaseModel):
     banco_tipo_cuenta: Optional[str] = None
     banco_numero_cuenta: Optional[str] = None
     notas: Optional[str] = None
+    # Cuentas propias del tercero: mandan sobre la parametrización general desde
+    # la fecha de vigencia de la jerarquía de la empresa. Vacías = la general.
+    cuenta_cxc_id: Optional[int] = None
+    cuenta_cxp_id: Optional[int] = None
+
+
+async def _validar_cuentas_propias(db: AsyncSession, empresa_id: int,
+                                   cxc: Optional[int], cxp: Optional[int]) -> None:
+    """La CxC debe ser de activo y la CxP de pasivo, de la empresa y de movimiento:
+    una cuenta de ingreso como cartera desviaría la cartera sin que nada falle."""
+    for cuenta_id, tipo, nombre in ((cxc, TipoCuenta.ACTIVO, "CxC"), (cxp, TipoCuenta.PASIVO, "CxP")):
+        if not cuenta_id:
+            continue
+        c = await db.get(ERPPlanCuenta, cuenta_id)
+        if c is None or (c.empresa_id is not None and c.empresa_id != empresa_id):
+            raise HTTPException(422, f"La cuenta {nombre} no existe en la empresa.")
+        if c.acepta_movimientos is False:
+            raise HTTPException(422, f"La cuenta {nombre} {c.codigo} es agrupadora: elija una subcuenta.")
+        if c.tipo != tipo:
+            raise HTTPException(422, f"La cuenta {nombre} debe ser de {tipo.value.lower()}; "
+                                     f"la {c.codigo} es de {c.tipo.value.lower()}.")
 
 
 class TerceroResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     empresa_id: int
+    cuenta_cxc_id: Optional[int] = None
+    cuenta_cxp_id: Optional[int] = None
     tipo_identificacion: str
     numero_identificacion: str
     digito_verificacion: Optional[str] = None
@@ -192,6 +216,7 @@ async def crear_tercero(
 
     dv = (erp_motor.digito_verificacion(numero)
           if data.tipo_identificacion == "NIT" else None)
+    await _validar_cuentas_propias(db, data.empresa_id, data.cuenta_cxc_id, data.cuenta_cxp_id)
 
     tercero = ERPTercero(
         **data.model_dump(exclude={"numero_identificacion"}),
@@ -223,9 +248,19 @@ async def editar_tercero(
              "regimen": tercero.regimen}
 
     numero = "".join(c for c in data.numero_identificacion if c.isalnum())
-    for campo, valor in data.model_dump(exclude={"numero_identificacion",
-                                                 "empresa_id"}).items():
+    # Las cuentas propias solo cambian si vienen en el cuerpo: una pantalla que
+    # no las conoce no debe borrarlas al guardar el resto de la ficha.
+    cuentas = {"cuenta_cxc_id", "cuenta_cxp_id"} & data.model_fields_set
+    if cuentas:
+        await _validar_cuentas_propias(
+            db, tercero.empresa_id,
+            data.cuenta_cxc_id if "cuenta_cxc_id" in cuentas else None,
+            data.cuenta_cxp_id if "cuenta_cxp_id" in cuentas else None)
+    for campo, valor in data.model_dump(exclude={"numero_identificacion", "empresa_id",
+                                                 "cuenta_cxc_id", "cuenta_cxp_id"}).items():
         setattr(tercero, campo, valor)
+    for campo in cuentas:
+        setattr(tercero, campo, getattr(data, campo))
     tercero.numero_identificacion = numero
     if data.tipo_identificacion == "NIT":
         tercero.digito_verificacion = erp_motor.digito_verificacion(numero)
@@ -1262,6 +1297,7 @@ async def listar_auditoria(
 @router.post("/contabilidad/sembrar")
 async def sembrar(
     empresa_id: int,
+    nivel: str = Query("operativo", pattern="^(operativo|completo)$"),
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.parametrizar),
 ):
@@ -1274,11 +1310,260 @@ async def sembrar(
     if empresa is None:
         raise HTTPException(404, "Esa empresa no existe.")
 
-    resultado = await erp_semilla.sembrar_empresa(db, empresa_id)
+    resultado = await erp_semilla.sembrar_empresa(db, empresa_id, nivel)
     resultado["parametros"] = await erp_semilla.sembrar_parametros(db)
 
     await erp_motor.auditar(
         db, empresa_id=empresa_id, entidad="empresa", entidad_id=empresa_id,
         accion="SEMBRAR", usuario=_quien(usuario), despues=resultado)
     await db.commit()
+    return resultado
+
+
+
+# ═══ CATÁLOGO: IMPORTAR Y EXPORTAR ════════════════════════════════════════════
+
+@router.post("/contabilidad/catalogo/importar")
+async def importar_catalogo(
+    empresa_id: int,
+    modo: str = Query("previa", pattern="^(previa|aplicar)$"),
+    archivo: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    """Importa cuentas desde CSV o XLSX.
+
+    `previa` dice qué haría cada fila y no escribe nada. `aplicar` repite la
+    validación y aplica todo o nada: con un solo error responde 422 con la misma
+    lista de errores y no toca el plan.
+    """
+    filas = erp_catalogo.leer_archivo(archivo.filename or "", await archivo.read())
+    if not filas:
+        raise HTTPException(422, "El archivo no tiene filas. La primera fila debe ser el "
+                                 "encabezado, con al menos las columnas codigo y nombre.")
+    if modo == "previa":
+        return await erp_catalogo.previa_importacion(db, empresa_id, filas)
+    resultado = await erp_catalogo.aplicar_importacion(db, empresa_id, filas)
+    if not resultado["aplicado"]:
+        await db.rollback()
+        raise HTTPException(422, resultado)
+    await erp_motor.auditar(
+        db, empresa_id=empresa_id, entidad="empresa", entidad_id=empresa_id,
+        accion="IMPORTAR_CATALOGO", usuario=_quien(usuario),
+        despues={"archivo": archivo.filename, "crear": resultado["crear"],
+                 "actualizar": resultado["actualizar"]})
+    await db.commit()
+    return resultado
+
+
+@router.get("/contabilidad/catalogo/exportar")
+async def exportar_catalogo(
+    empresa_id: int,
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.ver_reportes),
+):
+    """El plan de cuentas en XLSX, listo para editar y volver a importar."""
+    contenido = await erp_catalogo.exportar_catalogo(db, empresa_id)
+    return Response(
+        contenido,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="plan_de_cuentas_{empresa_id}.xlsx"'})
+
+
+
+# ═══ SALDOS INICIALES ═════════════════════════════════════════════════════════
+
+class LineaSaldoInicial(BaseModel):
+    cuenta_id: Optional[int] = None
+    cuenta_codigo: Optional[str] = None
+    tercero_id: Optional[int] = None
+    tercero_identificacion: Optional[str] = None
+    centro_costo_id: Optional[int] = None
+    centro_costo_codigo: Optional[str] = None
+    debito: Decimal = Decimal("0")
+    credito: Decimal = Decimal("0")
+
+
+class CargaSaldos(BaseModel):
+    empresa_id: int
+    fecha_corte: date
+    lineas: List[LineaSaldoInicial]
+
+
+async def _cargar_saldos(db, empresa_id, fecha_corte, lineas, modo, usuario):
+    if modo == "previa":
+        return await erp_catalogo.previa_saldos(db, empresa_id, fecha_corte, lineas)
+    resultado = await erp_catalogo.aplicar_saldos(db, empresa_id, fecha_corte, lineas,
+                                                  _quien(usuario))
+    if not resultado["aplicado"]:
+        await db.rollback()
+        raise HTTPException(422, resultado)
+    await db.commit()
+    return resultado
+
+
+@router.post("/contabilidad/saldos-iniciales")
+async def cargar_saldos_iniciales(
+    data: CargaSaldos,
+    modo: str = Query("previa", pattern="^(previa|aplicar)$"),
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    """Saldos de apertura a una fecha de corte. `previa` valida y muestra la
+    diferencia; `aplicar` crea el comprobante SI y cierra el período del corte.
+    Si ya había una carga y no se ha operado después del corte, la reemplaza."""
+    return await _cargar_saldos(db, data.empresa_id, data.fecha_corte,
+                                [l.model_dump() for l in data.lineas], modo, usuario)
+
+
+@router.post("/contabilidad/saldos-iniciales/archivo")
+async def cargar_saldos_iniciales_archivo(
+    empresa_id: int, fecha_corte: date,
+    modo: str = Query("previa", pattern="^(previa|aplicar)$"),
+    archivo: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    """Lo mismo desde un CSV o XLSX con columnas cuenta, tercero (identificación),
+    centro_costo (código), debito y credito."""
+    filas = erp_catalogo.leer_archivo(archivo.filename or "", await archivo.read())
+    return await _cargar_saldos(db, empresa_id, fecha_corte,
+                                erp_catalogo.lineas_de_archivo(filas), modo, usuario)
+
+
+@router.get("/contabilidad/saldos-iniciales")
+async def ver_saldos_iniciales(
+    empresa_id: int, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.ver_reportes),
+):
+    """La carga vigente, con sus líneas; vacío si la empresa no ha cargado."""
+    comp = await erp_catalogo.saldo_inicial_vigente(db, empresa_id)
+    if comp is None:
+        return {"comprobante": None, "lineas": []}
+    lineas = (await db.execute(select(ERPComprobanteLinea).where(
+        ERPComprobanteLinea.comprobante_id == comp.id))).scalars().all()
+    cuentas = {c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
+        ERPPlanCuenta.id.in_({l.cuenta_id for l in lineas})))).scalars().all()}
+    terceros = await _terceros_de(db, {l.tercero_id for l in lineas})
+    return {
+        "comprobante": {"id": comp.id, "numero": comp.numero, "fecha_corte": comp.fecha,
+                        "total_debito": float(comp.total_debito),
+                        "total_credito": float(comp.total_credito)},
+        "lineas": [{"cuenta": cuentas[l.cuenta_id].codigo, "nombre": cuentas[l.cuenta_id].nombre,
+                    **_tercero_de_linea(l, terceros), "centro_costo_id": l.centro_costo_id,
+                    "debito": float(l.debito), "credito": float(l.credito)} for l in lineas],
+    }
+
+
+
+# ═══ CUENTAS POR ÍTEM ═════════════════════════════════════════════════════════
+
+class CuentaItemEntrada(BaseModel):
+    empresa_id: int
+    modulo: str = Field(min_length=1, max_length=20)
+    referencia: str = Field(min_length=1, max_length=100)
+    descripcion: Optional[str] = None
+    cuenta_ingreso_id: Optional[int] = None
+    cuenta_inventario_id: Optional[int] = None
+    cuenta_costo_id: Optional[int] = None
+    cuenta_devolucion_id: Optional[int] = None
+
+
+_COLUMNAS_ITEM = ("cuenta_ingreso_id", "cuenta_inventario_id", "cuenta_costo_id",
+                  "cuenta_devolucion_id")
+
+
+def _fila_item(f: ERPCuentaItem) -> dict:
+    return {"id": f.id, "empresa_id": f.empresa_id, "modulo": f.modulo,
+            "referencia": f.referencia, "item_ref": f"{f.modulo}:{f.referencia}",
+            "descripcion": f.descripcion, **{c: getattr(f, c) for c in _COLUMNAS_ITEM}}
+
+
+@router.get("/contabilidad/cuentas-item")
+async def listar_cuentas_item(
+    empresa_id: int, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.ver_reportes),
+):
+    filas = (await db.execute(select(ERPCuentaItem).where(
+        ERPCuentaItem.empresa_id == empresa_id).order_by(
+        ERPCuentaItem.modulo, ERPCuentaItem.referencia))).scalars().all()
+    return [_fila_item(f) for f in filas]
+
+
+@router.put("/contabilidad/cuentas-item")
+async def guardar_cuentas_item(
+    data: CuentaItemEntrada, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    """Crea o reemplaza las cuentas de una referencia («WMS:LLANTA-295»)."""
+    modulo = data.modulo.strip().upper()
+    for columna in _COLUMNAS_ITEM:
+        cuenta_id = getattr(data, columna)
+        if not cuenta_id:
+            continue
+        c = await db.get(ERPPlanCuenta, cuenta_id)
+        if c is None or (c.empresa_id is not None and c.empresa_id != data.empresa_id):
+            raise HTTPException(422, f"La cuenta de {columna} no existe en la empresa.")
+        if c.acepta_movimientos is False:
+            raise HTTPException(422, f"La cuenta {c.codigo} es agrupadora: elija una subcuenta.")
+    fila = (await db.execute(select(ERPCuentaItem).where(
+        ERPCuentaItem.empresa_id == data.empresa_id, ERPCuentaItem.modulo == modulo,
+        ERPCuentaItem.referencia == data.referencia.strip()))).scalar_one_or_none()
+    antes = _fila_item(fila) if fila else None
+    if fila is None:
+        fila = ERPCuentaItem(empresa_id=data.empresa_id, modulo=modulo,
+                             referencia=data.referencia.strip())
+        db.add(fila)
+    fila.descripcion = data.descripcion
+    for columna in _COLUMNAS_ITEM:
+        setattr(fila, columna, getattr(data, columna))
+    await db.flush()
+    await erp_motor.auditar(
+        db, empresa_id=data.empresa_id, entidad="cuenta_item", entidad_id=fila.id,
+        accion="GUARDAR", usuario=_quien(usuario), antes=antes, despues=_fila_item(fila))
+    await db.commit()
+    return _fila_item(fila)
+
+
+@router.delete("/contabilidad/cuentas-item/{item_id}", status_code=204)
+async def borrar_cuentas_item(
+    item_id: int, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    fila = await db.get(ERPCuentaItem, item_id)
+    if fila is None:
+        raise HTTPException(404, "No existe esa configuración.")
+    await erp_motor.auditar(
+        db, empresa_id=fila.empresa_id, entidad="cuenta_item", entidad_id=fila.id,
+        accion="BORRAR", usuario=_quien(usuario), antes=_fila_item(fila))
+    await db.delete(fila)
+    await db.commit()
+
+
+
+# ═══ RECONTABILIZAR ═══════════════════════════════════════════════════════════
+
+class Recontabilizar(BaseModel):
+    empresa_id: int
+    desde: date
+
+
+@router.post("/contabilidad/recontabilizar")
+async def recontabilizar(
+    data: Recontabilizar,
+    modo: str = Query("previa", pattern="^(previa|aplicar)$"),
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    """Vuelve a resolver las cuentas de los asientos automáticos desde `desde`.
+
+    Para usar después de cambiar la parametrización, las cuentas propias de un
+    tercero o de un ítem, o la vigencia de la jerarquía. Solo períodos abiertos;
+    los importes no cambian. `previa` lista lo que cambiaría.
+    """
+    resultado = await erp_motor.recontabilizar(
+        db, data.empresa_id, data.desde, aplicar=modo == "aplicar",
+        usuario=_quien(usuario), commit_por_lote=modo == "aplicar")
+    if modo == "aplicar":
+        await db.commit()
     return resultado

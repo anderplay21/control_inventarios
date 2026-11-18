@@ -579,13 +579,38 @@ def retenciones_de(fac: ERPFacturaCliente) -> Decimal:
     return r2(fac.retencion_fuente) + r2(fac.retencion_ica) + r2(fac.retencion_iva)
 
 
+async def lineas_de_ingreso(db: AsyncSession, fac: ERPFacturaCliente) -> list:
+    """El ingreso de la factura, una línea por referencia.
+
+    Cada referencia lleva `item_ref = "ERP:<referencia>"` para que el motor use
+    su cuenta de ingreso propia si la tiene (erp_cuentas_item). Las líneas sin
+    referencia van juntas. Si las líneas no suman el subtotal de la factura —un
+    descuento a nivel de factura, por ejemplo— no se parte: una sola línea, para
+    no inventar a qué referencia le toca la diferencia.
+    """
+    detalle = (await db.execute(select(ERPLineaFacturaCliente).where(
+        ERPLineaFacturaCliente.factura_id == fac.id))).scalars().all()
+    total = r2(fac.subtotal)
+    if not detalle or sum((r2(l.subtotal) for l in detalle), Decimal(0)) != total:
+        return [erp_motor.Linea("ingreso", credito=total, tercero_id=fac.tercero_id)]
+    por_ref: dict = {}
+    for l in detalle:
+        ref = (l.referencia or "").strip()
+        por_ref[ref] = por_ref.get(ref, Decimal(0)) + r2(l.subtotal)
+    if any(v < 0 for v in por_ref.values()):
+        return [erp_motor.Linea("ingreso", credito=total, tercero_id=fac.tercero_id)]
+    return [erp_motor.Linea("ingreso", credito=v, tercero_id=fac.tercero_id,
+                            item_ref=f"ERP:{ref}" if ref else None)
+            for ref, v in por_ref.items() if v]
+
+
 async def contabilizar_factura(db: AsyncSession, fac: ERPFacturaCliente, usuario: str):
     """El asiento de venta de una factura: la cartera por lo que el cliente va a
     pagar (total menos retenciones) y cada retención a su papel."""
     t = fac.tercero_id
     lineas = [
         erp_motor.Linea("cartera", debito=r2(fac.total) - retenciones_de(fac), tercero_id=t),
-        erp_motor.Linea("ingreso", credito=r2(fac.subtotal), tercero_id=t),
+        *await lineas_de_ingreso(db, fac),
         erp_motor.Linea("iva_generado", credito=r2(fac.total_impuestos), tercero_id=t),
         erp_motor.Linea("retefuente", debito=r2(fac.retencion_fuente), tercero_id=t),
         erp_motor.Linea("reteica", debito=r2(fac.retencion_ica), tercero_id=t),

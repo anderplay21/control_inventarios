@@ -348,6 +348,76 @@ async def principal():
             if rb.status_code == 200 and f.id not in [x["id"] for x in rb.json()]:
                 fallos.append("la factura %s de %s no aparece en el listado nuevo" % (f.numero, f.origen))
 
+        # ── Plan de cuentas, saldos iniciales y cuentas por defecto ──
+        #
+        # Saldos iniciales → factura a un cliente con cuenta CxC propia → se le
+        # quita la cuenta → recontabilizar → el balance sigue cuadrando. El humo
+        # corre muchas veces sobre la misma empresa: la carga de saldos se aplica
+        # la primera vez y después solo se previsualiza.
+        revisar("GET  /erp/contabilidad/catalogo/exportar",
+                await c.get(API + "/erp/contabilidad/catalogo/exportar", params={"empresa_id": eid}))
+        carga = {"empresa_id": eid, "fecha_corte": "2019-12-31", "lineas": [
+            {"cuenta_codigo": "111005", "debito": 1000000},
+            {"cuenta_codigo": "310505", "credito": 1000000}]}
+        vigente = revisar("GET  /erp/contabilidad/saldos-iniciales", await c.get(
+            API + "/erp/contabilidad/saldos-iniciales", params={"empresa_id": eid}))
+        modo = "previa" if vigente.status_code == 200 and vigente.json()["comprobante"] else "aplicar"
+        revisar("POST /erp/contabilidad/saldos-iniciales (%s)" % modo, await c.post(
+            API + "/erp/contabilidad/saldos-iniciales", params={"modo": modo}, json=carga))
+
+        r = await c.post(API + "/erp/contabilidad/cuentas", json={
+            "codigo": "130520", "nombre": "Clientes de humo (cuenta propia)", "empresa_id": eid})
+        revisar("POST /erp/contabilidad/cuentas (130520)", r, (200, 201, 409))
+        propia = next((x["id"] for x in (await c.get(API + "/erp/contabilidad/cuentas")).json()
+                       if x["codigo"] == "130520" and x.get("empresa_id") == eid), None)
+        rt = await c.get(API + "/erp/terceros", params={"empresa_id": eid, "buscar": "800197268"})
+        tercero = rt.json()[0] if rt.status_code == 200 and rt.json() else None
+        empresa = next((e for e in (await c.get(API + "/erp/empresas")).json() if e["id"] == eid), None)
+        if not (propia and tercero and empresa):
+            fallos.append("faltan la cuenta 130520, el tercero o la empresa de humo para la jerarquía")
+        else:
+            async def cxc(cuenta_id):
+                return revisar("PUT  /erp/terceros/{id} (CxC propia)", await c.put(
+                    API + "/erp/terceros/%s" % tercero["id"],
+                    json={**tercero, "empresa_id": eid, "cuenta_cxc_id": cuenta_id}))
+
+            async def vigencia(desde):
+                datos = {k: v for k, v in empresa.items() if k not in ("id", "activo")}
+                return revisar("PUT  /erp/empresas/{id} (vigencia)", await c.put(
+                    API + "/erp/empresas/%s" % eid, json={**datos, "jerarquia_cuentas_desde": desde}))
+
+            await cxc(propia)
+            await vigencia(hoy[:4] + "-01-01")
+            propia_antes = await saldo_cuenta("130520")
+            rf = revisar("POST /erp/ingresos/facturas (cliente con CxC propia)", await c.post(
+                API + "/erp/ingresos/facturas", json={
+                    "empresa_id": eid, "cliente_identificacion": "800197268",
+                    "cliente_nombre": "Tercero de humo", "fecha": hoy,
+                    "lineas": [{"descripcion": "Servicio a cuenta propia", "cantidad": 1,
+                                "precio_unitario": 500000}]}), (201,))
+            propia_despues = await saldo_cuenta("130520")
+            if rf.status_code == 201 and propia_despues <= propia_antes:
+                fallos.append("la cartera del cliente no fue a su cuenta propia 130520")
+
+            await cxc(None)
+            rr = revisar("POST /erp/contabilidad/recontabilizar (previa)", await c.post(
+                API + "/erp/contabilidad/recontabilizar", params={"modo": "previa"},
+                json={"empresa_id": eid, "desde": hoy[:8] + "01"}))
+            if rr.status_code == 200 and not any(
+                    x["cuenta_anterior"] == "130520" and x["cuenta_nueva"] == "130505"
+                    for x in rr.json()["cambios"]):
+                fallos.append("la recontabilización no propone pasar la 130520 a la 130505")
+            revisar("POST /erp/contabilidad/recontabilizar (aplicar)", await c.post(
+                API + "/erp/contabilidad/recontabilizar", params={"modo": "aplicar"},
+                json={"empresa_id": eid, "desde": hoy[:8] + "01"}))
+            if abs(await saldo_cuenta("130520") - propia_antes) > 0.01:
+                fallos.append("después de recontabilizar, la 130520 no volvió a su saldo anterior")
+            rb = await c.get(API + "/erp/contabilidad/balance-comprobacion",
+                             params={"empresa_id": eid, "hasta": hoy})
+            if rb.status_code != 200 or not rb.json().get("cuadra"):
+                fallos.append("el balance de comprobación no cuadra después de recontabilizar")
+            await vigencia(None)
+
         # ── Libros ──
         revisar("GET  /erp/contabilidad/balance-comprobacion",
                 await c.get(API + "/erp/contabilidad/balance-comprobacion",

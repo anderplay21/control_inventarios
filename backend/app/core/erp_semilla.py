@@ -23,6 +23,7 @@ from typing import Dict, List, Optional, Tuple
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import erp_catalogo
 from app.infrastructure.models.erp import (
     NaturalezaCuenta, TipoCuenta, ERPEmpresa, ERPPlanCuenta,
 )
@@ -129,7 +130,10 @@ PUC: List[Tuple[str, str, TipoCuenta, NaturalezaCuenta, bool]] = [
     ("3605", "UTILIDAD DEL EJERCICIO", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, False),
     ("360505", "Utilidad del ejercicio", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, True),
     ("37", "RESULTADOS DE EJERCICIOS ANTERIORES", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, False),
+    ("3705", "UTILIDADES ACUMULADAS", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, False),
     ("370505", "Utilidades acumuladas", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, True),
+    # La contrapartida de la carga de saldos iniciales cuando no cuadra.
+    ("370510", "Ajustes por saldos iniciales", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, True),
 
     # ── 4. INGRESOS ──
     ("4", "INGRESOS", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, False),
@@ -141,6 +145,7 @@ PUC: List[Tuple[str, str, TipoCuenta, NaturalezaCuenta, bool]] = [
     ("4175", "TRANSPORTE, ALMACENAMIENTO Y COMUNICACIONES", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, False),
     ("417505", "Servicio de transporte", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, True),
     ("417510", "Almacenamiento y bodegaje", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, True),
+    ("42", "NO OPERACIONALES", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, False),
     ("4210", "FINANCIEROS", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, False),
     ("421005", "Intereses", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, True),
     ("4275", "DEVOLUCIONES EN VENTAS", TipoCuenta.INGRESO, NaturalezaCuenta.DEBITO, False),
@@ -174,6 +179,7 @@ PUC: List[Tuple[str, str, TipoCuenta, NaturalezaCuenta, bool]] = [
     # contabilidad el 2026-11-15). Se cambia desde las reglas contables.
     ("5199", "PROVISIONES", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, False),
     ("519910", "Deudores (castigo de cartera)", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
+    ("53", "NO OPERACIONALES", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, False),
     ("5305", "FINANCIEROS", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, False),
     ("530505", "Gastos bancarios", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
     ("530520", "Intereses", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
@@ -329,6 +335,8 @@ REGLAS: List[tuple] = [
     ("POS_DEVOLUCION", "iva_generado", "240805", "DEBITO"),
     ("POS_DEVOLUCION", "costo_venta", "613500", "CREDITO"),
     ("POS_DEVOLUCION", "inventario", "143505", "DEBITO"),
+    # La diferencia de una carga de saldos iniciales descuadrada.
+    ("SALDOS_INICIALES", "ajuste_saldos_iniciales", "370510", "CREDITO"),
 ]
 
 
@@ -409,31 +417,43 @@ async def marcar_exige_tercero(db: AsyncSession, empresa_id: int) -> int:
     return len(marcadas)
 
 
-async def sembrar_empresa(db: AsyncSession, empresa_id: int) -> Dict[str, int]:
+async def sembrar_empresa(db: AsyncSession, empresa_id: int,
+                         nivel: str = "operativo") -> Dict[str, int]:
     """Deja una empresa lista para contabilizar.
 
     Es idempotente: se puede llamar sobre una empresa que ya tiene cuentas y no
     duplica ni pisa lo que alguien haya cambiado. Eso importa porque se llama al
     arrancar y porque el administrador puede querer completar el plan de una
     empresa vieja sin perder sus ajustes.
+
+    `nivel`: «operativo» siembra las subcuentas con que se opera; «completo»
+    agrega además clases, grupos y cuentas de 4 dígitos del PUC (Decreto 2650),
+    como agrupadoras: la empresa abre debajo las subcuentas que necesite.
     """
+    if nivel not in ("operativo", "completo"):
+        raise ValueError(f"Nivel de siembra desconocido: {nivel}")
     cuentas: Dict[str, ERPPlanCuenta] = {
         c.codigo: c for c in (await db.execute(select(ERPPlanCuenta).where(
             ERPPlanCuenta.empresa_id == empresa_id))).scalars().all()
     }
 
+    plan = list(PUC)
+    if nivel == "completo":
+        operativos = {f[0] for f in plan}
+        plan += [(c, n, t, nat, False) for c, n, t, nat in erp_catalogo.leer_puc()
+                 if c not in operativos]
+    # Por largo de código: cada padre se crea antes que sus hijos.
+    plan.sort(key=lambda f: (len(f[0]), f[0]))
+
     nuevas = 0
-    for codigo, nombre, tipo, naturaleza, mueve in PUC:
+    for codigo, nombre, tipo, naturaleza, mueve in plan:
         if codigo in cuentas:
             continue
-        # El padre es el código sin los dos últimos dígitos. La jerarquía sale de
-        # la propia codificación del PUC, así que no hay que declararla aparte ni
+        # El padre es el prefijo existente más largo. La jerarquía sale de la
+        # propia codificación del PUC, así que no hay que declararla aparte ni
         # puede quedar inconsistente con los códigos.
-        padre = None
-        for largo in (len(codigo) - 2, len(codigo) - 1):
-            if largo > 0 and codigo[:largo] in cuentas:
-                padre = cuentas[codigo[:largo]]
-                break
+        codigo_padre = erp_catalogo.padre_por_prefijo(codigo, cuentas)
+        padre = cuentas[codigo_padre] if codigo_padre else None
 
         cuenta = ERPPlanCuenta(
             empresa_id=empresa_id, codigo=codigo, nombre=nombre, tipo=tipo,
@@ -445,6 +465,23 @@ async def sembrar_empresa(db: AsyncSession, empresa_id: int) -> Dict[str, int]:
         await db.flush()
         cuentas[codigo] = cuenta
         nuevas += 1
+
+    # Padres que ahora pueden ser más precisos: la 370505 nació huérfana porque
+    # la semilla no traía la 3705, y la 4210 colgaba de la clase 4 porque no
+    # traía el grupo 42. Se apunta al prefijo existente más largo cuando el padre
+    # falta o es un prefijo más corto; un padre que no es prefijo del código lo
+    # puso alguien a propósito y no se toca.
+    por_id = {c.id: c for c in cuentas.values()}
+    for codigo, cuenta in cuentas.items():
+        if len(codigo) <= 1:
+            continue
+        codigo_padre = erp_catalogo.padre_por_prefijo(codigo, cuentas)
+        if not codigo_padre:
+            continue
+        actual = por_id.get(cuenta.cuenta_padre_id)
+        if actual is None or (codigo.startswith(actual.codigo)
+                              and len(actual.codigo) < len(codigo_padre)):
+            cuenta.cuenta_padre_id = cuentas[codigo_padre].id
 
     # ── Reglas contables ──
     existentes = {
