@@ -253,7 +253,7 @@ async def _lineas_por_cuenta(db, comprobante_id):
 @pytest.mark.asyncio(loop_scope="session")
 async def test_nota_debito_cuadra_y_va_a_sus_cuentas(db, empresa_sembrada):
     comp = await erp_motor.asentar(
-        db, empresa_id=empresa_sembrada.id, evento="VENTA_NOTA_DEBITO",
+        db, permitir_generico=True, empresa_id=empresa_sembrada.id, evento="VENTA_NOTA_DEBITO",
         tipo=TipoComprobante.DIARIO, fecha=FECHA, concepto="Nota débito",
         lineas=[Linea("cartera", debito="59500"), Linea("ingreso", credito="50000"),
                 Linea("iva_generado", credito="9500")],
@@ -266,7 +266,7 @@ async def test_nota_debito_cuadra_y_va_a_sus_cuentas(db, empresa_sembrada):
 @pytest.mark.asyncio(loop_scope="session")
 async def test_castigo_cuadra_y_saca_la_cartera_contra_gasto(db, empresa_sembrada):
     comp = await erp_motor.asentar(
-        db, empresa_id=empresa_sembrada.id, evento="CASTIGO_CARTERA",
+        db, permitir_generico=True, empresa_id=empresa_sembrada.id, evento="CASTIGO_CARTERA",
         tipo=TipoComprobante.DIARIO, fecha=FECHA, concepto="Castigo",
         lineas=[Linea("gasto_castigo", debito="300000"), Linea("cartera", credito="300000"),
                 Linea("control_castigo", debito="300000"), Linea("contra_castigo", credito="300000")],
@@ -286,7 +286,7 @@ async def test_papel_no_declarado_se_rechaza(db, empresa_sembrada):
     """Un papel que el evento no conoce no encuentra cuenta: se detiene."""
     with pytest.raises(ErrorContable):
         await erp_motor.asentar(
-            db, empresa_id=empresa_sembrada.id, evento="CASTIGO_CARTERA",
+            db, permitir_generico=True, empresa_id=empresa_sembrada.id, evento="CASTIGO_CARTERA",
             tipo=TipoComprobante.DIARIO, fecha=FECHA, concepto="Castigo con papel ajeno",
             lineas=[Linea("ingreso", debito="1000"), Linea("cartera", credito="1000")],
             usuario="prueba")
@@ -330,7 +330,8 @@ async def test_siembra_completa_empresa_vieja_sin_pisar_reglas_editadas(db, empr
         assert await _regla(db, eid, "VENTA_NOTA_DEBITO", papel) is not None
     assert (await _regla(db, eid, "CASTIGO_CARTERA", "gasto_castigo")).cuenta_id == otra.id
     # Y una segunda vuelta no agrega nada.
-    assert (await erp_semilla.sembrar_empresa(db, eid)) == {"cuentas": 0, "reglas": 0, "impuestos": 0}
+    assert (await erp_semilla.sembrar_empresa(db, eid)) == {
+        "cuentas": 0, "reglas": 0, "impuestos": 0, "exige_tercero": 0}
 
 
 # ─── Grupo 2: permiso de castigo ──────────────────────────────────────────────
@@ -904,8 +905,11 @@ async def test_ruta_vieja_de_pagos_ya_no_acepta_sobrepago(db, empresa_sembrada):
 @pytest.mark.asyncio(loop_scope="session")
 async def test_ruta_vieja_sigue_pagando_proveedores(db, empresa_sembrada):
     from app.infrastructure.models.erp import ERPFacturaProveedor
+    # Con NIT: la cuenta de proveedores exige tercero, y el pago lo busca (o lo
+    # crea) por la identificación del proveedor.
     fp = ERPFacturaProveedor(empresa_id=empresa_sembrada.id, numero_proveedor="PRV-1",
-                             proveedor_nombre="Proveedor", fecha=HOY, fecha_vencimiento=HOY,
+                             proveedor_nombre="Proveedor", proveedor_nit="900111222",
+                             fecha=HOY, fecha_vencimiento=HOY,
                              subtotal=1000, total_impuestos=0, total=1000, saldo=1000,
                              estado=EstadoFactura.EMITIDA)
     db.add(fp)
@@ -1440,7 +1444,9 @@ async def test_ia_no_crea_terceros_ni_guarda(db, empresa_sembrada, extractor):
     r = await ventas_endpoints.extraer_con_ia(_archivo("f.png", b"\x89PNG..."), db=db, usuario=_Admin())
     assert r["borrador"]["tercero_id"] is None
     assert any("se creará al guardar" in a for a in r["advertencias"])
-    assert await _contar(db, ERPFacturaCliente) == 0 and await _contar(db, ERPTercero) == 0
+    # El único tercero es el genérico de consumidores finales, que siembra la empresa.
+    terceros = (await db.execute(select(ERPTercero.numero_identificacion))).scalars().all()
+    assert await _contar(db, ERPFacturaCliente) == 0 and terceros == ["222222222222"]
 
 
 @pytest.mark.asyncio(loop_scope="session")

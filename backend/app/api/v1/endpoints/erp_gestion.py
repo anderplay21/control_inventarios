@@ -1184,6 +1184,8 @@ class ContabilizarMovimiento(BaseModel):
     # extracto es cómodo y se equivoca en silencio.
     cuenta_contrapartida_id: int
     concepto: Optional[str] = None
+    # Obligatorio si la contrapartida exige tercero (cartera, proveedores…).
+    tercero_id: Optional[int] = None
 
 
 @router.post("/tesoreria/movimientos/{movimiento_id}/contabilizar")
@@ -1233,7 +1235,8 @@ async def contabilizar_movimiento(
               cuenta_id=cuenta.cuenta_contable_id, concepto=concepto),
         Linea("contrapartida", debito=0 if entrada else monto,
               credito=monto if entrada else 0,
-              cuenta_id=contrapartida.id, concepto=concepto),
+              cuenta_id=contrapartida.id, concepto=concepto,
+              tercero_id=data.tercero_id),
     ]
     comp = await erp_motor.asentar(
         db, empresa_id=cuenta.empresa_id,

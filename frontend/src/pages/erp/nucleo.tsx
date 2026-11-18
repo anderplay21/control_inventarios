@@ -11,12 +11,12 @@
  */
 import React, { useState } from 'react'
 import {
-  Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
+  Autocomplete, Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
   FormControl, InputLabel, MenuItem, Select, Skeleton, Stack, Table, TableBody,
   TableCell, TableHead, TableRow, TextField, Tooltip, Typography, alpha,
 } from '@mui/material'
 import {
-  CheckCircle, LockOpen, Lock, MenuBook, Rule, WarningAmber,
+  CheckCircle, LockOpen, Lock, MenuBook, PersonSearch, Rule, WarningAmber,
 } from '@mui/icons-material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
@@ -86,6 +86,160 @@ export function useEmpresaERP() {
   }
 
   return { empresas, empresaId, elegir, cargando: isLoading }
+}
+
+// ─── El tercero ───────────────────────────────────────────────────────────────
+
+export interface TerceroERP {
+  id: number
+  razon_social: string
+  numero_identificacion: string
+  digito_verificacion?: string | null
+}
+
+const etiquetaTercero = (t: TerceroERP) =>
+  `${t.razon_social} · ${t.numero_identificacion}${t.digito_verificacion ? `-${t.digito_verificacion}` : ''}`
+
+/**
+ * Buscador de terceros de la empresa, por nombre o identificación.
+ *
+ * Busca en el servidor mientras se escribe en vez de cargar el maestro entero:
+ * una empresa con años de operación tiene miles de terceros.
+ */
+export function SelectorTercero({ empresaId, valor, cambiar, requerido, error, label, ancho }: {
+  empresaId: number | null
+  valor: TerceroERP | null
+  cambiar: (t: TerceroERP | null) => void
+  requerido?: boolean
+  error?: string | null
+  label?: string
+  ancho?: number | string
+}) {
+  const [texto, setTexto] = useState('')
+  const { data: opciones = [], isFetching } = useQuery<TerceroERP[]>({
+    queryKey: ['erp-terceros-busca', empresaId, texto],
+    queryFn: () => apiClient
+      .get('/erp/terceros', { params: { empresa_id: empresaId, buscar: texto || undefined, limite: 20 } })
+      .then(r => r.data),
+    enabled: empresaId != null,
+    staleTime: 30 * 1000,
+  })
+  return (
+    <Autocomplete
+      size="small"
+      sx={{ width: ancho ?? 260 }}
+      options={valor && !opciones.some(o => o.id === valor.id) ? [valor, ...opciones] : opciones}
+      value={valor}
+      loading={isFetching}
+      filterOptions={x => x}
+      getOptionLabel={etiquetaTercero}
+      isOptionEqualToValue={(a, b) => a.id === b.id}
+      onChange={(_, v) => cambiar(v)}
+      onInputChange={(_, v, motivo) => { if (motivo === 'input') setTexto(v) }}
+      noOptionsText="Sin coincidencias"
+      renderInput={params => (
+        <TextField
+          {...params}
+          label={label ?? (requerido ? 'Tercero *' : 'Tercero')}
+          error={!!error}
+          helperText={error || undefined}
+        />
+      )}
+    />
+  )
+}
+
+// ─── Terceros pendientes en los asientos ──────────────────────────────────────
+
+interface Pendiente { texto: string; lineas: number; debito: number; credito: number }
+
+/**
+ * Los textos de tercero de los asientos antiguos que no se pudieron asociar
+ * solos a un tercero. Asociar un texto actualiza todas sus líneas.
+ */
+export function PanelTercerosPendientes({ empresaId }: { empresaId: number | null }) {
+  const qc = useQueryClient()
+  const [elegidos, setElegidos] = useState<Record<string, TerceroERP | null>>({})
+  const { data = [], isLoading } = useQuery<Pendiente[]>({
+    queryKey: ['erp-terceros-pendientes', empresaId],
+    queryFn: () => apiClient
+      .get('/erp/contabilidad/terceros-pendientes', { params: { empresa_id: empresaId } })
+      .then(r => r.data),
+    enabled: empresaId != null,
+  })
+  const asociar = useMutation({
+    mutationFn: (p: { texto: string; tercero_id: number }) => apiClient
+      .post('/erp/contabilidad/terceros-pendientes/resolver', { empresa_id: empresaId, ...p })
+      .then(r => r.data),
+    onSuccess: (r: { lineas: number; texto: string }) => {
+      toast.success(`«${r.texto}»: ${r.lineas} líneas asociadas`)
+      qc.invalidateQueries({ queryKey: ['erp-terceros-pendientes'] })
+    },
+    onError: (e: any) => { toast.error(mensajeDeError(e, 'No se pudo asociar')) },
+  })
+
+  if (empresaId == null) return <SinEmpresa />
+  if (isLoading) return <Skeleton variant="rounded" height={200} />
+
+  return (
+    <>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        Asientos antiguos cuyo tercero quedó como texto y no se pudo asociar sin ambigüedad
+        a un tercero registrado. Elija a quién corresponde cada texto.
+      </Typography>
+      <Card variant="outlined" sx={{ borderRadius: 2, overflowX: 'auto' }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow sx={{ bgcolor: alpha(ERP_COLOR, 0.04) }}>
+              <TableCell sx={{ fontWeight: 700 }}>TEXTO</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }}>LÍNEAS</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }}>DÉBITOS</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }}>CRÉDITOS</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>TERCERO</TableCell>
+              <TableCell />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {data.length === 0 && (
+              <TableRow><TableCell colSpan={6}>
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ py: 2 }}>
+                  <CheckCircle color="success" fontSize="small" />
+                  <Typography variant="body2" color="text.secondary">
+                    Todas las líneas tienen su tercero asociado.
+                  </Typography>
+                </Stack>
+              </TableCell></TableRow>
+            )}
+            {data.map(p => (
+              <TableRow key={p.texto} hover>
+                <TableCell>{p.texto}</TableCell>
+                <TableCell align="right">{p.lineas.toLocaleString('es-CO')}</TableCell>
+                <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{pesos(p.debito)}</TableCell>
+                <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{pesos(p.credito)}</TableCell>
+                <TableCell>
+                  <SelectorTercero
+                    empresaId={empresaId}
+                    valor={elegidos[p.texto] ?? null}
+                    cambiar={t => setElegidos(e => ({ ...e, [p.texto]: t }))}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Button
+                    size="small" variant="contained" startIcon={<PersonSearch />}
+                    disabled={!elegidos[p.texto] || asociar.isPending}
+                    onClick={() => asociar.mutate({ texto: p.texto, tercero_id: elegidos[p.texto]!.id })}
+                    sx={{ textTransform: 'none', bgcolor: ERP_COLOR }}
+                  >
+                    Asociar
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </>
+  )
 }
 
 export function SelectorEmpresa({ empresas, empresaId, elegir }: {
@@ -502,7 +656,9 @@ interface Balance {
 }
 interface LineaMayor {
   fecha: string; comprobante: string; concepto: string
-  tercero?: string | null; debito: number; credito: number; saldo: number
+  tercero?: string | null; tercero_id?: number | null
+  tercero_identificacion?: string | null; tercero_texto?: string | null
+  debito: number; credito: number; saldo: number
 }
 interface Mayor {
   cuenta: { codigo?: string | null; nombre?: string | null }
@@ -524,6 +680,7 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
   const [hasta, setHasta] = useState(hoy())
   const [cuenta, setCuenta] = useState<FilaBalance | null>(null)
   const [pagina, setPagina] = useState(0)
+  const [tercero, setTercero] = useState<TerceroERP | null>(null)
 
   const { data: balance, isLoading } = useQuery<Balance>({
     queryKey: ['erp-balance', empresaId, desde, hasta],
@@ -535,12 +692,13 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
   })
 
   const { data: mayor, isLoading: cargandoMayor } = useQuery<Mayor>({
-    queryKey: ['erp-mayor', empresaId, cuenta?.cuenta_id, desde, hasta, pagina],
+    queryKey: ['erp-mayor', empresaId, cuenta?.cuenta_id, desde, hasta, pagina, tercero?.id],
     queryFn: () => apiClient
       .get('/erp/contabilidad/libro-mayor',
            { params: { empresa_id: empresaId, cuenta_id: cuenta!.cuenta_id,
                        desde, hasta, limite: POR_PAGINA,
-                       desplazamiento: pagina * POR_PAGINA } })
+                       desplazamiento: pagina * POR_PAGINA,
+                       tercero_id: tercero?.id } })
       .then(r => r.data),
     enabled: empresaId != null && cuenta != null,
   })
@@ -641,7 +799,7 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
         </Card>
       )}
 
-      <Dialog open={!!cuenta} onClose={() => setCuenta(null)} maxWidth="lg" fullWidth>
+      <Dialog open={!!cuenta} onClose={() => { setCuenta(null); setTercero(null) }} maxWidth="lg" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>
           <Stack direction="row" spacing={1} alignItems="center">
             <MenuBook fontSize="small" sx={{ color: ERP_COLOR }} />
@@ -649,6 +807,15 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
           </Stack>
         </DialogTitle>
         <DialogContent>
+          <Box sx={{ mt: 1, mb: 2 }}>
+            <SelectorTercero
+              empresaId={empresaId}
+              valor={tercero}
+              cambiar={t => { setTercero(t); setPagina(0) }}
+              label="Filtrar por tercero"
+              ancho={360}
+            />
+          </Box>
           {cargandoMayor && <Skeleton variant="rounded" height={200} />}
           {mayor && (
             <>
@@ -673,6 +840,7 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
                       <TableCell sx={{ fontWeight: 700 }}>FECHA</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>COMPROBANTE</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>CONCEPTO</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>TERCERO</TableCell>
                       <TableCell align="right" sx={{ fontWeight: 700 }}>DÉBITO</TableCell>
                       <TableCell align="right" sx={{ fontWeight: 700 }}>CRÉDITO</TableCell>
                       <TableCell align="right" sx={{ fontWeight: 700 }}>SALDO</TableCell>
@@ -680,7 +848,7 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
                   </TableHead>
                   <TableBody>
                     {mayor.lineas.length === 0 && (
-                      <TableRow><TableCell colSpan={6}>
+                      <TableRow><TableCell colSpan={7}>
                         <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
                           Sin movimiento en el rango.
                         </Typography>
@@ -691,6 +859,19 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
                         <TableCell>{l.fecha}</TableCell>
                         <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{l.comprobante}</TableCell>
                         <TableCell>{l.concepto}</TableCell>
+                        <TableCell>
+                          {l.tercero ?? '—'}
+                          {l.tercero_identificacion && (
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              {l.tercero_identificacion}
+                            </Typography>
+                          )}
+                          {l.tercero_texto && (
+                            <Tooltip title="Texto de un asiento antiguo, sin asociar a un tercero">
+                              <Chip size="small" label="Sin asociar" color="warning" variant="outlined" />
+                            </Tooltip>
+                          )}
+                        </TableCell>
                         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                           {l.debito ? pesos(l.debito) : '—'}
                         </TableCell>
@@ -731,7 +912,7 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
               </Button>
             </Stack>
           ) : <Box />}
-          <Button onClick={() => setCuenta(null)} sx={{ textTransform: 'none' }}>Cerrar</Button>
+          <Button onClick={() => { setCuenta(null); setTercero(null) }} sx={{ textTransform: 'none' }}>Cerrar</Button>
         </DialogActions>
       </Dialog>
     </>

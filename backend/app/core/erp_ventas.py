@@ -597,7 +597,7 @@ async def contabilizar_factura(db: AsyncSession, fac: ERPFacturaCliente, usuario
         lineas=[l for l in lineas if l.debito or l.credito], usuario=usuario,
         documento_tipo="factura_cliente", documento_id=fac.id, documento_numero=fac.numero,
         centro_costo_id=fac.centro_costo_id, moneda=fac.moneda or "COP",
-        tasa_cambio=fac.tasa_cambio or 1)
+        tasa_cambio=fac.tasa_cambio or 1, permitir_generico=True)
 
 
 # ─── Ajustes ──────────────────────────────────────────────────────────────────
@@ -787,7 +787,8 @@ async def aplicar_nota(db: AsyncSession, fac: ERPFacturaCliente, tipo: str, dato
         tipo=TipoComprobante.DIARIO, fecha=datos.fecha,
         concepto=f"Nota {'crédito' if credito else 'débito'} {numero} a la factura {fac.numero}",
         lineas=lineas, usuario=usuario, documento_tipo="nota_credito" if credito else "nota_debito",
-        documento_id=nota.id, documento_numero=numero, centro_costo_id=fac.centro_costo_id)
+        documento_id=nota.id, documento_numero=numero, centro_costo_id=fac.centro_costo_id,
+        permitir_generico=True)
     nota.comprobante_id = comp.id
 
     nuevo = await saldo_actual(db, fac)
@@ -873,7 +874,8 @@ async def castigar(db: AsyncSession, fac: ERPFacturaCliente, motivo: Optional[st
                 erp_motor.Linea("control_castigo", debito=saldo, tercero_id=fac.tercero_id),
                 erp_motor.Linea("contra_castigo", credito=saldo, tercero_id=fac.tercero_id)],
         usuario=usuario, documento_tipo="castigo", documento_id=fac.id,
-        documento_numero=fac.numero, centro_costo_id=fac.centro_costo_id)
+        documento_numero=fac.numero, centro_costo_id=fac.centro_costo_id,
+        permitir_generico=True)
     fac.estado, fac.saldo = EstadoFactura.CASTIGADA, 0
     fac.cerrada_motivo, fac.cerrada_por = motivo, usuario
     fac.cerrada_en = datetime.now(timezone.utc)

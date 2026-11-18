@@ -106,9 +106,14 @@ class _Peticion:
 
 
 async def _venta(db, empresa, fecha=FECHA, neto="1000000", iva="190000"):
-    """Una venta cuadrada, que es el asiento más común del sistema."""
+    """Una venta cuadrada, que es el asiento más común del sistema.
+
+    Estas pruebas asientan con `permitir_generico=True`: lo que prueban
+    —cuadre, períodos, consecutivos, reversos— no depende del tercero, y la
+    exigencia de tercero tiene sus propias pruebas (test_erp_terceros_asientos).
+    """
     return await erp_motor.asentar(
-        db, empresa_id=empresa.id, evento="VENTA_FACTURA",
+        db, permitir_generico=True, empresa_id=empresa.id, evento="VENTA_FACTURA",
         tipo=TipoComprobante.DIARIO, fecha=fecha,
         concepto="Factura de venta",
         lineas=[
@@ -130,7 +135,7 @@ async def test_descuadre_levanta_error_no_devuelve_none(db, empresa):
     """
     with pytest.raises(ErrorContable) as exc:
         await erp_motor.asentar(
-            db, empresa_id=empresa.id, evento="VENTA_FACTURA",
+            db, permitir_generico=True, empresa_id=empresa.id, evento="VENTA_FACTURA",
             tipo=TipoComprobante.DIARIO, fecha=FECHA, concepto="Descuadrada",
             lineas=[Linea("cartera", debito="1190000"),
                     Linea("ingreso", credito="1000000")],
@@ -151,7 +156,7 @@ async def test_un_centavo_de_diferencia_se_rechaza(db, empresa):
     """
     with pytest.raises(ErrorContable):
         await erp_motor.asentar(
-            db, empresa_id=empresa.id, evento="VENTA_FACTURA",
+            db, permitir_generico=True, empresa_id=empresa.id, evento="VENTA_FACTURA",
             tipo=TipoComprobante.DIARIO, fecha=FECHA, concepto="Un centavo",
             lineas=[Linea("cartera", debito="1000000.01"),
                     Linea("ingreso", credito="1000000.00")],
@@ -162,7 +167,7 @@ async def test_un_centavo_de_diferencia_se_rechaza(db, empresa):
 async def test_asiento_sin_importe_se_rechaza(db, empresa):
     with pytest.raises(ErrorContable) as exc:
         await erp_motor.asentar(
-            db, empresa_id=empresa.id, evento="VENTA_FACTURA",
+            db, permitir_generico=True, empresa_id=empresa.id, evento="VENTA_FACTURA",
             tipo=TipoComprobante.DIARIO, fecha=FECHA, concepto="Vacía",
             lineas=[Linea("cartera", debito=0), Linea("ingreso", credito=0)],
             usuario="prueba")
@@ -243,7 +248,7 @@ async def test_papel_sin_regla_falla_diciendo_que_configurar(db, empresa):
     """Antes esto creaba la cuenta al vuelo: un tipeo producía una cuenta nueva."""
     with pytest.raises(ErrorContable) as exc:
         await erp_motor.asentar(
-            db, empresa_id=empresa.id, evento="VENTA_FACTURA",
+            db, permitir_generico=True, empresa_id=empresa.id, evento="VENTA_FACTURA",
             tipo=TipoComprobante.DIARIO, fecha=FECHA, concepto="Papel inventado",
             lineas=[Linea("cartera", debito="100"),
                     Linea("papel_que_no_existe", credito="100")],
@@ -266,7 +271,7 @@ async def test_la_regla_de_la_condicion_manda_sobre_la_general(db, empresa):
     await db.flush()
 
     comp = await erp_motor.asentar(
-        db, empresa_id=empresa.id, evento="VENTA_FACTURA",
+        db, permitir_generico=True, empresa_id=empresa.id, evento="VENTA_FACTURA",
         tipo=TipoComprobante.DIARIO, fecha=FECHA, concepto="Exportación",
         lineas=[Linea("cartera", debito="500000"),
                 Linea("ingreso", credito="500000", condicion="EXPORTACION")],
@@ -542,7 +547,7 @@ async def test_balance_de_comprobacion_cuadra(db, empresa):
     await _venta(db, empresa, neto="1000000", iva="190000")
     await _venta(db, empresa, neto="2500000", iva="475000")
     await erp_motor.asentar(
-        db, empresa_id=empresa.id, evento="PAGO_PROVEEDOR",
+        db, permitir_generico=True, empresa_id=empresa.id, evento="PAGO_PROVEEDOR",
         tipo=TipoComprobante.EGRESO, fecha=FECHA, concepto="Pago a proveedor",
         lineas=[Linea("proveedor", debito="800000"),
                 Linea("banco", credito="800000")],
@@ -678,7 +683,7 @@ async def test_el_iva_de_una_compra_es_descontable_y_va_al_debito(db, empresa):
     DEBE— al débito. El saldo del renglón de IVA quedaba mal en los dos sentidos.
     """
     comp = await erp_motor.asentar(
-        db, empresa_id=empresa.id, evento="COMPRA_FACTURA",
+        db, permitir_generico=True, empresa_id=empresa.id, evento="COMPRA_FACTURA",
         tipo=TipoComprobante.DIARIO, fecha=FECHA, concepto="Compra",
         lineas=[Linea("gasto", debito="1000000"),
                 Linea("iva_descontable", debito="190000"),
@@ -913,7 +918,7 @@ async def test_la_distribucion_abc_reparte_el_total_exacto_y_deja_asiento(db, em
     servicios = await _cuenta(db, empresa.id, "513530")
     # Un importe que no se divide bien entre tres partes desiguales.
     await erp_motor.asentar(
-        db, empresa_id=empresa.id, evento="COMPRA_FACTURA",
+        db, permitir_generico=True, empresa_id=empresa.id, evento="COMPRA_FACTURA",
         tipo=TipoComprobante.DIARIO, fecha=FECHA, concepto="Energía del mes",
         lineas=[Linea("energia", debito="1000000.00", cuenta_id=servicios.id),
                 Linea("proveedor", credito="1000000.00")],
@@ -964,7 +969,7 @@ async def test_no_se_distribuye_dos_veces_el_mismo_mes(db, empresa):
 
     servicios = await _cuenta(db, empresa.id, "513530")
     await erp_motor.asentar(
-        db, empresa_id=empresa.id, evento="COMPRA_FACTURA",
+        db, permitir_generico=True, empresa_id=empresa.id, evento="COMPRA_FACTURA",
         tipo=TipoComprobante.DIARIO, fecha=FECHA, concepto="Energía",
         lineas=[Linea("energia", debito="500000", cuenta_id=servicios.id),
                 Linea("proveedor", credito="500000")],

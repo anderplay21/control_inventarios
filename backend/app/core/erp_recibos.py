@@ -399,7 +399,8 @@ async def crear(db: AsyncSession, datos: ReciboEntrada, usuario: str, *,
         db, empresa_id=emp.id, evento=EVENTO_DE[tipo], tipo=TipoComprobante.INGRESO,
         fecha=datos.fecha, concepto=f"Recibo de caja {rec.numero} - {NOMBRE_TIPO[tipo]} - {rec.cliente_nombre}",
         lineas=lineas, usuario=usuario, documento_tipo="recibo_caja", documento_id=rec.id,
-        documento_numero=rec.numero, centro_costo_id=datos.centro_costo_id, moneda=datos.moneda)
+        documento_numero=rec.numero, centro_costo_id=datos.centro_costo_id, moneda=datos.moneda,
+        permitir_generico=True)
     rec.comprobante_id = comp.id
 
     # 6. El banco: movimiento de entrada por lo que realmente entró.
@@ -613,7 +614,8 @@ async def aplicar_anticipo(db: AsyncSession, fac: ERPFacturaCliente, datos: Apli
         lineas=[erp_motor.Linea("anticipo", debito=monto, tercero_id=rec.tercero_id),
                 erp_motor.Linea("cartera", credito=monto, tercero_id=fac.tercero_id or rec.tercero_id)],
         usuario=usuario, documento_tipo="aplicacion_anticipo", documento_id=pago.id,
-        documento_numero=rec.numero, centro_costo_id=fac.centro_costo_id, moneda=rec.moneda)
+        documento_numero=rec.numero, centro_costo_id=fac.centro_costo_id, moneda=rec.moneda,
+        permitir_generico=True)
     pago.comprobante_id = comp.id
 
     rec.saldo_por_aplicar = r2(rec.saldo_por_aplicar) - monto

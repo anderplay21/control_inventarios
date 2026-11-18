@@ -176,6 +176,9 @@ class ERPPlanCuenta(Base, TimestampMixin, SoftDeleteMixin):
     cuenta_padre_id = Column(Integer, ForeignKey("erp_plan_cuentas.id"), nullable=True)
     es_auxiliar     = Column(Boolean, default=False)
     acepta_movimientos = Column(Boolean, default=True)
+    # Toda línea en esta cuenta debe llevar tercero: cartera, proveedores,
+    # anticipos, retenciones. Sin tercero ahí no hay exógena ni certificados.
+    exige_tercero   = Column(Boolean, nullable=False, default=False, server_default="false")
     norma           = Column(String(50), default="IFRS")
     descripcion     = Column(Text, nullable=True)
 
@@ -242,11 +245,16 @@ class ERPComprobanteLinea(Base):
     debito          = Column(Numeric(18, 2), nullable=False, default=0)
     credito         = Column(Numeric(18, 2), nullable=False, default=0)
     concepto        = Column(String(300), nullable=True)
+    # El tercero de la línea. Índice ix_ecl_tercero (tercero_id, cuenta_id) en main.py.
+    tercero_id      = Column(Integer, ForeignKey("erp_terceros.id"), nullable=True)
+    # Texto histórico: solo lo tienen las líneas anteriores a `tercero_id` que no
+    # se pudieron asociar a un tercero. Ninguna línea nueva escribe acá.
     tercero         = Column(String(300), nullable=True)
     referencia      = Column(String(200), nullable=True)
 
     comprobante     = relationship("ERPComprobante", back_populates="lineas")
     cuenta          = relationship("ERPPlanCuenta", back_populates="lineas")
+    tercero_rel     = relationship("ERPTercero", foreign_keys=[tercero_id], lazy="noload")
 
 
 # ── 5. BANCOS Y TESORERÍA ─────────────────────────────────────────────────────

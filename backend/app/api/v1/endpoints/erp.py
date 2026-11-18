@@ -7,13 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_, text
 from sqlalchemy.orm import selectinload
 from typing import Optional, List
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import hashlib
 import logging
 
-from app.core import erp_motor
+from app.core import erp_motor, erp_terceros_lineas
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_admin
 from app.infrastructure.models.usuario import Usuario
@@ -65,10 +65,13 @@ class PlanCuentaCreate(BaseModel):
     es_auxiliar: bool = False
     acepta_movimientos: bool = True
     empresa_id: Optional[int] = None
+    # Vacío = la hereda de la cuenta padre (la indicada o la de prefijo más largo).
+    exige_tercero: Optional[bool] = None
 
 class PlanCuentaResponse(PlanCuentaCreate):
     id: int
     activo: bool
+    exige_tercero: bool = False
     model_config = {"from_attributes": True}
 
 
@@ -93,7 +96,10 @@ class ComprobanteLineaCreate(BaseModel):
     debito: float = 0
     credito: float = 0
     concepto: Optional[str] = None
-    tercero: Optional[str] = None
+    tercero_id: Optional[int] = None
+    # Obsoleto: el tercero va por `tercero_id`. Si llega texto se intenta
+    # resolver por identificación o razón social; si no se puede, es un 422.
+    tercero: Optional[str] = Field(None, json_schema_extra={"deprecated": True})
 
 class ComprobanteCreate(BaseModel):
     numero: str
@@ -600,11 +606,31 @@ async def crear_cuenta(data: PlanCuentaCreate, db: AsyncSession = Depends(get_db
     existing = await db.execute(select(ERPPlanCuenta).where(ERPPlanCuenta.codigo == data.codigo))
     if existing.scalar_one_or_none():
         raise HTTPException(409, f"Ya existe la cuenta con código {data.codigo}")
-    cuenta = ERPPlanCuenta(**data.model_dump())
+    datos = data.model_dump()
+    if datos.get("exige_tercero") is None:
+        datos["exige_tercero"] = await _exige_tercero_heredado(db, data)
+    cuenta = ERPPlanCuenta(**datos)
     db.add(cuenta)
     await db.commit()
     await db.refresh(cuenta)
     return cuenta
+
+
+async def _exige_tercero_heredado(db: AsyncSession, data: PlanCuentaCreate) -> bool:
+    """La marca «exige tercero» de la cuenta padre.
+
+    El padre es el indicado o, si no viene, la cuenta de la misma empresa cuyo
+    código es el prefijo más largo del nuevo: la 130510 hereda de la 1305.
+    """
+    padre = await db.get(ERPPlanCuenta, data.cuenta_padre_id) if data.cuenta_padre_id else None
+    if padre is None:
+        prefijos = [data.codigo[:n] for n in range(len(data.codigo) - 1, 0, -1)]
+        candidatas = (await db.execute(select(ERPPlanCuenta).where(
+            ERPPlanCuenta.codigo.in_(prefijos),
+            ERPPlanCuenta.empresa_id == data.empresa_id if data.empresa_id
+            else ERPPlanCuenta.empresa_id.is_(None)))).scalars().all()
+        padre = max(candidatas, key=lambda c: len(c.codigo), default=None)
+    return bool(padre and padre.exige_tercero)
 
 @router.delete("/contabilidad/cuentas/{cuenta_id}", status_code=204)
 async def eliminar_cuenta(cuenta_id: int, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(require_admin)):
@@ -673,21 +699,45 @@ async def listar_comprobantes(
 
 @router.post("/contabilidad/comprobantes", response_model=ComprobanteResponse, status_code=201)
 async def crear_comprobante(data: ComprobanteCreate, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    total_d = sum(l.debito for l in data.lineas)
-    total_c = sum(l.credito for l in data.lineas)
-    if abs(total_d - total_c) > 0.01:
+    """Comprobante manual, con las mismas validaciones que los automáticos:
+    período abierto, cuentas de movimiento de la empresa, tercero donde la
+    cuenta lo exige (nunca el genérico) y débitos iguales a créditos."""
+    empresa_id = await _empresa_de(db, data.empresa_id)
+    lineas = []
+    for n, l in enumerate(data.lineas, start=1):
+        tercero_id = l.tercero_id
+        if tercero_id is None and l.tercero and l.tercero.strip():
+            tercero_id = await erp_terceros_lineas.resolver_texto_tercero(
+                db, empresa_id, l.tercero)
+            if tercero_id is None:
+                raise HTTPException(422, {
+                    "contabilidad": f"El tercero «{l.tercero}» de la línea {n} no existe. "
+                                    f"Regístrelo en Terceros o elíjalo de la lista.",
+                    "linea": n, "tercero": "no encontrado"})
+        lineas.append(erp_motor.Linea(
+            "manual", debito=l.debito, credito=l.credito, cuenta_id=l.cuenta_id,
+            centro_costo_id=l.centro_costo_id, concepto=l.concepto,
+            tercero_id=tercero_id))
+
+    await erp_motor.exigir_periodo_abierto(db, empresa_id, data.fecha)
+    await erp_motor.validar_lineas(db, empresa_id, [(ln, ln.cuenta_id) for ln in lineas])
+    total_d = sum((ln.debito for ln in lineas), Decimal("0"))
+    total_c = sum((ln.credito for ln in lineas), Decimal("0"))
+    if abs(total_d - total_c) > erp_motor.TOLERANCIA:
         raise HTTPException(400, "El comprobante no cuadra: débitos ≠ créditos")
-    periodo = data.fecha.strftime("%Y-%m")
+
     comp = ERPComprobante(
-        **{k: v for k, v in data.model_dump(exclude={"lineas"}).items()},
-        total_debito=total_d, total_credito=total_c, periodo=periodo,
-        creado_por=current_user.nombre,
+        **{k: v for k, v in data.model_dump(exclude={"lineas", "empresa_id"}).items()},
+        empresa_id=empresa_id, total_debito=total_d, total_credito=total_c,
+        periodo=data.fecha.strftime("%Y-%m"), creado_por=current_user.nombre,
     )
     db.add(comp)
     await db.flush()
-    for ldata in data.lineas:
-        linea = ERPComprobanteLinea(comprobante_id=comp.id, **ldata.model_dump())
-        db.add(linea)
+    for ln in lineas:
+        db.add(ERPComprobanteLinea(
+            comprobante_id=comp.id, cuenta_id=ln.cuenta_id, debito=ln.debito,
+            credito=ln.credito, concepto=ln.concepto, tercero_id=ln.tercero_id,
+            centro_costo_id=ln.centro_costo_id))
     await db.commit()
     await db.refresh(comp)
     return comp
@@ -699,6 +749,9 @@ async def contabilizar_comprobante(comp_id: int, db: AsyncSession = Depends(get_
         raise HTTPException(404, "Comprobante no encontrado")
     if comp.estado != EstadoComprobante.BORRADOR:
         raise HTTPException(400, "Solo se pueden contabilizar comprobantes en estado BORRADOR")
+    # El período pudo cerrarse entre el borrador y la contabilización.
+    if comp.empresa_id:
+        await erp_motor.exigir_periodo_abierto(db, comp.empresa_id, comp.fecha)
     comp.estado = EstadoComprobante.CONTABILIZADO
     comp.contabilizado_por = current_user.nombre
     comp.contabilizado_en = datetime.now(timezone.utc)
@@ -908,19 +961,24 @@ async def _empresa_de(db, empresa_id: Optional[int]) -> int:
 
 
 async def _asiento(db, *, empresa_id, evento, tipo, fecha, concepto, referencia,
-                   lineas, usuario, documento_tipo=None, documento_id=None):
+                   lineas, usuario, documento_tipo=None, documento_id=None,
+                   tercero_id=None):
     """Puente hacia el motor contable, conservando la firma cómoda de acá.
 
     `lineas` es una lista de (papel, débito, crédito, tercero). Si algo impide
     contabilizar —período cerrado, regla sin configurar, descuadre— levanta
     `ErrorContable`, que es un 422 y tumba la transacción: el documento tampoco
     se guarda. Es deliberado, y es lo contrario de lo que hacía antes.
+
+    `tercero_id` va en todas las líneas: estos documentos tienen una sola otra
+    parte (el proveedor), y las cuentas de proveedores e impuestos lo exigen.
     """
     empresa_id = await _empresa_de(db, empresa_id)
     return await erp_motor.asentar(
         db, empresa_id=empresa_id, evento=evento, tipo=tipo, fecha=fecha,
         concepto=concepto,
-        lineas=[erp_motor.Linea(papel, debito=deb, credito=cred, concepto=tercero)
+        lineas=[erp_motor.Linea(papel, debito=deb, credito=cred, concepto=tercero,
+                                tercero_id=tercero_id)
                 for papel, deb, cred, tercero in lineas if (deb or cred)],
         usuario=usuario, documento_tipo=documento_tipo, documento_id=documento_id,
         documento_numero=referencia)
@@ -1069,6 +1127,8 @@ async def crear_factura_proveedor(data: FacturaProveedorCreate, db: AsyncSession
                 ("retefuente", 0, float(fp.retenciones or 0), fp.proveedor_nombre),
                 ("proveedor", 0, neto, fp.proveedor_nombre)],
         usuario=current_user.nombre,
+        tercero_id=await erp_terceros_lineas.tercero_proveedor(
+            db, fp.empresa_id, fp.proveedor_nit, fp.proveedor_nombre),
     )
     await db.commit()
     await db.refresh(fp)
@@ -1169,7 +1229,10 @@ async def registrar_pago(data: PagoCreate, db: AsyncSession = Depends(get_db), c
             referencia=getattr(pago, "referencia", None) or "",
             documento_tipo="pago", documento_id=pago.id,
             lineas=[("proveedor", data.monto, 0, None), ("banco", 0, data.monto, None)],
-            usuario=current_user.nombre)
+            usuario=current_user.nombre,
+            tercero_id=await erp_terceros_lineas.tercero_proveedor(
+                db, pago.empresa_id, fp.proveedor_nit if fp else None,
+                fp.proveedor_nombre if fp else None))
     await db.commit()
     await db.refresh(pago)
     return pago

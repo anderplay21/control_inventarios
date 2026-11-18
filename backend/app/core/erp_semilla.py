@@ -360,6 +360,55 @@ IMPUESTOS: List[Tuple[str, str, str, str, str, str, bool]] = [
 
 # ─── La siembra ───────────────────────────────────────────────────────────────
 
+# ─── Cuentas que exigen tercero ───────────────────────────────────────────────
+#
+# Cartera, anticipos, retenciones, proveedores, costos por pagar, impuestos y
+# anticipos recibidos: ahí cada saldo es de alguien, y sin ese alguien no hay
+# exógena, certificados ni auxiliar por tercero. Va por prefijo y alcanza a
+# todas las subcuentas.
+#
+# La 220510 «Recibidos por facturar» queda fuera a propósito: es transitoria
+# —la salda la factura del proveedor— y la recepción de bodega sin orden de
+# compra no sabe todavía quién es el proveedor.
+PREFIJOS_EXIGE_TERCERO = ("1305", "1330", "1355", "2205", "2335", "2365",
+                          "2367", "2368", "2408", "2805")
+EXCEPCIONES_EXIGE_TERCERO = ("220510",)
+
+
+def exige_tercero_por_codigo(codigo: str) -> bool:
+    return (codigo.startswith(PREFIJOS_EXIGE_TERCERO)
+            and not codigo.startswith(EXCEPCIONES_EXIGE_TERCERO))
+
+
+async def marcar_exige_tercero(db: AsyncSession, empresa_id: int) -> int:
+    """Marca, una sola vez por empresa, las cuentas que exigen tercero.
+
+    Una sola vez: si después el contador desmarca una, la siguiente siembra no
+    la vuelve a marcar. La constancia de que ya se hizo es su propia entrada de
+    auditoría, que además dice qué cuentas se marcaron.
+    """
+    from app.core import erp_motor
+    from app.infrastructure.models.erp import ERPAuditoria
+
+    hecha = (await db.execute(select(ERPAuditoria.id).where(
+        ERPAuditoria.empresa_id == empresa_id, ERPAuditoria.entidad == "empresa",
+        ERPAuditoria.entidad_id == empresa_id,
+        ERPAuditoria.accion == "MARCA_EXIGE_TERCERO").limit(1))).first()
+    if hecha:
+        return 0
+    cuentas = (await db.execute(select(ERPPlanCuenta).where(
+        ERPPlanCuenta.empresa_id == empresa_id))).scalars().all()
+    marcadas = [c for c in cuentas
+                if exige_tercero_por_codigo(c.codigo) and not c.exige_tercero]
+    for c in marcadas:
+        c.exige_tercero = True
+    await erp_motor.auditar(
+        db, empresa_id=empresa_id, entidad="empresa", entidad_id=empresa_id,
+        accion="MARCA_EXIGE_TERCERO", usuario="sistema (siembra)",
+        despues={"cuentas": sorted(c.codigo for c in marcadas)})
+    return len(marcadas)
+
+
 async def sembrar_empresa(db: AsyncSession, empresa_id: int) -> Dict[str, int]:
     """Deja una empresa lista para contabilizar.
 
@@ -390,7 +439,8 @@ async def sembrar_empresa(db: AsyncSession, empresa_id: int) -> Dict[str, int]:
             empresa_id=empresa_id, codigo=codigo, nombre=nombre, tipo=tipo,
             naturaleza=naturaleza, nivel=len(codigo),
             cuenta_padre_id=padre.id if padre else None,
-            es_auxiliar=mueve, acepta_movimientos=mueve, norma="NIIF")
+            es_auxiliar=mueve, acepta_movimientos=mueve, norma="NIIF",
+            exige_tercero=exige_tercero_por_codigo(codigo))
         db.add(cuenta)
         await db.flush()
         cuentas[codigo] = cuenta
@@ -440,7 +490,14 @@ async def sembrar_empresa(db: AsyncSession, empresa_id: int) -> Dict[str, int]:
                 descripcion=f"{imp} · {concepto}"))
             impuestos += 1
 
-    return {"cuentas": nuevas, "reglas": reglas, "impuestos": impuestos}
+    await db.flush()
+    marcadas = await marcar_exige_tercero(db, empresa_id)
+    # El tercero de los documentos sin cliente identificado.
+    from app.core import erp_motor
+    await erp_motor.tercero_generico(db, empresa_id)
+
+    return {"cuentas": nuevas, "reglas": reglas, "impuestos": impuestos,
+            "exige_tercero": marcadas}
 
 
 async def sembrar_parametros(db: AsyncSession) -> int:

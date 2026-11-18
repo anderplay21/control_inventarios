@@ -69,7 +69,7 @@ class Linea:
     """
 
     __slots__ = ("papel", "debito", "credito", "tercero_id", "centro_costo_id",
-                 "concepto", "condicion", "base", "cuenta_id")
+                 "concepto", "condicion", "base", "cuenta_id", "tercero_texto")
 
     def __init__(self, papel: str, debito: Any = 0, credito: Any = 0, *,
                  tercero_id: Optional[int] = None,
@@ -77,7 +77,8 @@ class Linea:
                  concepto: Optional[str] = None,
                  condicion: str = "",
                  base: Any = None,
-                 cuenta_id: Optional[int] = None):
+                 cuenta_id: Optional[int] = None,
+                 tercero_texto: Optional[str] = None):
         self.papel = papel
         self.debito = _redondear(debito)
         self.credito = _redondear(credito)
@@ -89,6 +90,9 @@ class Linea:
         # Cuando quien llama ya sabe la cuenta —un pago que sale de una cuenta
         # bancaria concreta— se pasa directa y no se busca regla.
         self.cuenta_id = cuenta_id
+        # Solo para reversar líneas antiguas cuyo tercero quedó como texto sin
+        # asociar: el contrario conserva ese texto en vez de quedar sin tercero.
+        self.tercero_texto = tercero_texto
 
 
 class ErrorContable(HTTPException):
@@ -266,6 +270,91 @@ async def cuenta_para(db: AsyncSession, empresa_id: int, evento: str,
     return regla
 
 
+# ─── El tercero de las líneas ─────────────────────────────────────────────────
+
+# El tercero de los documentos sin cliente identificado (consumidor final, POS).
+# Es el NIT genérico que la DIAN acepta para consumidores finales.
+IDENTIFICACION_GENERICA = "222222222222"
+NOMBRE_GENERICO = "Consumidores finales"
+
+
+async def tercero_generico(db: AsyncSession, empresa_id: int) -> int:
+    """El id del tercero «Consumidores finales» de la empresa, creándolo si falta.
+
+    Se inserta con `ON CONFLICT DO NOTHING` por la misma razón que los
+    períodos: dos facturas de consumidor final simultáneas en una empresa recién
+    actualizada no deben chocar entre sí.
+    """
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    memoria = db.info.setdefault("erp_tercero_generico", {})
+    if empresa_id in memoria:
+        return memoria[empresa_id]
+
+    await db.execute(pg_insert(ERPTercero).values(
+        empresa_id=empresa_id, tipo_identificacion="SIN_IDENTIFICACION",
+        numero_identificacion=IDENTIFICACION_GENERICA, razon_social=NOMBRE_GENERICO,
+        es_cliente=True, origen="ERP",
+    ).on_conflict_do_nothing(constraint="uq_erp_tercero_ident"))
+    tid = (await db.execute(select(ERPTercero.id).where(
+        ERPTercero.empresa_id == empresa_id,
+        ERPTercero.numero_identificacion == IDENTIFICACION_GENERICA))).scalar_one()
+    memoria[empresa_id] = tid
+    return tid
+
+
+async def validar_lineas(db: AsyncSession, empresa_id: int,
+                         resueltas: Sequence[tuple], *,
+                         permitir_generico: bool = False,
+                         exigir_tercero: bool = True) -> None:
+    """Lo que toda línea debe cumplir antes de escribirse.
+
+    `resueltas` son pares (Linea, cuenta_id). Comprueba que la cuenta exista, sea
+    de la empresa y acepte movimientos, y que lleve tercero —de la empresa—
+    cuando la cuenta lo exige. Con `permitir_generico`, la línea sin tercero en
+    una cuenta que lo exige recibe el tercero genérico en vez de fallar: es lo
+    que piden los documentos de consumidor final. Sin él, falla: un servicio que
+    olvidó pasar el tercero debe notarse, no esconderse en el genérico.
+
+    Carga cuentas y terceros en una consulta cada uno, no una por línea.
+    """
+    ids_cuenta = {c for _, c in resueltas}
+    cuentas = {c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
+        ERPPlanCuenta.id.in_(ids_cuenta)))).scalars().all()}
+
+    ids_tercero = {ln.tercero_id for ln, _ in resueltas if ln.tercero_id}
+    terceros = {}
+    if ids_tercero:
+        terceros = {t.id: t.empresa_id for t in (await db.execute(
+            select(ERPTercero.id, ERPTercero.empresa_id).where(
+                ERPTercero.id.in_(ids_tercero)))).all()}
+
+    for n, (ln, cuenta_id) in enumerate(resueltas, start=1):
+        cuenta = cuentas.get(cuenta_id)
+        if cuenta is None or (cuenta.empresa_id is not None
+                              and cuenta.empresa_id != empresa_id):
+            raise ErrorContable(
+                f"La cuenta de la línea {n} no existe en la empresa.",
+                {"linea": n, "cuenta_id": cuenta_id})
+        if cuenta.acepta_movimientos is False:
+            raise ErrorContable(
+                f"La cuenta {cuenta.codigo} es agrupadora y no acepta "
+                f"movimientos. Use una de sus subcuentas.",
+                {"linea": n, "cuenta": cuenta.codigo, "papel": ln.papel})
+        if ln.tercero_id:
+            if terceros.get(ln.tercero_id) != empresa_id:
+                raise ErrorContable(
+                    f"El tercero de la línea {n} no existe en la empresa.",
+                    {"linea": n, "tercero_id": ln.tercero_id})
+        elif exigir_tercero and cuenta.exige_tercero and not ln.tercero_texto:
+            if permitir_generico:
+                ln.tercero_id = await tercero_generico(db, empresa_id)
+            else:
+                raise ErrorContable(
+                    f"La cuenta {cuenta.codigo} exige tercero.",
+                    {"linea": n, "cuenta": cuenta.codigo, "papel": ln.papel})
+
+
 # ─── El asiento ───────────────────────────────────────────────────────────────
 
 async def asentar(
@@ -284,6 +373,8 @@ async def asentar(
     moneda: str = "COP",
     tasa_cambio: Any = 1,
     contabilizar: bool = True,
+    permitir_generico: bool = False,
+    exigir_tercero: bool = True,
 ) -> ERPComprobante:
     """Convierte un hecho económico en un comprobante contable.
 
@@ -291,7 +382,9 @@ async def asentar(
       1. que haya líneas con importe;
       2. que el período esté abierto;
       3. que cada papel tenga su cuenta configurada;
-      4. que débitos y créditos cuadren.
+      4. que débitos y créditos cuadren;
+      5. que cada cuenta acepte movimientos y tenga su tercero si lo exige
+         (`permitir_generico`: ver `validar_lineas`).
 
     Cualquier fallo levanta `ErrorContable` y tumba la transacción de quien
     llama. Eso es lo que impide que quede un documento sin su asiento.
@@ -330,6 +423,13 @@ async def asentar(
                  "credito": str(ln.credito)} for ln in vivas
             ]})
 
+    # Después del cuadre: un asiento descuadrado es el error más grave y el que
+    # debe verse primero. `exigir_tercero=False` solo lo usa `reversar`: el
+    # contrario refleja la línea original tal como fue.
+    await validar_lineas(db, empresa_id, resueltas,
+                         permitir_generico=permitir_generico,
+                         exigir_tercero=exigir_tercero)
+
     numero = await siguiente_numero(db, empresa_id, tipo, fecha.year)
     ahora = datetime.now(timezone.utc)
 
@@ -359,7 +459,9 @@ async def asentar(
             debito=ln.debito,
             credito=ln.credito,
             concepto=ln.concepto or concepto,
-            tercero=str(ln.tercero_id) if ln.tercero_id else None,
+            tercero_id=ln.tercero_id,
+            # Solo el reverso de una línea antigua sin asociar trae texto.
+            tercero=None if ln.tercero_id else ln.tercero_texto,
             centro_costo_id=ln.centro_costo_id or centro_costo_id,
         ))
 
@@ -403,6 +505,8 @@ async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
     contrarias = [
         Linea("reversion", debito=ln.credito, credito=ln.debito,
               cuenta_id=ln.cuenta_id, centro_costo_id=ln.centro_costo_id,
+              tercero_id=ln.tercero_id,
+              tercero_texto=None if ln.tercero_id else ln.tercero,
               concepto=f"Reversión de {original.numero}")
         for ln in lineas
     ]
@@ -413,7 +517,7 @@ async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
         concepto=f"Reversión de {original.numero}: {motivo.strip()}",
         lineas=contrarias, usuario=usuario,
         documento_tipo="comprobante", documento_id=original.id,
-        documento_numero=original.numero)
+        documento_numero=original.numero, exigir_tercero=False)
 
     original.estado = EstadoComprobante.ANULADO
 

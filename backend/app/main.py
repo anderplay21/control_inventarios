@@ -1303,6 +1303,10 @@ async def _migrar_esquema(esquema: str) -> None:
             # de caja; las tablas del recibo las crea `create_all` (ya corrió).
             ("erp_pagos", "recibo_id", "INTEGER REFERENCES erp_recibos_caja(id)"),
             ("erp_pagos", "origen", "VARCHAR(20) DEFAULT 'RECIBO' NOT NULL"),
+            # ERP · tercero en los asientos: la línea apunta al tercero y la
+            # cuenta dice si lo exige. `tercero` (texto) queda como histórico.
+            ("erp_comprobante_lineas", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
+            ("erp_plan_cuentas", "exige_tercero", "BOOLEAN DEFAULT false NOT NULL"),
             # Lubricación: el intervalo con que se programó cada cambio de
             # aceite, y con qué lubricante se hizo cada adición.
             ("eam_lube_carga", "intervalo_cambio", "DOUBLE PRECISION"),
@@ -2475,6 +2479,8 @@ async def _migrar_esquema(esquema: str) -> None:
             # El libro mayor filtra por cuenta antes de unir.
             ("ix_ecl_cuenta", "erp_comprobante_lineas", "(cuenta_id)"),
             ("ix_ecl_centro", "erp_comprobante_lineas", "(centro_costo_id)"),
+            # Libro mayor y auxiliares por tercero.
+            ("ix_ecl_tercero", "erp_comprobante_lineas", "(tercero_id, cuenta_id)"),
             # El filtro de `_saldos`: empresa, estado y rango de fechas.
             ("ix_ec_empresa_estado_fecha", "erp_comprobantes",
              "(empresa_id, estado, fecha)"),
@@ -2565,6 +2571,26 @@ async def _migrar_esquema(esquema: str) -> None:
             await db.rollback()
             logging.getLogger("uvicorn.error").warning(
                 "No se pudo sembrar el núcleo contable en «%s»: %s", esquema, e)
+
+    # ── Tercero en los asientos ──
+    #
+    # Las líneas antiguas guardaban el tercero como texto (el id escrito por el
+    # motor, o un nombre libre). Se asocian al maestro cuando no hay ambigüedad;
+    # lo demás conserva su texto y queda en «terceros pendientes». Idempotente.
+    async with AsyncSession(engine) as db:
+        await db.execute(text(f'SET search_path TO "{esquema}"'))
+        try:
+            from app.core import erp_terceros_lineas
+
+            resueltas = await erp_terceros_lineas.resolver_lineas(db)
+            await db.commit()
+            if any(resueltas.values()):
+                logging.getLogger("uvicorn.error").info(
+                    "Terceros en asientos de «%s»: %s", esquema, resueltas)
+        except Exception as e:   # noqa: BLE001
+            await db.rollback()
+            logging.getLogger("uvicorn.error").warning(
+                "No se pudieron asociar los terceros de las líneas en «%s»: %s", esquema, e)
 
     # ── Pagos recibidos ──
     #

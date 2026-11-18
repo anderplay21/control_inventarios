@@ -25,6 +25,7 @@ import {
   Tab,
   IconButton,
   Tooltip,
+  Autocomplete,
   alpha,
 } from '@mui/material'
 import {
@@ -37,6 +38,7 @@ import {
   Block,
   CalendarMonth,
   MenuBook,
+  PersonSearch,
   Rule,
 } from '@mui/icons-material'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -46,8 +48,8 @@ import toast from 'react-hot-toast'
 
 import { COLOR_MODULO } from '@/config/marca'
 import {
-  PanelLibros, PanelPeriodos, PanelReglas, SelectorEmpresa, mensajeDeError,
-  useEmpresaERP,
+  PanelLibros, PanelPeriodos, PanelReglas, PanelTercerosPendientes, SelectorEmpresa,
+  SelectorTercero, TerceroERP, mensajeDeError, useEmpresaERP,
 } from './erp/nucleo'
 const ERP_COLOR = COLOR_MODULO
 
@@ -66,6 +68,7 @@ interface Cuenta {
   cuenta_padre_id?: number | null
   es_auxiliar: boolean
   acepta_movimientos?: boolean
+  exige_tercero?: boolean
   // La API manda `activo`, no `estado`. La pantalla leía `estado` —que no
   // existe— y pintaba una pastilla vacía en cada fila.
   activo: boolean
@@ -75,10 +78,13 @@ type TipoComprobante = 'DIARIO' | 'INGRESO' | 'EGRESO' | 'AJUSTE'
 type EstadoComprobante = 'BORRADOR' | 'CONTABILIZADO' | 'ANULADO'
 
 interface LineaComprobante {
-  cuenta_id: string
+  cuenta: Cuenta | null
+  tercero: TerceroERP | null
   debito: string
   credito: string
 }
+
+const lineaVacia = (): LineaComprobante => ({ cuenta: null, tercero: null, debito: '', credito: '' })
 
 interface Comprobante {
   id: number
@@ -277,9 +283,11 @@ function NewCuentaDialog({ open, onClose }: NewCuentaDialogProps) {
 interface NewComprobanteDialogProps {
   open: boolean
   onClose: () => void
+  cuentas: Cuenta[]
+  empresaId: number | null
 }
 
-function NewComprobanteDialog({ open, onClose }: NewComprobanteDialogProps) {
+function NewComprobanteDialog({ open, onClose, cuentas, empresaId }: NewComprobanteDialogProps) {
   const queryClient = useQueryClient()
   const [form, setForm] = useState({
     numero: '',
@@ -287,40 +295,50 @@ function NewComprobanteDialog({ open, onClose }: NewComprobanteDialogProps) {
     fecha: '',
     concepto: '',
   })
-  const [lineas, setLineas] = useState<LineaComprobante[]>([
-    { cuenta_id: '', debito: '', credito: '' },
-    { cuenta_id: '', debito: '', credito: '' },
-  ])
+  const [lineas, setLineas] = useState<LineaComprobante[]>([lineaVacia(), lineaVacia()])
+  // El error de cada línea, por posición: el del servidor (que dice qué línea
+  // falló) o el de la validación local del tercero.
+  const [errores, setErrores] = useState<Record<number, string>>({})
+  const deMovimiento = cuentas.filter((c) => c.acepta_movimientos !== false && c.activo !== false)
 
   const totalDebito = lineas.reduce((s, l) => s + (parseFloat(l.debito) || 0), 0)
   const totalCredito = lineas.reduce((s, l) => s + (parseFloat(l.credito) || 0), 0)
   const balanced = Math.abs(totalDebito - totalCredito) < 0.01
 
   const mutation = useMutation({
-    mutationFn: (data: object) => apiClient.post('/erp/contabilidad/comprobantes', data),
+    // `posiciones` es solo de la pantalla (línea de la grilla → línea enviada).
+    mutationFn: ({ posiciones: _p, ...data }: any) => apiClient.post('/erp/contabilidad/comprobantes', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['erp-comprobantes'] })
       toast.success('Comprobante creado correctamente')
       handleClose()
     },
-    onError: (e: any) => { toast.error(mensajeDeError(e, 'Error al crear el comprobante')) },
+    onError: (e: any, datos: any) => {
+      const d = e?.response?.data?.detail
+      // El servidor numera las líneas que recibió (desde 1); se ubican en la
+      // grilla para mostrar el error junto a la línea y no solo en un aviso.
+      if (d?.linea && datos?.posiciones) {
+        const idx = datos.posiciones[d.linea - 1]
+        if (idx != null) setErrores({ [idx]: d.contabilidad ?? 'Revise esta línea' })
+      }
+      toast.error(mensajeDeError(e, 'Error al crear el comprobante'))
+    },
   })
 
   const handleClose = () => {
     setForm({ numero: '', tipo: '', fecha: '', concepto: '' })
-    setLineas([
-      { cuenta_id: '', debito: '', credito: '' },
-      { cuenta_id: '', debito: '', credito: '' },
-    ])
+    setLineas([lineaVacia(), lineaVacia()])
+    setErrores({})
     onClose()
   }
 
-  const updateLinea = (index: number, field: keyof LineaComprobante, value: string) => {
-    setLineas((prev) => prev.map((l, i) => (i === index ? { ...l, [field]: value } : l)))
+  const updateLinea = (index: number, cambios: Partial<LineaComprobante>) => {
+    setLineas((prev) => prev.map((l, i) => (i === index ? { ...l, ...cambios } : l)))
+    setErrores((prev) => { const { [index]: _, ...resto } = prev; return resto })
   }
 
   const addLinea = () => {
-    setLineas((prev) => [...prev, { cuenta_id: '', debito: '', credito: '' }])
+    setLineas((prev) => [...prev, lineaVacia()])
   }
 
   const handleSubmit = () => {
@@ -332,20 +350,31 @@ function NewComprobanteDialog({ open, onClose }: NewComprobanteDialogProps) {
       toast.error('El comprobante no está cuadrado: débito ≠ crédito')
       return
     }
+    const faltan: Record<number, string> = {}
+    lineas.forEach((l, i) => {
+      if (l.cuenta?.exige_tercero && !l.tercero) faltan[i] = `La cuenta ${l.cuenta.codigo} exige tercero`
+    })
+    if (Object.keys(faltan).length) {
+      setErrores(faltan)
+      toast.error('Hay líneas sin el tercero que su cuenta exige')
+      return
+    }
+    const posiciones = lineas.map((l, i) => (l.cuenta ? i : -1)).filter((i) => i >= 0)
     mutation.mutate({
       ...form,
-      lineas: lineas
-        .filter((l) => l.cuenta_id)
-        .map((l) => ({
-          cuenta_id: Number(l.cuenta_id),
-          debito: parseFloat(l.debito) || 0,
-          credito: parseFloat(l.credito) || 0,
-        })),
+      empresa_id: empresaId ?? undefined,
+      lineas: posiciones.map((i) => ({
+        cuenta_id: lineas[i].cuenta!.id,
+        tercero_id: lineas[i].tercero?.id ?? null,
+        debito: parseFloat(lineas[i].debito) || 0,
+        credito: parseFloat(lineas[i].credito) || 0,
+      })),
+      posiciones,
     })
   }
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
+    <Dialog open={open} onClose={handleClose} maxWidth="lg" fullWidth>
       <DialogTitle sx={{ bgcolor: ERP_COLOR, color: '#fff', display: 'flex', alignItems: 'center', gap: 1 }}>
         <Receipt fontSize="small" />
         Nuevo Comprobante Contable
@@ -404,7 +433,8 @@ function NewComprobanteDialog({ open, onClose }: NewComprobanteDialogProps) {
         <Table size="small">
           <TableHead>
             <TableRow sx={{ bgcolor: alpha(ERP_COLOR, 0.06) }}>
-              <TableCell>ID Cuenta</TableCell>
+              <TableCell>Cuenta</TableCell>
+              <TableCell>Tercero</TableCell>
               <TableCell align="right">Débito</TableCell>
               <TableCell align="right">Crédito</TableCell>
             </TableRow>
@@ -412,33 +442,46 @@ function NewComprobanteDialog({ open, onClose }: NewComprobanteDialogProps) {
           <TableBody>
             {lineas.map((linea, idx) => (
               <TableRow key={idx}>
-                <TableCell>
-                  <TextField
+                <TableCell sx={{ verticalAlign: 'top' }}>
+                  <Autocomplete
                     size="small"
-                    placeholder="ID cuenta"
-                    value={linea.cuenta_id}
-                    onChange={(e) => updateLinea(idx, 'cuenta_id', e.target.value)}
-                    sx={{ width: 120 }}
+                    sx={{ width: 260 }}
+                    options={deMovimiento}
+                    value={linea.cuenta}
+                    getOptionLabel={(c) => `${c.codigo} · ${c.nombre}`}
+                    isOptionEqualToValue={(a, b) => a.id === b.id}
+                    onChange={(_, c) => updateLinea(idx, { cuenta: c })}
+                    renderInput={(params) => <TextField {...params} placeholder="Código o nombre" />}
                   />
                 </TableCell>
-                <TableCell align="right">
+                <TableCell sx={{ verticalAlign: 'top' }}>
+                  <SelectorTercero
+                    empresaId={empresaId}
+                    valor={linea.tercero}
+                    cambiar={(t) => updateLinea(idx, { tercero: t })}
+                    requerido={!!linea.cuenta?.exige_tercero}
+                    error={errores[idx]}
+                    ancho={240}
+                  />
+                </TableCell>
+                <TableCell align="right" sx={{ verticalAlign: 'top' }}>
                   <TextField
                     size="small"
                     placeholder="0"
                     type="number"
                     value={linea.debito}
-                    onChange={(e) => updateLinea(idx, 'debito', e.target.value)}
+                    onChange={(e) => updateLinea(idx, { debito: e.target.value })}
                     sx={{ width: 140 }}
                     inputProps={{ style: { textAlign: 'right' } }}
                   />
                 </TableCell>
-                <TableCell align="right">
+                <TableCell align="right" sx={{ verticalAlign: 'top' }}>
                   <TextField
                     size="small"
                     placeholder="0"
                     type="number"
                     value={linea.credito}
-                    onChange={(e) => updateLinea(idx, 'credito', e.target.value)}
+                    onChange={(e) => updateLinea(idx, { credito: e.target.value })}
                     sx={{ width: 140 }}
                     inputProps={{ style: { textAlign: 'right' } }}
                   />
@@ -451,6 +494,7 @@ function NewComprobanteDialog({ open, onClose }: NewComprobanteDialogProps) {
                   Agregar línea
                 </Button>
               </TableCell>
+              <TableCell />
               <TableCell align="right">
                 <Typography variant="body2" fontWeight={700}>
                   {formatCurrency(totalDebito)}
@@ -751,6 +795,7 @@ export default function ERPContabilidad() {
               <Tab label="Períodos" icon={<CalendarMonth fontSize="small" />} iconPosition="start" />
               <Tab label="Reglas contables" icon={<Rule fontSize="small" />} iconPosition="start" />
               <Tab label="Libros" icon={<MenuBook fontSize="small" />} iconPosition="start" />
+              <Tab label="Terceros pendientes" icon={<PersonSearch fontSize="small" />} iconPosition="start" />
             </Tabs>
           </Box>
 
@@ -1084,6 +1129,7 @@ export default function ERPContabilidad() {
 
             {/* ── TAB 5: Libros ──────────────────────────────────────────────── */}
             {tabValue === 5 && <PanelLibros empresaId={empresaId} />}
+            {tabValue === 6 && <PanelTercerosPendientes empresaId={empresaId} />}
           </Box>
         </Card>
       </Box>
@@ -1116,7 +1162,12 @@ export default function ERPContabilidad() {
 
       {/* Dialogs */}
       <NewCuentaDialog open={openNewCuenta} onClose={() => setOpenNewCuenta(false)} />
-      <NewComprobanteDialog open={openNewComprobante} onClose={() => setOpenNewComprobante(false)} />
+      <NewComprobanteDialog
+        open={openNewComprobante}
+        onClose={() => setOpenNewComprobante(false)}
+        cuentas={cuentas ?? []}
+        empresaId={empresaId}
+      />
       <NewCentroCostoDialog open={openNewCC} onClose={() => setOpenNewCC(false)} />
     </Layout>
   )

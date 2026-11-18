@@ -330,7 +330,8 @@ async def contabilizar_devolucion(db: AsyncSession, dev: WMSDevolucion, usuario:
         comp = await erp_motor.asentar(db, empresa_id=emp.id, evento="VENTA_NOTA_CREDITO", tipo=TipoComprobante.DIARIO,
                                        fecha=h, concepto=f"Nota crédito {numero} - devolución {dev.numero_devolucion}",
                                        lineas=lineas, usuario=usuario, documento_tipo="nota_credito",
-                                       documento_id=nota.id, documento_numero=numero)
+                                       documento_id=nota.id, documento_numero=numero,
+                                       permitir_generico=True)
     except erp_motor.ErrorContable as e:
         raise HTTPException(422, f"No se pudo contabilizar la nota crédito: {e.detail if hasattr(e, 'detail') else e}")
     nota.comprobante_id = comp.id

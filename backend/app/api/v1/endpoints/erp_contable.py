@@ -27,7 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import erp_impuestos, erp_motor, erp_semilla
+from app.core import erp_impuestos, erp_motor, erp_semilla, erp_terceros_lineas
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core import erp_permisos
@@ -245,6 +245,40 @@ async def editar_tercero(
 async def calcular_dv(nit: str, usuario: Usuario = Depends(get_current_user)):
     """El dígito de verificación de un NIT, para mostrarlo mientras se escribe."""
     return {"nit": nit, "dv": erp_motor.digito_verificacion(nit)}
+
+
+# ── Terceros pendientes en los asientos ──
+#
+# Las líneas antiguas guardaban el tercero como texto. Al arrancar se asocian
+# solas las que no tienen ambigüedad; lo que queda se lista acá para que el
+# contador decida a quién corresponde cada texto.
+
+class AsociarTexto(BaseModel):
+    empresa_id: int
+    texto: str = Field(min_length=1)
+    tercero_id: int
+
+
+@router.get("/contabilidad/terceros-pendientes")
+async def terceros_pendientes(
+    empresa_id: int, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.ver_terceros),
+):
+    """Los textos de tercero sin asociar, con sus líneas, débitos y créditos."""
+    return await erp_terceros_lineas.pendientes(db, empresa_id)
+
+
+@router.post("/contabilidad/terceros-pendientes/resolver")
+async def resolver_tercero_pendiente(
+    data: AsociarTexto, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.editar_terceros),
+):
+    """Asocia todas las líneas con ese texto exacto al tercero indicado."""
+    n = await erp_terceros_lineas.asociar_texto(
+        db, empresa_id=data.empresa_id, texto=data.texto,
+        tercero_id=data.tercero_id, usuario=_quien(usuario))
+    await db.commit()
+    return {"texto": data.texto, "tercero_id": data.tercero_id, "lineas": n}
 
 
 # ═══ PERÍODOS ═════════════════════════════════════════════════════════════════
@@ -770,9 +804,45 @@ async def balance_comprobacion(
     }
 
 
+# ─── Tercero de las líneas ────────────────────────────────────────────────────
+
+async def _terceros_de(db: AsyncSession, ids) -> Dict[int, ERPTercero]:
+    ids = {i for i in ids if i}
+    if not ids:
+        return {}
+    return {t.id: t for t in (await db.execute(
+        select(ERPTercero).where(ERPTercero.id.in_(ids)))).scalars().all()}
+
+
+def _tercero_de_linea(ln: ERPComprobanteLinea, terceros: Dict[int, ERPTercero]) -> dict:
+    """El tercero de una línea para mostrar. `tercero` se conserva por las
+    pantallas que ya lo leen: ahora trae el nombre, no el id."""
+    t = terceros.get(ln.tercero_id) if ln.tercero_id else None
+    nombre = t.razon_social if t else ln.tercero
+    return {"tercero": nombre, "tercero_id": ln.tercero_id, "tercero_nombre": nombre,
+            "tercero_identificacion": t.numero_identificacion if t else None,
+            "tercero_texto": None if t else ln.tercero}
+
+
+async def _saldo_cuenta_tercero(db: AsyncSession, empresa_id: int, cuenta_id: int,
+                                tercero_id: int, hasta: date) -> Decimal:
+    """Débitos menos créditos de un tercero en una cuenta hasta una fecha."""
+    fila = (await db.execute(
+        select(func.coalesce(func.sum(ERPComprobanteLinea.debito), 0),
+               func.coalesce(func.sum(ERPComprobanteLinea.credito), 0))
+        .join(ERPComprobante, ERPComprobante.id == ERPComprobanteLinea.comprobante_id)
+        .where(ERPComprobante.empresa_id == empresa_id,
+               ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS),
+               ERPComprobante.fecha <= hasta,
+               ERPComprobanteLinea.cuenta_id == cuenta_id,
+               ERPComprobanteLinea.tercero_id == tercero_id))).first()
+    return Decimal(str(fila[0])) - Decimal(str(fila[1]))
+
+
 @router.get("/contabilidad/libro-mayor")
 async def libro_mayor(
     empresa_id: int, cuenta_id: int, desde: date, hasta: date,
+    tercero_id: Optional[int] = None,
     limite: int = Query(500, ge=1, le=5000),
     desplazamiento: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
@@ -798,14 +868,21 @@ async def libro_mayor(
     página 6 muestra el mismo saldo que mostraría sin paginar.
     """
     import datetime as _dt
-    previos = await _saldos(db, empresa_id, desde - _dt.timedelta(days=1))
-    p = previos.get(cuenta_id, {"debito": Decimal(0), "credito": Decimal(0)})
-    saldo_inicial = p["debito"] - p["credito"]
+    if tercero_id:
+        # Con tercero, el saldo inicial es solo el de ese tercero en la cuenta.
+        saldo_inicial = await _saldo_cuenta_tercero(
+            db, empresa_id, cuenta_id, tercero_id, desde - _dt.timedelta(days=1))
+    else:
+        previos = await _saldos(db, empresa_id, desde - _dt.timedelta(days=1))
+        p = previos.get(cuenta_id, {"debito": Decimal(0), "credito": Decimal(0)})
+        saldo_inicial = p["debito"] - p["credito"]
 
     filtro = [ERPComprobanteLinea.cuenta_id == cuenta_id,
               ERPComprobante.empresa_id == empresa_id,
               ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS),
               ERPComprobante.fecha >= desde, ERPComprobante.fecha <= hasta]
+    if tercero_id:
+        filtro.append(ERPComprobanteLinea.tercero_id == tercero_id)
 
     total = (await db.execute(
         select(func.count())
@@ -839,31 +916,38 @@ async def libro_mayor(
         .offset(desplazamiento).limit(limite))
 
     cuenta = await db.get(ERPPlanCuenta, cuenta_id)
+    filas = r.all()
+    terceros = await _terceros_de(db, {ln.tercero_id for ln, _ in filas})
     lineas = []
-    for linea, comp in r.all():
+    for linea, comp in filas:
         saldo += Decimal(str(linea.debito)) - Decimal(str(linea.credito))
         lineas.append({
             "fecha": comp.fecha, "comprobante_id": comp.id,
             "comprobante": comp.numero, "tipo": comp.tipo.value
             if hasattr(comp.tipo, "value") else str(comp.tipo),
             "concepto": linea.concepto or comp.concepto,
-            "tercero": linea.tercero, "referencia": comp.referencia,
+            **_tercero_de_linea(linea, terceros), "referencia": comp.referencia,
             "debito": float(linea.debito), "credito": float(linea.credito),
             "saldo": float(saldo),
         })
 
     # El saldo final es el de TODO el rango, no el de la página: es la cifra que
     # tiene que coincidir con el balance, y darla por página sería un error.
-    cierre = await _saldos(db, empresa_id, hasta)
-    c = cierre.get(cuenta_id, {"debito": Decimal(0), "credito": Decimal(0)})
+    if tercero_id:
+        saldo_final = await _saldo_cuenta_tercero(db, empresa_id, cuenta_id,
+                                                  tercero_id, hasta)
+    else:
+        cierre = await _saldos(db, empresa_id, hasta)
+        c = cierre.get(cuenta_id, {"debito": Decimal(0), "credito": Decimal(0)})
+        saldo_final = c["debito"] - c["credito"]
 
     return {
         "cuenta": {"id": cuenta_id,
                    "codigo": cuenta.codigo if cuenta else None,
                    "nombre": cuenta.nombre if cuenta else None},
-        "desde": desde, "hasta": hasta,
+        "desde": desde, "hasta": hasta, "tercero_id": tercero_id,
         "saldo_inicial": float(saldo_inicial),
-        "saldo_final": float(c["debito"] - c["credito"]),
+        "saldo_final": float(saldo_final),
         "total_lineas": total,
         "desplazamiento": desplazamiento,
         "limite": limite,
@@ -874,23 +958,29 @@ async def libro_mayor(
 @router.get("/contabilidad/libro-diario")
 async def libro_diario(
     empresa_id: int, desde: date, hasta: date,
+    tercero_id: Optional[int] = None,
     limite: int = Query(500, ge=1, le=5000),
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
-    """Los comprobantes del período, en orden cronológico, con sus líneas."""
-    comps = list((await db.execute(select(ERPComprobante).where(
-        ERPComprobante.empresa_id == empresa_id,
-        ERPComprobante.fecha >= desde, ERPComprobante.fecha <= hasta,
-        ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS)
-    ).order_by(ERPComprobante.fecha, ERPComprobante.id).limit(limite))).scalars().all())
+    """Los comprobantes del período, en orden cronológico, con sus líneas.
+
+    Con `tercero_id`, solo los comprobantes que tienen alguna línea de ese
+    tercero; se muestran completos para que cada asiento siga cuadrando."""
+    filtro = [ERPComprobante.empresa_id == empresa_id,
+              ERPComprobante.fecha >= desde, ERPComprobante.fecha <= hasta,
+              ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS)]
+    if tercero_id:
+        filtro.append(ERPComprobante.id.in_(
+            select(ERPComprobanteLinea.comprobante_id).where(
+                ERPComprobanteLinea.tercero_id == tercero_id)))
+    comps = list((await db.execute(select(ERPComprobante).where(*filtro)
+        .order_by(ERPComprobante.fecha, ERPComprobante.id).limit(limite))).scalars().all())
 
     # Cuántos hay en realidad. Cortar en 500 sin decirlo hace creer que el mes
     # tuvo 500 comprobantes, y ese es un error que no se nota nunca.
-    total = (await db.execute(select(func.count()).select_from(ERPComprobante).where(
-        ERPComprobante.empresa_id == empresa_id,
-        ERPComprobante.fecha >= desde, ERPComprobante.fecha <= hasta,
-        ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS)))).scalar() or 0
+    total = (await db.execute(select(func.count()).select_from(ERPComprobante)
+                              .where(*filtro))).scalar() or 0
 
     if not comps:
         return {"desde": desde, "hasta": hasta, "comprobantes": [],
@@ -907,6 +997,8 @@ async def libro_diario(
         c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
             ERPPlanCuenta.id.in_(ids)))).scalars().all()
     } if ids else {}
+    terceros = await _terceros_de(
+        db, {ln.tercero_id for lns in por_comp.values() for ln in lns})
 
     return {
         "desde": desde, "hasta": hasta,
@@ -922,7 +1014,7 @@ async def libro_diario(
                     {"cuenta_id": ln.cuenta_id,
                      "codigo": cuentas[ln.cuenta_id].codigo if ln.cuenta_id in cuentas else None,
                      "nombre": cuentas[ln.cuenta_id].nombre if ln.cuenta_id in cuentas else None,
-                     "concepto": ln.concepto, "tercero": ln.tercero,
+                     "concepto": ln.concepto, **_tercero_de_linea(ln, terceros),
                      "debito": float(ln.debito), "credito": float(ln.credito)}
                     for ln in por_comp.get(c.id, [])
                 ],
