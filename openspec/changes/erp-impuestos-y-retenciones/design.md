@@ -111,6 +111,24 @@ Las retenciones del encabezado de la factura (`retencion_fuente`…) se conserva
 
   `base_minima_uvt` va en 0 y la descripción dice «Verificar base y tarifa contra la norma vigente». Es coherente con la política de `erp_semilla`: no inventar cifras que la DIAN cambia. Las 5 retenciones que ya existen conservan sus valores.
 
+## Ajustes al implementar
+
+- **`tipo` se sigue llenando.** La columna del enum es `NOT NULL`; en vez de cambiarla, los impuestos nuevos la llenan con `IVA` u `OTRO` para los clientes viejos de la API. Manda `tipo_texto`.
+- **Configuración en columnas.** `erp_config_general` es una fila con columnas, no una tabla clave-valor: las claves son `tributacion_multiples_impuestos`, `tributacion_retenciones_asumidas` y `migracion_impuestos_v2`.
+- **Migración con empresa que ya tiene el código.** Si una empresa ya tiene un impuesto con el código de una fila global, sus facturas se reapuntan a ese y no se crea copia. Si todas lo tienen, la fila global queda sin empresa e inactiva.
+- **Corrección de la 2365, todo o nada.** Si la 236525 o la 236530 tienen movimientos, no se renombra ninguna ni se reapunta ninguna retención: renombrar solo una dejaría «Servicios generales» en una cuenta llamada «Arrendamientos». El resultado de la siembra las devuelve en `revisar_2365`.
+- **Las reglas de IVA se quedan en `erp_reglas_impuesto`** solo para el simulador (`liquidar_documento`). La pestaña Retenciones las filtra (`solo_retenciones`).
+- **Las 7 retenciones que ya traía la semilla conservan nombre, tarifa y base**; las 6 nuevas van con base 0. Las 13 llevan la nota de verificación.
+- **Tarifa con cuatro decimales.** `calcular` redondeaba la tarifa a centavo: la ReteICA de 9,66 ‰ (0,966 %) quedaba en 0,97 %. Ahora se conserva y la prueba existente se ajustó.
+- **ReteICA por municipio.** La regla sin municipio sigue valiendo como general; la de otro municipio no. Sin ninguna, el motivo dice «No hay regla de RETEICA para el municipio …». La API exige municipio al crear una ReteICA.
+- **Cambio de tarifa.** La regla anterior queda vigente hasta el día ANTES de la nueva (antes quedaba hasta el mismo día). La nueva hereda de la anterior las cuentas, el papel y el código del concepto si no los trae. Las de otro municipio no se cierran.
+- **Nota crédito.** `NotaEntrada` gana `impuesto_id`; sin él, se toma el impuesto de la factura con esa tarifa o, si no, el IVA del catálogo con esa tarifa. La línea va con su base a la cuenta de devoluciones.
+- **Retenciones de la factura de venta.** Siguen como totales del encabezado y van a la regla general: el detalle por concepto (`FV_RET`) queda para cuando la factura registre retenciones por concepto.
+- **Recibos.** La línea de retención busca la regla vigente de su concepto (o el concepto por defecto) y lleva su `retencion_id` y su base.
+- **Respaldo en la semilla.** Reglas generales nuevas para `PAGO_PROVEEDOR` (retenciones y `retencion_asumida`), `COMPRA_FACTURA/retencion_asumida` y `RECAUDO_CLIENTE` (ReteIVA y ReteICA), por si una retención no tiene cuenta propia.
+- **`flush` explícito del detalle.** La sesión de la API no hace autoflush (`database.py`): sin un `flush` después de escribir `erp_linea_impuestos`, el asiento de la factura no veía el detalle y juntaba todos los impuestos de la línea en uno. Se vio en el navegador (las pruebas usaban autoflush); la prueba «Bebida azucarada» ahora corre sin autoflush.
+- **Ayudantes para P4 y P5.** `erp_impuestos.lineas_retencion` arma las líneas de una retención (practicada o soportada, y la asumida contra el gasto) y `asumidas_habilitadas` / `multiples_impuestos_habilitados` leen la configuración.
+
 ## Risks / Trade-offs
 
 - **[Riesgo]** El reapunte de `impuesto_id` en las líneas de factura entre empresas falla si dos empresas comparten un código con tarifas distintas. **Mitigación:** se copia la fila por empresa con la tarifa original, de modo que una factura nunca cambia de tarifa. Hay una prueba con dos empresas.

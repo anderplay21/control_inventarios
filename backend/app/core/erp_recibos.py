@@ -34,7 +34,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import erp_motor
+from app.core import erp_impuestos, erp_motor
 from app.core.erp_ventas import (
     COBRABLES, _rechazo, empresa_de, historial, r2, retenciones_de, saldo_actual,
     valor_catalogo,
@@ -56,6 +56,8 @@ PREFIJO_RECIBO = "RCJ"
 
 # Tipo de retención del recibo → papel del motor contable.
 PAPEL_RETENCION = {"RETEFUENTE": "retefuente", "RETEIVA": "reteiva", "RETEICA": "reteica"}
+# El concepto cuando quien registra no elige uno.
+CONCEPTO_POR_DEFECTO = {"RETEFUENTE": "Servicios generales", "RETEIVA": "General", "RETEICA": "General"}
 NOMBRE_RETENCION = {"RETEFUENTE": "Retención en la fuente", "RETEIVA": "Retención de IVA",
                     "RETEICA": "Retención de ICA"}
 
@@ -220,7 +222,7 @@ async def sugerir_retencion(db: AsyncSession, empresa_id: int, tercero: Optional
     if tercero is None or not (tercero.agente_retencion or tercero.gran_contribuyente):
         return {"porcentaje": Decimal(0), "valor": Decimal(0),
                 "motivo": "El cliente no es agente de retención: no practica retenciones."}
-    conc = concepto or ("Servicios generales" if tipo == "RETEFUENTE" else "General")
+    conc = concepto or CONCEPTO_POR_DEFECTO[tipo]
     r = await erp_impuestos.calcular(db, empresa_id=empresa_id, impuesto=tipo, concepto=conc,
                                      base=base, fecha=fecha, tercero=tercero,
                                      codigo_municipio=tercero.codigo_municipio)
@@ -384,8 +386,14 @@ async def crear(db: AsyncSession, datos: ReciboEntrada, usuario: str, *,
     # 5. El asiento: un solo comprobante por recibo.
     t_id = tercero.id if tercero else None
     lineas = [erp_motor.Linea("banco", debito=neto, tercero_id=t_id, cuenta_id=cuenta.cuenta_contable_id)]
-    lineas += [erp_motor.Linea(PAPEL_RETENCION[r.tipo], debito=r.valor, tercero_id=t_id)
-               for r in retenciones]
+    # Cada retención con su concepto: va a la cuenta soportada de esa retención
+    # (nivel TRIBUTARIA del motor) y queda con su base para el certificado.
+    for r in retenciones:
+        regla = await erp_impuestos.regla_vigente(
+            db, emp.id, r.tipo, r.concepto or CONCEPTO_POR_DEFECTO[r.tipo], datos.fecha,
+            tercero.codigo_municipio if tercero else None)
+        lineas.append(erp_motor.Linea(PAPEL_RETENCION[r.tipo], debito=r.valor, tercero_id=t_id,
+                                      retencion_id=regla.id if regla else None, base=r.base))
     if tipo == "PAGO_FACTURA":
         lineas += [erp_motor.Linea("cartera", credito=m, tercero_id=f.tercero_id or t_id,
                                    concepto=f"Factura {f.numero}") for f, m in aplicaciones]

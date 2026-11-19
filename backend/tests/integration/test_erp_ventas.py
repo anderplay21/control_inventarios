@@ -68,7 +68,7 @@ async def db(motor) -> AsyncSession:
             "erp_reglas_contables, erp_reglas_impuesto, erp_parametros_fiscales, "
             "erp_eventos_contables, erp_plan_cuentas, erp_consecutivos, "
             "erp_pagos, erp_cuentas_bancarias, erp_bancos, "
-            "erp_terceros, erp_empresas RESTART IDENTITY CASCADE"))
+            "erp_terceros, erp_linea_impuestos, erp_empresas RESTART IDENTITY CASCADE"))
     fabrica = async_sessionmaker(motor, class_=AsyncSession, expire_on_commit=False)
     async with fabrica() as sesion:
         yield sesion
@@ -294,8 +294,9 @@ async def test_papel_no_declarado_se_rechaza(db, empresa_sembrada):
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_gramatica_declara_los_eventos_nuevos():
+    # `impuesto_generado`: INC, ICUI e ICL (erp-impuestos-y-retenciones).
     assert erp_motor.NATURALEZA_POR_EVENTO["VENTA_NOTA_DEBITO"][1] == {
-        "cartera": "D", "ingreso": "C", "iva_generado": "C"}
+        "cartera": "D", "ingreso": "C", "iva_generado": "C", "impuesto_generado": "C"}
     assert erp_motor.NATURALEZA_POR_EVENTO["CASTIGO_CARTERA"][1] == {
         "gasto_castigo": "D", "cartera": "C", "control_castigo": "D", "contra_castigo": "C"}
 
@@ -331,7 +332,8 @@ async def test_siembra_completa_empresa_vieja_sin_pisar_reglas_editadas(db, empr
     assert (await _regla(db, eid, "CASTIGO_CARTERA", "gasto_castigo")).cuenta_id == otra.id
     # Y una segunda vuelta no agrega nada.
     assert (await erp_semilla.sembrar_empresa(db, eid)) == {
-        "cuentas": 0, "reglas": 0, "impuestos": 0, "exige_tercero": 0}
+        "cuentas": 0, "reglas": 0, "impuestos": 0, "catalogo_impuestos": 0,
+        "exige_tercero": 0, "revisar_2365": []}
 
 
 # ─── Grupo 2: permiso de castigo ──────────────────────────────────────────────
@@ -1417,7 +1419,11 @@ async def test_extraccion_exitosa(db, empresa_sembrada, extractor):
     """«Extracción exitosa» y «Datos que no detecta»."""
     llamadas = extractor(LEIDA)
     existente = await _tercero(db, empresa_sembrada, "8001112223", "Cliente Leído SAS", es_cliente=True)
-    iva = await _iva19(db)
+    await _iva19(db)
+    # Con el catálogo por empresa, gana el IVA 19 % de la empresa sobre el
+    # global sin empresa (anterior a la migración).
+    iva = (await db.execute(select(ERPTipoImpuesto).where(
+        ERPTipoImpuesto.empresa_id == empresa_sembrada.id, ERPTipoImpuesto.codigo == "IVA19"))).scalar_one()
     await _catalogo(db, "FORMA_PAGO", "Contado")
     r = await ventas_endpoints.extraer_con_ia(_archivo("factura.pdf", PDF), db=db, usuario=_Admin())
     b = r["borrador"]
@@ -1567,3 +1573,127 @@ async def test_facturas_de_otros_modulos_conviven(db, empresa_sembrada, origen):
         await erp_ventas.registrar_recaudo(db, fac, PagoVentaEntrada(
             monto=19000, cuenta_bancaria_id=cta.id), "prueba")
         assert fac.saldo == Decimal("100000.00")
+
+
+# ─── Impuestos por línea (erp-impuestos-y-retenciones) ────────────────────────
+
+from app.infrastructure.models.erp import ERPConfigGeneral, ERPLineaImpuesto  # noqa: E402
+
+
+async def _imp(db, empresa_id, codigo) -> ERPTipoImpuesto:
+    return (await db.execute(select(ERPTipoImpuesto).where(
+        ERPTipoImpuesto.empresa_id == empresa_id, ERPTipoImpuesto.codigo == codigo))).scalar_one()
+
+
+async def _multiples(db, activo: bool) -> None:
+    cfg = await db.get(ERPConfigGeneral, 1)
+    if cfg is None:
+        cfg = ERPConfigGeneral(id=1)
+        db.add(cfg)
+    cfg.tributacion_multiples_impuestos = activo
+    await db.flush()
+
+
+async def _lineas_tributarias(db, comprobante_id) -> dict:
+    filas = (await db.execute(
+        select(ERPComprobanteLinea.impuesto_id, ERPComprobanteLinea.papel, ERPComprobanteLinea.debito,
+               ERPComprobanteLinea.credito, ERPComprobanteLinea.base, ERPPlanCuenta.codigo)
+        .join(ERPPlanCuenta, ERPPlanCuenta.id == ERPComprobanteLinea.cuenta_id)
+        .where(ERPComprobanteLinea.comprobante_id == comprobante_id,
+               ERPComprobanteLinea.impuesto_id.isnot(None)))).all()
+    return {f.impuesto_id: (f.papel, f.debito, f.credito, f.base, f.codigo) for f in filas}
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_factura_con_dos_tarifas_lleva_un_iva_por_tarifa(db, empresa_sembrada):
+    await _resolucion(db, empresa_sembrada)
+    iva19, iva5 = await _imp(db, empresa_sembrada.id, "IVA19"), await _imp(db, empresa_sembrada.id, "IVA5")
+    fac = await erp_ventas.emitir_factura(db, await _datos(db, lineas=[
+        LineaVentaEntrada(descripcion="Gravado general", cantidad=1, precio_unitario=1000000,
+                          impuesto_id=iva19.id),
+        LineaVentaEntrada(descripcion="Gravado reducido", cantidad=1, precio_unitario=500000,
+                          impuesto_id=iva5.id)]), "prueba")
+    assert await _lineas_tributarias(db, fac.comprobante_id) == {
+        iva19.id: ("iva_generado", 0, Decimal("190000"), Decimal("1000000"), "240805"),
+        iva5.id: ("iva_generado", 0, Decimal("25000"), Decimal("500000"), "240805")}
+    # Regresión: por cuenta, el asiento suma lo mismo que con una sola línea de IVA.
+    assert await _lineas_por_cuenta(db, fac.comprobante_id) == {
+        "130505": (Decimal("1715000"), 0), "413500": (0, Decimal("1500000")),
+        "240805": (0, Decimal("215000"))}
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_segundo_impuesto_con_la_configuracion_inactiva_se_rechaza(db, empresa_sembrada):
+    await _resolucion(db, empresa_sembrada)
+    await _multiples(db, False)
+    iva19, inc = await _imp(db, empresa_sembrada.id, "IVA19"), await _imp(db, empresa_sembrada.id, "INC8")
+    with pytest.raises(HTTPException) as exc:
+        await erp_ventas.emitir_factura(db, await _datos(db, lineas=[LineaVentaEntrada(
+            descripcion="Dos impuestos", cantidad=1, precio_unitario=100000,
+            impuestos=[iva19.id, inc.id])]), "prueba")
+    assert exc.value.status_code == 422 and "Varios impuestos" in exc.value.detail
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_bebida_azucarada_con_iva_e_icui(db, empresa_sembrada):
+    await _resolucion(db, empresa_sembrada)
+    await _multiples(db, True)
+    try:
+        iva19 = await _imp(db, empresa_sembrada.id, "IVA19")
+        consumo = await _cuenta(db, empresa_sembrada.id, "249505")
+        icui = ERPTipoImpuesto(empresa_id=empresa_sembrada.id, codigo="ICUI20", nombre="ICUI 20 %",
+                               tipo=TipoImpuestoEnum.OTRO, tipo_texto="ICUI", porcentaje=20,
+                               cuenta_ventas_id=consumo.id, cuenta_dev_ventas_id=consumo.id)
+        db.add(icui)
+        await db.flush()
+        datos = await _datos(db, lineas=[LineaVentaEntrada(
+            descripcion="Gaseosa", cantidad=1, precio_unitario=100000,
+            impuestos=[iva19.id, icui.id])])
+        # Como la sesión de la API (database.py): sin autoflush. Con autoflush
+        # el asiento veía el detalle aunque nadie lo hubiera escrito todavía.
+        db.sync_session.autoflush = False
+        try:
+            fac = await erp_ventas.emitir_factura(db, datos, "prueba")
+        finally:
+            db.sync_session.autoflush = True
+        assert fac.total_impuestos == Decimal("39000.00") and fac.total == Decimal("139000.00")
+        assert await _lineas_tributarias(db, fac.comprobante_id) == {
+            iva19.id: ("iva_generado", 0, Decimal("19000"), Decimal("100000"), "240805"),
+            icui.id: ("impuesto_generado", 0, Decimal("20000"), Decimal("100000"), "249505")}
+        det = await ventas_endpoints.ver_factura(fac.id, db=db, usuario=_Admin())
+        assert det.lineas[0].impuesto_id == iva19.id
+        assert [i["valor"] for i in det.lineas[0].impuestos] == [Decimal("19000.00"), Decimal("20000.00")]
+        assert {d["tipo"]: d["valor"] for d in det.desglose_impuestos} == {
+            "IVA": Decimal("19000.00"), "ICUI": Decimal("20000.00")}
+    finally:
+        await _multiples(db, False)
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_nota_credito_debita_la_cuenta_de_devoluciones_del_iva(db, empresa_sembrada):
+    await _resolucion(db, empresa_sembrada)
+    iva19 = await _imp(db, empresa_sembrada.id, "IVA19")
+    fac = await erp_ventas.emitir_factura(db, await _datos(db, lineas=[LineaVentaEntrada(
+        descripcion="Mercancía", cantidad=1, precio_unitario=1000000, impuesto_id=iva19.id)]), "prueba")
+    await _resoluciones_de_notas(db, empresa_sembrada)
+    nc = await erp_ventas.aplicar_nota(db, fac, "CREDITO", NotaEntrada(
+        valor=200000, tarifa_iva=19, motivo="Devolución"), "prueba")
+    assert await _lineas_tributarias(db, nc.comprobante_id) == {
+        iva19.id: ("iva_generado", Decimal("38000"), 0, Decimal("200000"), "240815")}
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_factura_antigua_sin_detalle_se_lee_igual(db, empresa_sembrada):
+    await _resolucion(db, empresa_sembrada)
+    iva19 = await _imp(db, empresa_sembrada.id, "IVA19")
+    fac = await erp_ventas.emitir_factura(db, await _datos(db, lineas=[LineaVentaEntrada(
+        descripcion="Antigua", cantidad=1, precio_unitario=1000000, impuesto_id=iva19.id)]), "prueba")
+    # Así quedan las facturas emitidas antes de este cambio: sin detalle.
+    await db.execute(text("DELETE FROM erp_linea_impuestos"))
+    det = await ventas_endpoints.ver_factura(fac.id, db=db, usuario=_Admin())
+    assert det.total_impuestos == Decimal("190000.00")
+    assert [(i["tarifa"], i["valor"]) for i in det.lineas[0].impuestos] == [
+        (Decimal("19.0000"), Decimal("190000.00"))]
+    lineas = await erp_ventas.lineas_de_impuesto(db, fac)
+    assert [(l.papel, l.credito, l.impuesto_id) for l in lineas] == [
+        ("iva_generado", Decimal("190000"), iva19.id)]

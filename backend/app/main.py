@@ -1316,6 +1316,27 @@ async def _migrar_esquema(esquema: str) -> None:
             ("erp_comprobante_lineas", "cuenta_fija", "BOOLEAN DEFAULT false NOT NULL"),
             ("erp_comprobante_lineas", "cuenta_origen", "VARCHAR(20)"),
             ("erp_empresas", "jerarquia_cuentas_desde", "DATE"),
+            # ERP · impuestos y retenciones: catálogo de impuestos por empresa
+            # con cuatro cuentas, retenciones con cuenta practicada, soportada
+            # y asumida, y la base y el impuesto de cada línea contable.
+            ("erp_tipos_impuesto", "empresa_id", "INTEGER REFERENCES erp_empresas(id)"),
+            ("erp_tipos_impuesto", "tipo_texto", "VARCHAR(10)"),
+            ("erp_tipos_impuesto", "descontable", "BOOLEAN DEFAULT true NOT NULL"),
+            ("erp_tipos_impuesto", "cuenta_ventas_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_tipos_impuesto", "cuenta_compras_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_tipos_impuesto", "cuenta_dev_ventas_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_tipos_impuesto", "cuenta_dev_compras_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_tipos_impuesto", "codigo_dian", "VARCHAR(5)"),
+            ("erp_reglas_impuesto", "cuenta_practicada_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_reglas_impuesto", "cuenta_soportada_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_reglas_impuesto", "cuenta_asumida_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_reglas_impuesto", "por_mil", "BOOLEAN DEFAULT false NOT NULL"),
+            ("erp_comprobante_lineas", "base", "NUMERIC(18,2)"),
+            ("erp_comprobante_lineas", "impuesto_id", "INTEGER REFERENCES erp_tipos_impuesto(id)"),
+            ("erp_comprobante_lineas", "retencion_id", "INTEGER REFERENCES erp_reglas_impuesto(id)"),
+            ("erp_config_general", "tributacion_multiples_impuestos", "BOOLEAN DEFAULT false NOT NULL"),
+            ("erp_config_general", "tributacion_retenciones_asumidas", "BOOLEAN DEFAULT false NOT NULL"),
+            ("erp_config_general", "migracion_impuestos_v2", "BOOLEAN DEFAULT false NOT NULL"),
             # Lubricación: el intervalo con que se programó cada cambio de
             # aceite, y con qué lubricante se hizo cada adición.
             ("eam_lube_carga", "intervalo_cambio", "DOUBLE PRECISION"),
@@ -1351,6 +1372,22 @@ async def _migrar_esquema(esquema: str) -> None:
         # dentro de la transacción, siempre que el valor no se use en ella.
         await conn.execute(text(
             "ALTER TYPE estadofactura ADD VALUE IF NOT EXISTS 'CASTIGADA'"))
+
+        # El código de un impuesto pasa a ser único por empresa: dos empresas
+        # pueden tener cada una su «IVA19». En una base nueva `create_all` ya
+        # creó la restricción nueva; en las existentes se cambia acá.
+        await conn.execute(text(
+            "ALTER TABLE erp_tipos_impuesto DROP CONSTRAINT IF EXISTS uq_erp_tipos_impuesto_codigo"))
+        await conn.execute(text("""
+            DO $$ BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                               WHERE conname = 'uq_erp_tipo_impuesto_empresa_codigo'
+                                 AND connamespace = current_schema()::regnamespace) THEN
+                    ALTER TABLE erp_tipos_impuesto ADD CONSTRAINT
+                        uq_erp_tipo_impuesto_empresa_codigo UNIQUE (empresa_id, codigo);
+                END IF;
+            END $$
+        """))
 
         # Catálogos organizativos y contables. Se siembran las sedes y áreas
         # típicas y se rescata lo que ya esté escrito a mano en los activos.
@@ -2566,9 +2603,12 @@ async def _migrar_esquema(esquema: str) -> None:
     async with AsyncSession(engine) as db:
         await db.execute(text(f'SET search_path TO "{esquema}"'))
         try:
-            from app.core import erp_semilla
+            from app.core import erp_impuestos_migracion, erp_semilla
 
             await erp_semilla.sembrar_parametros(db)
+            # Antes de sembrar: la siembra agrega los impuestos que falten por
+            # código, y primero cada empresa debe tener su copia de los viejos.
+            await erp_impuestos_migracion.migrar(db)
             empresas = (await db.execute(text(
                 "SELECT id FROM erp_empresas WHERE activo = true"))).all()
             for (empresa_id,) in empresas:

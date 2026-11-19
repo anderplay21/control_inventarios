@@ -73,7 +73,7 @@ async def db(motor) -> AsyncSession:
             "erp_periodos, erp_reglas_contables, erp_reglas_impuesto, "
             "erp_parametros_fiscales, erp_eventos_contables, erp_terceros, "
             "erp_plan_cuentas, erp_consecutivos, erp_inductores, "
-            "erp_distribuciones_abc, erp_escenarios, erp_empresas "
+            "erp_distribuciones_abc, erp_escenarios, erp_linea_impuestos, erp_empresas "
             "RESTART IDENTITY CASCADE"))
 
     fabrica = async_sessionmaker(motor, class_=AsyncSession, expire_on_commit=False)
@@ -474,8 +474,10 @@ async def test_ica_del_municipio_gana_sobre_el_general(db, empresa):
         db, empresa_id=empresa.id, impuesto="RETEICA", concepto="General",
         base="10000000", fecha=FECHA, tercero=otro, codigo_municipio="76001")
 
-    assert r1.tarifa == Decimal("0.97")   # 0.966 redondeado a centavo
-    assert r2.tarifa == Decimal("0.41")
+    # Cuatro decimales: 9,66 ‰ es 0,966 %, no 0,97 % (redondear a centavo
+    # cambiaba la retención de 96.600 a 97.000 sobre diez millones).
+    assert r1.tarifa == Decimal("0.966") and r1.valor == Decimal("96600.00")
+    assert r2.tarifa == Decimal("0.414")
 
 
 @pytest.mark.asyncio(loop_scope="session")

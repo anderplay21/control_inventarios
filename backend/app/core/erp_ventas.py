@@ -113,7 +113,7 @@ from app.core import erp_motor  # noqa: E402
 from app.core import facturacion_dian as dian  # noqa: E402
 from app.infrastructure.models.erp import (  # noqa: E402
     ERPCentroCosto, ERPConfigGeneral, ERPEmpresa, ERPFacturaCliente,
-    ERPLineaFacturaCliente, ERPTipoImpuesto, EstadoFactura, TipoComprobante,
+    ERPLineaFacturaCliente, ERPLineaImpuesto, ERPTipoImpuesto, EstadoFactura, TipoComprobante,
 )
 from app.infrastructure.models.erp_facturacion import ERPFacturaClienteEvento  # noqa: E402
 from app.infrastructure.models.erp_nucleo import ERPTercero  # noqa: E402
@@ -131,6 +131,15 @@ class LineaVentaEntrada(BaseModel):
     precio_unitario: Decimal = Decimal(0)
     descuento_pct: Decimal = Decimal(0)
     impuesto_id: Optional[int] = None
+    # Todos los impuestos de la línea, el principal primero (IVA más ICUI, por
+    # ejemplo). Más de uno exige la configuración avanzada. Sin esta lista, la
+    # línea lleva solo `impuesto_id`, como antes.
+    impuestos: Optional[List[int]] = None
+
+    def ids_impuestos(self) -> List[int]:
+        if self.impuestos:
+            return list(dict.fromkeys(i for i in self.impuestos if i))
+        return [self.impuesto_id] if self.impuesto_id else []
 
 
 class FacturaVentaEntrada(BaseModel):
@@ -205,16 +214,25 @@ async def valor_catalogo(db, tipo: str, valor: Optional[str], etiqueta: str) -> 
         raise _rechazo(str(e))
 
 
-async def _tarifas(db, lineas: Sequence[LineaVentaEntrada]) -> dict:
-    ids = {l.impuesto_id for l in lineas if l.impuesto_id}
+async def _impuestos(db, emp: ERPEmpresa, lineas: Sequence[LineaVentaEntrada]) -> dict:
+    """{id: impuesto} de los impuestos que usan las líneas, validados: que
+    existan y sean de la empresa, y que haya un solo impuesto por línea si la
+    configuración avanzada está apagada."""
+    from app.core import erp_impuestos
+
+    if any(len(l.ids_impuestos()) > 1 for l in lineas) and \
+            not await erp_impuestos.multiples_impuestos_habilitados(db):
+        raise _rechazo("Una línea lleva varios impuestos y la opción «Varios impuestos por línea» "
+                       "está inactiva. Actívela en Tributación → Configuración avanzada.")
+    ids = {i for l in lineas for i in l.ids_impuestos()}
     if not ids:
         return {}
     filas = (await db.execute(select(ERPTipoImpuesto).where(ERPTipoImpuesto.id.in_(ids)))).scalars().all()
-    tarifas = {t.id: t.porcentaje for t in filas}
-    faltan = ids - set(tarifas)
+    impuestos = {t.id: t for t in filas if t.empresa_id in (None, emp.id)}
+    faltan = ids - set(impuestos)
     if faltan:
-        raise _rechazo(f"No existe el impuesto {sorted(faltan)[0]}.")
-    return tarifas
+        raise _rechazo(f"No existe el impuesto {sorted(faltan)[0]} en la empresa.")
+    return impuestos
 
 
 async def _cliente(db, emp: ERPEmpresa, datos: FacturaVentaEntrada) -> Optional[ERPTercero]:
@@ -301,7 +319,7 @@ async def emitir_factura(db: AsyncSession, datos: FacturaVentaEntrada, usuario: 
     fac.cufe = _cufe(emp, fac, res)
     db.add(fac)
     await db.flush()
-    _crear_lineas(db, fac, p)
+    await _crear_lineas(db, fac, p)
 
     # 4. El asiento. Si el período está cerrado o falta una regla, el motor
     #    levanta ErrorContable (422) y la transacción entera se deshace.
@@ -327,6 +345,8 @@ class _Preparado:
     lineas: list
     calculadas: list
     totales: TotalesDocumento
+    # Por línea, el detalle de sus impuestos (erp_impuestos.ImpuestoDeLinea).
+    detalles: list = field(default_factory=list)
 
 
 async def _preparar(db: AsyncSession, emp: ERPEmpresa, datos: FacturaVentaEntrada) -> _Preparado:
@@ -345,10 +365,19 @@ async def _preparar(db: AsyncSession, emp: ERPEmpresa, datos: FacturaVentaEntrad
     if datos.fecha_vencimiento and datos.fecha_vencimiento < datos.fecha:
         raise _rechazo("La fecha de vencimiento no puede ser anterior a la de la factura.")
 
-    tarifas = await _tarifas(db, lineas)
+    from app.core import erp_impuestos
+
+    impuestos = await _impuestos(db, emp, lineas)
+    calculadas, detalles = [], []
     try:
-        calculadas = [calcular_linea(l.cantidad, l.precio_unitario, l.descuento_pct,
-                                     tarifas.get(l.impuesto_id, 0)) for l in lineas]
+        for l in lineas:
+            c = erp_impuestos.calcular_linea(
+                l.cantidad, l.precio_unitario, l.descuento_pct,
+                impuestos=[(i, impuestos[i].porcentaje, impuestos[i].tipo_texto or "IVA")
+                           for i in l.ids_impuestos()])
+            calculadas.append(LineaCalculada(bruto=c.bruto, descuento=c.descuento,
+                                             subtotal=c.subtotal, impuesto=c.impuesto, total=c.total))
+            detalles.append(c.impuestos)
     except ValueError as e:
         raise _rechazo(str(e))
     totales = calcular_totales(calculadas)
@@ -364,7 +393,7 @@ async def _preparar(db: AsyncSession, emp: ERPEmpresa, datos: FacturaVentaEntrad
         vence = datos.fecha + timedelta(days=cfg.dias_vencimiento_cxc if cfg else 30)
 
     return _Preparado(tercero=tercero, forma=forma, medio=medio, vence=vence,
-                      lineas=lineas, calculadas=calculadas, totales=totales)
+                      lineas=lineas, calculadas=calculadas, totales=totales, detalles=detalles)
 
 
 def _volcar(fac: ERPFacturaCliente, datos: FacturaVentaEntrada, p: _Preparado) -> None:
@@ -385,14 +414,70 @@ def _volcar(fac: ERPFacturaCliente, datos: FacturaVentaEntrada, p: _Preparado) -
     fac.forma_pago, fac.medio_pago = p.forma, p.medio
 
 
-def _crear_lineas(db: AsyncSession, fac: ERPFacturaCliente, p: _Preparado) -> None:
+# El detalle de impuestos de una línea de factura de venta en erp_linea_impuestos.
+DOC_FACTURA_VENTA = "FV"
+
+
+async def _crear_lineas(db: AsyncSession, fac: ERPFacturaCliente, p: _Preparado) -> None:
+    """Las líneas y, por cada una, una fila de detalle por impuesto (base,
+    tarifa y valor). `impuesto_id` de la línea queda como el principal."""
+    detalles = p.detalles or [[] for _ in p.lineas]
+    creadas = []
     for entrada, calc in zip(p.lineas, p.calculadas):
-        db.add(ERPLineaFacturaCliente(
+        ids = entrada.ids_impuestos()
+        ln = ERPLineaFacturaCliente(
             factura_id=fac.id, referencia=entrada.referencia, descripcion=entrada.descripcion.strip(),
             cantidad=entrada.cantidad, precio_unitario=entrada.precio_unitario,
-            descuento_pct=entrada.descuento_pct, impuesto_id=entrada.impuesto_id,
+            descuento_pct=entrada.descuento_pct, impuesto_id=ids[0] if ids else None,
             subtotal=calc.subtotal, total_impuesto=calc.impuesto, total=calc.total,
-            centro_costo_id=fac.centro_costo_id))
+            centro_costo_id=fac.centro_costo_id)
+        db.add(ln)
+        creadas.append(ln)
+    await db.flush()
+    for ln, detalle in zip(creadas, detalles):
+        for d in detalle:
+            db.add(ERPLineaImpuesto(documento_tipo=DOC_FACTURA_VENTA, linea_id=ln.id,
+                                    impuesto_id=d.impuesto_id, base=d.base, tarifa=d.tarifa,
+                                    valor=d.valor))
+    # La sesión de la API no hace autoflush: sin esto, el asiento que se arma
+    # enseguida no vería el detalle y juntaría todos los impuestos de la línea.
+    await db.flush()
+
+
+async def _borrar_detalle(db: AsyncSession, factura_id: int) -> None:
+    await db.execute(delete(ERPLineaImpuesto).where(
+        ERPLineaImpuesto.documento_tipo == DOC_FACTURA_VENTA,
+        ERPLineaImpuesto.linea_id.in_(select(ERPLineaFacturaCliente.id).where(
+            ERPLineaFacturaCliente.factura_id == factura_id))))
+
+
+async def detalle_impuestos(db: AsyncSession, lineas: Sequence[ERPLineaFacturaCliente]) -> dict:
+    """{linea_id: [ImpuestoDeLinea]} de las líneas de una factura.
+
+    Una línea sin filas de detalle —anterior a este cambio, o creada por otro
+    módulo— se lee como antes: un solo impuesto, el de su `impuesto_id`, con su
+    `total_impuesto` y su subtotal como base.
+    """
+    from app.core.erp_impuestos import ImpuestoDeLinea
+
+    ids = [l.id for l in lineas]
+    filas = (await db.execute(select(ERPLineaImpuesto).where(
+        ERPLineaImpuesto.documento_tipo == DOC_FACTURA_VENTA,
+        ERPLineaImpuesto.linea_id.in_(ids)).order_by(ERPLineaImpuesto.id))).scalars().all() if ids else []
+    por_linea: dict = {}
+    for f in filas:
+        por_linea.setdefault(f.linea_id, []).append(ImpuestoDeLinea(
+            impuesto_id=f.impuesto_id, tarifa=Decimal(str(f.tarifa)), valor=r2(f.valor),
+            base=r2(f.base)))
+    viejas = [l for l in lineas if l.id not in por_linea and l.impuesto_id]
+    if viejas:
+        tarifas = dict((await db.execute(select(ERPTipoImpuesto.id, ERPTipoImpuesto.porcentaje).where(
+            ERPTipoImpuesto.id.in_({l.impuesto_id for l in viejas})))).all())
+        for l in viejas:
+            por_linea[l.id] = [ImpuestoDeLinea(
+                impuesto_id=l.impuesto_id, tarifa=Decimal(str(tarifas.get(l.impuesto_id) or 0)),
+                valor=r2(l.total_impuesto), base=r2(l.subtotal))]
+    return por_linea
 
 
 def _cufe(emp: ERPEmpresa, fac: ERPFacturaCliente, res) -> str:
@@ -604,14 +689,42 @@ async def lineas_de_ingreso(db: AsyncSession, fac: ERPFacturaCliente) -> list:
             for ref, v in por_ref.items() if v]
 
 
+async def lineas_de_impuesto(db: AsyncSession, fac: ERPFacturaCliente) -> list:
+    """Los impuestos de la factura, una línea por impuesto con su base.
+
+    Cada impuesto va a la cuenta de ventas de su catálogo (nivel TRIBUTARIA del
+    motor). Si el detalle no suma el total de impuestos de la factura —una
+    factura vieja de otro módulo, por ejemplo— no se parte: una sola línea de
+    IVA a la regla general, como antes, para no inventar a qué tarifa le toca.
+    """
+    from app.core.erp_impuestos import papel_impuesto
+
+    total = r2(fac.total_impuestos)
+    lineas = (await db.execute(select(ERPLineaFacturaCliente).where(
+        ERPLineaFacturaCliente.factura_id == fac.id))).scalars().all()
+    por_imp: dict = {}
+    for detalle in (await detalle_impuestos(db, lineas)).values():
+        for d in detalle:
+            v, b = por_imp.get(d.impuesto_id, (Decimal(0), Decimal(0)))
+            por_imp[d.impuesto_id] = (v + r2(d.valor), b + r2(d.base))
+    if sum((v for v, _ in por_imp.values()), Decimal(0)) != total:
+        return [erp_motor.Linea("iva_generado", credito=total, tercero_id=fac.tercero_id)]
+    tipos = dict((await db.execute(select(ERPTipoImpuesto.id, ERPTipoImpuesto.tipo_texto).where(
+        ERPTipoImpuesto.id.in_(set(por_imp))))).all()) if por_imp else {}
+    return [erp_motor.Linea(papel_impuesto(tipos.get(i) or "IVA", venta=True), credito=v, base=b,
+                            impuesto_id=i, tercero_id=fac.tercero_id)
+            for i, (v, b) in sorted(por_imp.items()) if v]
+
+
 async def contabilizar_factura(db: AsyncSession, fac: ERPFacturaCliente, usuario: str):
     """El asiento de venta de una factura: la cartera por lo que el cliente va a
-    pagar (total menos retenciones) y cada retención a su papel."""
+    pagar (total menos retenciones), el ingreso, cada impuesto a su cuenta con su
+    base y cada retención a su papel."""
     t = fac.tercero_id
     lineas = [
         erp_motor.Linea("cartera", debito=r2(fac.total) - retenciones_de(fac), tercero_id=t),
         *await lineas_de_ingreso(db, fac),
-        erp_motor.Linea("iva_generado", credito=r2(fac.total_impuestos), tercero_id=t),
+        *await lineas_de_impuesto(db, fac),
         erp_motor.Linea("retefuente", debito=r2(fac.retencion_fuente), tercero_id=t),
         erp_motor.Linea("reteica", debito=r2(fac.retencion_ica), tercero_id=t),
         erp_motor.Linea("reteiva", debito=r2(fac.retencion_iva), tercero_id=t),
@@ -735,8 +848,9 @@ async def editar_factura(db: AsyncSession, fac: ERPFacturaCliente, datos: Factur
     if emitida:
         await _reversar(db, fac, usuario, "edición")
     _volcar(fac, datos, p)
+    await _borrar_detalle(db, fac.id)
     await db.execute(delete(ERPLineaFacturaCliente).where(ERPLineaFacturaCliente.factura_id == fac.id))
-    _crear_lineas(db, fac, p)
+    await _crear_lineas(db, fac, p)
     await db.flush()
     if emitida:
         fac.cufe = _cufe(emp, fac, await db.get(ERPResolucionFacturacion, fac.resolucion_id))
@@ -749,9 +863,41 @@ async def editar_factura(db: AsyncSession, fac: ERPFacturaCliente, datos: Factur
 class NotaEntrada(BaseModel):
     valor: Decimal = Field(gt=0)                # base, sin impuesto
     tarifa_iva: Decimal = Field(Decimal(0), ge=0, le=100)
+    # El impuesto que se devuelve. Sin él, se toma el impuesto de la factura con
+    # esa tarifa (o el del catálogo de la empresa), para que la nota vaya a la
+    # cuenta de devoluciones de ese impuesto y quede con su base.
+    impuesto_id: Optional[int] = None
     motivo: str = ""
     concepto: Optional[str] = None              # código DIAN de la corrección
     fecha: date = Field(default_factory=date.today)
+
+
+async def _impuesto_de_nota(db, fac: ERPFacturaCliente, datos: NotaEntrada) -> Optional[ERPTipoImpuesto]:
+    """El impuesto de la nota: el indicado (de la empresa), o el de la factura
+    con esa tarifa, o el del catálogo de la empresa con esa tarifa. Sin tarifa
+    no hay impuesto."""
+    if datos.impuesto_id:
+        t = await db.get(ERPTipoImpuesto, datos.impuesto_id)
+        if t is None or t.empresa_id not in (None, fac.empresa_id):
+            raise _rechazo("Ese impuesto no existe en la empresa.")
+        return t
+    tarifa = Decimal(str(datos.tarifa_iva or 0))
+    if tarifa <= 0:
+        return None
+    lineas = (await db.execute(select(ERPLineaFacturaCliente).where(
+        ERPLineaFacturaCliente.factura_id == fac.id))).scalars().all()
+    ids = {d.impuesto_id for det in (await detalle_impuestos(db, lineas)).values() for d in det}
+    candidatos = (await db.execute(select(ERPTipoImpuesto).where(
+        ERPTipoImpuesto.porcentaje == tarifa, ERPTipoImpuesto.activo.is_(True),
+        ERPTipoImpuesto.empresa_id == fac.empresa_id).order_by(ERPTipoImpuesto.id))).scalars().all()
+    de_factura = [t for t in candidatos if t.id in ids]
+    iva = [t for t in candidatos if (t.tipo_texto or "IVA") == "IVA"]
+    elegido = (de_factura or iva or [None])[0]
+    if elegido is None and ids:
+        # La factura usa un impuesto sin empresa (anterior a la migración).
+        elegido = (await db.execute(select(ERPTipoImpuesto).where(
+            ERPTipoImpuesto.id.in_(ids), ERPTipoImpuesto.porcentaje == tarifa))).scalars().first()
+    return elegido
 
 
 async def _numero_nota(db, fac, tipo: str):
@@ -774,6 +920,9 @@ async def aplicar_nota(db: AsyncSession, fac: ERPFacturaCliente, tipo: str, dato
     await exigir_accion(db, fac, "nota_credito" if credito else "nota_debito")
     motivo = _motivo(datos.motivo, f"la nota {'crédito' if credito else 'débito'}")
     base = r2(datos.valor)
+    impuesto = await _impuesto_de_nota(db, fac, datos)
+    tarifa = Decimal(str(impuesto.porcentaje)) if impuesto is not None else datos.tarifa_iva
+    datos = datos.model_copy(update={"tarifa_iva": tarifa})
     iva = r2(base * datos.tarifa_iva / 100)
     total = base + iva
     if credito:
@@ -805,8 +954,11 @@ async def aplicar_nota(db: AsyncSession, fac: ERPFacturaCliente, tipo: str, dato
               erp_motor.Linea("ingreso", **({"debito": base} if credito else {"credito": base}),
                               tercero_id=fac.tercero_id)]
     if iva:
-        lineas.append(erp_motor.Linea("iva_generado", **({"debito": iva} if credito else {"credito": iva}),
-                                      tercero_id=fac.tercero_id))
+        from app.core.erp_impuestos import papel_impuesto
+        lineas.append(erp_motor.Linea(
+            papel_impuesto(impuesto.tipo_texto if impuesto is not None else "IVA", venta=True),
+            **({"debito": iva} if credito else {"credito": iva}), tercero_id=fac.tercero_id,
+            impuesto_id=impuesto.id if impuesto is not None else None, base=base))
     comp = await erp_motor.asentar(
         db, empresa_id=fac.empresa_id, evento="VENTA_NOTA_CREDITO" if credito else "VENTA_NOTA_DEBITO",
         tipo=TipoComprobante.DIARIO, fecha=datos.fecha,
@@ -927,13 +1079,22 @@ async def clonar(db: AsyncSession, fac: ERPFacturaCliente, usuario: str) -> ERPF
         retencion_fuente=0, retencion_ica=0, retencion_iva=0, origen="ERP")
     db.add(nueva)
     await db.flush()
-    for l in (await db.execute(select(ERPLineaFacturaCliente).where(
-            ERPLineaFacturaCliente.factura_id == fac.id).order_by(ERPLineaFacturaCliente.id))).scalars():
-        db.add(ERPLineaFacturaCliente(
+    originales = list((await db.execute(select(ERPLineaFacturaCliente).where(
+        ERPLineaFacturaCliente.factura_id == fac.id).order_by(ERPLineaFacturaCliente.id))).scalars())
+    detalle = await detalle_impuestos(db, originales)
+    for l in originales:
+        copia = ERPLineaFacturaCliente(
             factura_id=nueva.id, referencia=l.referencia, item_id=l.item_id, descripcion=l.descripcion,
             cantidad=l.cantidad, precio_unitario=l.precio_unitario, descuento_pct=l.descuento_pct,
             impuesto_id=l.impuesto_id, subtotal=l.subtotal, total_impuesto=l.total_impuesto,
-            total=l.total, cuenta_id=l.cuenta_id, centro_costo_id=l.centro_costo_id))
+            total=l.total, cuenta_id=l.cuenta_id, centro_costo_id=l.centro_costo_id)
+        db.add(copia)
+        await db.flush()
+        for d in detalle.get(l.id, []):
+            db.add(ERPLineaImpuesto(documento_tipo=DOC_FACTURA_VENTA, linea_id=copia.id,
+                                    impuesto_id=d.impuesto_id, base=d.base, tarifa=d.tarifa,
+                                    valor=d.valor))
+    await db.flush()
     await historial(db, nueva.id, "CLONACION", usuario, f"Clonada de la factura {fac.numero}",
                     {"origen_id": fac.id})
     return nueva

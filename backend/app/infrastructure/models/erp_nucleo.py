@@ -311,7 +311,17 @@ class ERPReglaImpuesto(Base, TimestampMixin):
     excluye_autorretenedor = sa.Column(sa.Boolean, default=True, nullable=False)
     excluye_gran_contribuyente = sa.Column(sa.Boolean, default=False, nullable=False)
 
+    # Solo para mostrar la ReteICA en ‰; el cálculo sigue usando `tarifa` en %.
+    por_mil = sa.Column(sa.Boolean, default=False, nullable=False, server_default="false")
+
     # ── Contabilización ──
+    # Cuando la empresa retiene (compras y pagos): pasivo, 2365/2367/2368.
+    cuenta_practicada_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    # Cuando a la empresa le retienen (ventas y recaudos): activo, 1355.
+    cuenta_soportada_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    # El gasto de una retención asumida: la empresa la paga sin descontarla.
+    cuenta_asumida_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    # Obsoleta: se migró a `cuenta_practicada_id` y no se escribe más.
     cuenta_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
     # El papel con el que entra al asiento: iva_generado, iva_descontable,
     # retefuente_practicada, retefuente_soportada…

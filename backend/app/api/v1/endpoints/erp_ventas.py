@@ -37,6 +37,9 @@ class LineaVentaResponse(BaseModel):
     subtotal: Decimal
     total_impuesto: Decimal
     total: Decimal
+    # Todos los impuestos de la línea, con base, tarifa y valor (el principal
+    # primero). Una línea anterior al detalle lleva solo el de `impuesto_id`.
+    impuestos: List[dict] = []
 
 
 class FacturaVentaResponse(BaseModel):
@@ -340,6 +343,32 @@ class FacturaDetalle(FacturaListaItem):
     tiene_firma: bool = False
     # Retenciones practicadas en los anticipos aplicados (solo informativas).
     retenciones_anticipo: List[dict] = []
+    # El total de impuestos de la factura, por impuesto: {impuesto_id, nombre,
+    # tarifa, base, valor}.
+    desglose_impuestos: List[dict] = []
+
+
+async def _impuestos_de_lineas(db: AsyncSession, lineas) -> tuple:
+    """Por línea, sus impuestos; y el desglose de la factura por impuesto."""
+    from app.infrastructure.models.erp import ERPTipoImpuesto
+
+    detalle = await erp_ventas.detalle_impuestos(db, lineas)
+    ids = {d.impuesto_id for det in detalle.values() for d in det}
+    nombres = {t.id: t for t in (await db.execute(select(ERPTipoImpuesto).where(
+        ERPTipoImpuesto.id.in_(ids)))).scalars()} if ids else {}
+    por_linea, desglose = {}, {}
+    for linea_id, det in detalle.items():
+        por_linea[linea_id] = []
+        for d in det:
+            t = nombres.get(d.impuesto_id)
+            fila = {"impuesto_id": d.impuesto_id, "nombre": t.nombre if t else None,
+                    "tipo": (t.tipo_texto if t else None) or "IVA",
+                    "tarifa": d.tarifa, "base": d.base, "valor": d.valor}
+            por_linea[linea_id].append(fila)
+            acum = desglose.setdefault(d.impuesto_id, {**fila, "base": Decimal(0), "valor": Decimal(0)})
+            acum["base"] += d.base
+            acum["valor"] += d.valor
+    return por_linea, list(desglose.values())
 
 
 async def detalle_de(db: AsyncSession, fac) -> FacturaDetalle:
@@ -347,6 +376,7 @@ async def detalle_de(db: AsyncSession, fac) -> FacturaDetalle:
 
     lineas = (await db.execute(select(ERPLineaFacturaCliente).where(
         ERPLineaFacturaCliente.factura_id == fac.id).order_by(ERPLineaFacturaCliente.id))).scalars().all()
+    impuestos_linea, desglose = await _impuestos_de_lineas(db, lineas)
     pagos = (await db.execute(select(ERPPago).where(
         ERPPago.factura_cliente_id == fac.id, ERPPago.estado == EstadoPago.PROCESADO)
         .order_by(ERPPago.fecha, ERPPago.id))).scalars().all()
@@ -364,7 +394,9 @@ async def detalle_de(db: AsyncSession, fac) -> FacturaDetalle:
     cobrable = fac.estado in erp_ventas.COBRABLES
     return FacturaDetalle(
         **_con_estado(fac).model_dump(),
-        lineas=[LineaVentaResponse.model_validate(l) for l in lineas],
+        lineas=[LineaVentaResponse.model_validate(l).model_copy(
+            update={"impuestos": impuestos_linea.get(l.id, [])}) for l in lineas],
+        desglose_impuestos=desglose,
         pagos=[PagoVentaResponse.model_validate(p) for p in pagos],
         notas=notas,
         adjuntos=[AdjuntoResumen.model_validate(a) for a in adjuntos],

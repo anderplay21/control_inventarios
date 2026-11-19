@@ -20,7 +20,7 @@ from typing import Awaitable, Callable, List, Optional
 import anthropic
 from fastapi import HTTPException
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -302,9 +302,16 @@ async def extraer_borrador(db: AsyncSession, empresa_id: int, nombre: Optional[s
     if numero and tercero is None:
         advertencias.append("El cliente no existe en Finanzas: se creará al guardar.")
 
+    # Los IVA del catálogo de la empresa (los sin empresa son anteriores a la
+    # migración). Por `tipo_texto`: el enum viejo ya no es la fuente. Los de la
+    # empresa van al final del orden, así que en una tarifa repetida ganan ellos.
     ivas = {Decimal(str(t.porcentaje)).normalize(): t.id for t in (await db.execute(
-        select(ERPTipoImpuesto).where(ERPTipoImpuesto.tipo == TipoImpuestoEnum.IVA,
-                                      ERPTipoImpuesto.activo.is_(True)))).scalars()}
+        select(ERPTipoImpuesto).where(
+            or_(ERPTipoImpuesto.tipo_texto == "IVA",
+                and_(ERPTipoImpuesto.tipo_texto.is_(None), ERPTipoImpuesto.tipo == TipoImpuestoEnum.IVA)),
+            or_(ERPTipoImpuesto.empresa_id == empresa_id, ERPTipoImpuesto.empresa_id.is_(None)),
+            ERPTipoImpuesto.activo.is_(True)).order_by(
+            ERPTipoImpuesto.empresa_id.is_(None).desc(), ERPTipoImpuesto.id.desc()))).scalars()}
     lineas = []
     for ln in x.lineas:
         impuesto_id = None

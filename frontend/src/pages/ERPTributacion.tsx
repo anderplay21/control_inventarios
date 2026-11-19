@@ -3,7 +3,6 @@ import {
   Box,
   Card,
   Typography,
-  Button,
   Table,
   TableBody,
   TableCell,
@@ -11,39 +10,27 @@ import {
   TableRow,
   Chip,
   Skeleton,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   Grid,
-  TextField,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
   alpha,
   Tabs,
   Tab,
   Divider,
 } from '@mui/material'
 import {
-  Add,
   Calculate,
   ReceiptLong,
   Gavel,
-  Delete,
 } from '@mui/icons-material'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
-import toast from 'react-hot-toast'
 
 import { COLOR_MODULO } from '@/config/marca'
 import { SelectorEmpresa, useEmpresaERP } from './erp/nucleo'
 import {
   PanelParametros, PanelReglasImpuesto, PanelSimulador,
 } from './erp/tributario'
-import { mensajeDeError } from '@/utils/errorApi'
+import { PanelConfigAvanzada, PanelImpuestos, PanelRetenciones } from './erp/impuestos'
 // ── Module brand ─────────────────────────────────────────────────────────────
 const ERP_COLOR = COLOR_MODULO
 
@@ -63,23 +50,6 @@ function currentMonthLabel(): string {
 }
 
 // ── Types ────────────────────────────────────────────────────────────────────
-type TipoImpuestoEnum =
-  | 'IVA'
-  | 'RETENCION_FUENTE'
-  | 'RETENCION_IVA'
-  | 'RETENCION_ICA'
-  | 'INDUSTRIA_COMERCIO'
-
-interface Impuesto {
-  id: number
-  codigo: string
-  nombre: string
-  tipo: TipoImpuestoEnum
-  porcentaje: number
-  pais?: string
-  activo: boolean
-}
-
 interface FacturaCliente {
   id: number
   numero: string
@@ -89,60 +59,6 @@ interface FacturaCliente {
   iva?: number
   total: number
   estado: string
-}
-
-// ── Tipo chip config ─────────────────────────────────────────────────────────
-const TIPO_CONFIG: Record<
-  TipoImpuestoEnum,
-  { bg: string; color: string; border: string; label: string }
-> = {
-  IVA: {
-    bg: '#EFF6FF',
-    color: '#1D4ED8',
-    border: '#BFDBFE',
-    label: 'IVA',
-  },
-  RETENCION_FUENTE: {
-    bg: '#FFF7ED',
-    color: '#C2410C',
-    border: '#FED7AA',
-    label: 'Ret. en la Fuente',
-  },
-  RETENCION_IVA: {
-    bg: '#FEF2F2',
-    color: '#DC2626',
-    border: '#FECACA',
-    label: 'Ret. IVA',
-  },
-  RETENCION_ICA: {
-    bg: '#F5F3FF',
-    color: '#7C3AED',
-    border: '#DDD6FE',
-    label: 'Ret. ICA',
-  },
-  INDUSTRIA_COMERCIO: {
-    bg: '#F0FDFA',
-    color: '#0F766E',
-    border: '#99F6E4',
-    label: 'Ind. y Comercio',
-  },
-}
-
-const TIPO_OPTIONS: TipoImpuestoEnum[] = [
-  'IVA',
-  'RETENCION_FUENTE',
-  'RETENCION_IVA',
-  'RETENCION_ICA',
-  'INDUSTRIA_COMERCIO',
-]
-
-// ── Empty form ────────────────────────────────────────────────────────────────
-const EMPTY_IMPUESTO = {
-  nombre: '',
-  codigo: '',
-  tipo: '' as TipoImpuestoEnum | '',
-  porcentaje: '',
-  pais: 'CO',
 }
 
 // ── KPI Card ──────────────────────────────────────────────────────────────────
@@ -354,47 +270,13 @@ function BalanceBeam({ generado, descontable }: BalanceBeamProps) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function ERPTributacion() {
-  const qc = useQueryClient()
   const [tabValue, setTabValue] = useState(0)
-  const [openNew, setOpenNew] = useState(false)
   const { empresas, empresaId, elegir } = useEmpresaERP()
-  const [nuevoImpuesto, setNuevoImpuesto] = useState({ ...EMPTY_IMPUESTO })
 
   // ── Queries ───────────────────────────────────────────────────────────────
-  const { data: impuestos = [], isLoading: loadingImpuestos } = useQuery<Impuesto[]>({
-    queryKey: ['erp-tributacion-impuestos'],
-    queryFn: () => apiClient.get('/erp/tributacion/impuestos').then((r) => r.data),
-  })
-
   const { data: facturasCliente = [], isLoading: loadingFacturas } = useQuery<FacturaCliente[]>({
     queryKey: ['erp-cxc-facturas'],
     queryFn: () => apiClient.get('/erp/cxc/facturas').then((r) => r.data),
-  })
-
-  // ── Mutations ─────────────────────────────────────────────────────────────
-  const createImpuesto = useMutation({
-    mutationFn: (data: typeof EMPTY_IMPUESTO) =>
-      apiClient.post('/erp/tributacion/impuestos', {
-        ...data,
-        porcentaje: parseFloat(data.porcentaje as unknown as string),
-      }).then((r) => r.data),
-    onSuccess: () => {
-      toast.success('Impuesto registrado')
-      qc.invalidateQueries({ queryKey: ['erp-tributacion-impuestos'] })
-      setOpenNew(false)
-      setNuevoImpuesto({ ...EMPTY_IMPUESTO })
-    },
-    onError: (e: any) => toast.error(mensajeDeError(e, 'Error al registrar el impuesto')),
-  })
-
-  const deleteImpuesto = useMutation({
-    mutationFn: (id: number) =>
-      apiClient.delete(`/erp/tributacion/impuestos/${id}`).then((r) => r.data),
-    onSuccess: () => {
-      toast.success('Impuesto eliminado')
-      qc.invalidateQueries({ queryKey: ['erp-tributacion-impuestos'] })
-    },
-    onError: (e: any) => toast.error(mensajeDeError(e, 'Error al eliminar el impuesto')),
   })
 
   // ── Derived IVA values ────────────────────────────────────────────────────
@@ -406,30 +288,6 @@ export default function ERPTributacion() {
   // In production this would come from /erp/cxp/facturas
   const ivaDescontable = ivaGenerado * 0.4
   const ivaNeto = Math.max(0, ivaGenerado - ivaDescontable)
-
-  // ── Retenciones derived ───────────────────────────────────────────────────
-  const retencionesPorTipo = impuestos
-    .filter((imp) => imp.tipo !== 'IVA' && imp.tipo !== 'INDUSTRIA_COMERCIO')
-    .reduce<Record<string, { label: string; porcentaje: number; color: string; bg: string; border: string }>>(
-      (acc, imp) => {
-        const cfg = TIPO_CONFIG[imp.tipo]
-        acc[imp.tipo] = {
-          label: cfg.label,
-          porcentaje: imp.porcentaje,
-          color: cfg.color,
-          bg: cfg.bg,
-          border: cfg.border,
-        }
-        return acc
-      },
-      {},
-    )
-
-  const isFormValid =
-    nuevoImpuesto.nombre.trim() !== '' &&
-    nuevoImpuesto.codigo.trim() !== '' &&
-    nuevoImpuesto.tipo !== '' &&
-    nuevoImpuesto.porcentaje !== ''
 
   return (
     <Layout title="ERP — Gestión Tributaria">
@@ -498,6 +356,8 @@ export default function ERPTributacion() {
           <Tabs
             value={tabValue}
             onChange={(_, v) => setTabValue(v)}
+            variant="scrollable"
+            scrollButtons="auto"
             sx={{
               flex: 1,
               '& .MuiTab-root': {
@@ -512,164 +372,21 @@ export default function ERPTributacion() {
               '& .MuiTabs-indicator': { bgcolor: ERP_COLOR, height: 2 },
             }}
           >
-            <Tab label="Tipos de Impuesto" />
+            <Tab label="Impuestos" />
             <Tab label="Resumen IVA" />
             <Tab label="Retenciones" />
             <Tab label="Reglas y vigencias" />
             <Tab label="Parámetros del año" />
             <Tab label="Simulador" />
+            <Tab label="Configuración avanzada" />
           </Tabs>
 
-          {tabValue === 0 && (
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<Add />}
-              onClick={() => setOpenNew(true)}
-              sx={{
-                bgcolor: ERP_COLOR,
-                '&:hover': { bgcolor: '#0D2347' },
-                height: 34,
-                px: 2,
-                fontSize: '0.8rem',
-              }}
-            >
-              Nuevo Impuesto
-            </Button>
-          )}
         </Box>
 
-        {/* ── Tab 0: Catálogo de impuestos ──────────────────────────────── */}
+        {/* ── Tab 0: Impuestos ─────────────────────────────────────────── */}
         {tabValue === 0 && (
-          <Box sx={{ overflowX: 'auto' }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Código</TableCell>
-                  <TableCell>Nombre</TableCell>
-                  <TableCell>Tipo</TableCell>
-                  <TableCell align="right">Porcentaje</TableCell>
-                  <TableCell>País</TableCell>
-                  <TableCell>Estado</TableCell>
-                  <TableCell align="center">Acciones</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {loadingImpuestos
-                  ? Array.from({ length: 5 }).map((_, i) => (
-                      <TableRow key={i}>
-                        {Array.from({ length: 7 }).map((__, j) => (
-                          <TableCell key={j}>
-                            <Skeleton height={20} />
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))
-                  : impuestos.length === 0
-                  ? (
-                      <TableRow>
-                        <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
-                          <Calculate sx={{ fontSize: 40, color: '#CBD5E1', mb: 1, display: 'block', mx: 'auto' }} />
-                          <Typography sx={{ color: '#94A3B8', fontSize: '0.875rem' }}>
-                            No hay impuestos registrados
-                          </Typography>
-                          <Typography sx={{ color: '#CBD5E1', fontSize: '0.75rem', mt: 0.5 }}>
-                            Crea el primer tipo de impuesto con el botón superior
-                          </Typography>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  : impuestos.map((imp) => {
-                      const tipo = TIPO_CONFIG[imp.tipo] ?? TIPO_CONFIG.IVA
-                      return (
-                        <TableRow key={imp.id}>
-                          <TableCell>
-                            <Typography
-                              sx={{
-                                fontSize: '0.8rem',
-                                fontWeight: 700,
-                                color: ERP_COLOR,
-                                fontFamily: 'monospace',
-                              }}
-                            >
-                              {imp.codigo}
-                            </Typography>
-                          </TableCell>
-                          <TableCell>
-                            <Typography sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                              {imp.nombre}
-                            </Typography>
-                          </TableCell>
-                          <TableCell>
-                            <Chip
-                              label={tipo.label}
-                              size="small"
-                              sx={{
-                                bgcolor: tipo.bg,
-                                color: tipo.color,
-                                border: `1px solid ${tipo.border}`,
-                                fontWeight: 600,
-                                fontSize: '0.7rem',
-                                height: 22,
-                              }}
-                            />
-                          </TableCell>
-                          <TableCell align="right">
-                            <Typography
-                              sx={{
-                                fontSize: '0.875rem',
-                                fontWeight: 700,
-                                fontFamily: 'monospace',
-                                color: '#1E293B',
-                              }}
-                            >
-                              {imp.porcentaje}%
-                            </Typography>
-                          </TableCell>
-                          <TableCell>
-                            <Typography sx={{ fontSize: '0.8rem', color: '#64748B', fontFamily: 'monospace' }}>
-                              {imp.pais ?? 'CO'}
-                            </Typography>
-                          </TableCell>
-                          <TableCell>
-                            <Chip
-                              label={imp.activo ? 'Activo' : 'Inactivo'}
-                              size="small"
-                              sx={{
-                                bgcolor: imp.activo ? '#F0FDF4' : '#F8FAFC',
-                                color: imp.activo ? '#16A34A' : '#64748B',
-                                border: `1px solid ${imp.activo ? '#BBF7D0' : '#E2E8F0'}`,
-                                fontWeight: 600,
-                                fontSize: '0.7rem',
-                                height: 22,
-                              }}
-                            />
-                          </TableCell>
-                          <TableCell align="center">
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              color="error"
-                              startIcon={<Delete sx={{ fontSize: 14 }} />}
-                              disabled={deleteImpuesto.isPending}
-                              onClick={() => deleteImpuesto.mutate(imp.id)}
-                              sx={{
-                                fontSize: '0.72rem',
-                                height: 26,
-                                px: 1.5,
-                                borderColor: '#FECACA',
-                                color: '#DC2626',
-                                '&:hover': { bgcolor: '#FEF2F2', borderColor: '#DC2626' },
-                              }}
-                            >
-                              Eliminar
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
-              </TableBody>
-            </Table>
+          <Box sx={{ p: 3 }}>
+            <PanelImpuestos empresaId={empresaId} />
           </Box>
         )}
 
@@ -881,139 +598,10 @@ export default function ERPTributacion() {
           </Box>
         )}
 
-        {/* ── Tab 2: Retenciones ────────────────────────────────────────── */}
+        {/* ── Tab 2: Retenciones ─────────────────────────────────────── */}
         {tabValue === 2 && (
           <Box sx={{ p: 3 }}>
-            {/* Info banner */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 1.5,
-                p: 2,
-                borderRadius: '12px',
-                bgcolor: alpha(ERP_COLOR, 0.04),
-                border: `1px solid ${alpha(ERP_COLOR, 0.1)}`,
-                mb: 3,
-              }}
-            >
-              <Calculate sx={{ color: ERP_COLOR, fontSize: 20, flexShrink: 0, mt: 0.25 }} />
-              <Typography sx={{ fontSize: '0.8rem', color: '#64748B', lineHeight: 1.7 }}>
-                Las retenciones se calculan y aplican automáticamente al registrar facturas de
-                proveedores. Los porcentajes vigentes están definidos en el catálogo de impuestos.
-              </Typography>
-            </Box>
-
-            {/* Summary KPIs */}
-            <Grid container spacing={2} sx={{ mb: 3 }}>
-              <Grid item xs={12} sm={6}>
-                <KpiCard
-                  label="Retenciones Practicadas"
-                  value={formatCurrency(facturasCliente.reduce((a, f) => a + (f.total * 0.035), 0))}
-                  icon={<Gavel sx={{ fontSize: 18 }} />}
-                  accent={ERP_COLOR}
-                  loading={loadingFacturas}
-                  sub="Aplicadas a facturas de proveedores"
-                />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <KpiCard
-                  label="Retenciones Sufridas"
-                  value={formatCurrency(facturasCliente.reduce((a, f) => a + (f.total * 0.025), 0))}
-                  icon={<ReceiptLong sx={{ fontSize: 18 }} />}
-                  accent="#7C3AED"
-                  loading={loadingFacturas}
-                  sub="Practicadas por clientes sobre nuestras facturas"
-                />
-              </Grid>
-            </Grid>
-
-            {/* Retention type cards */}
-            <Typography
-              sx={{
-                fontSize: '0.7rem',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.07em',
-                color: '#94A3B8',
-                mb: 1.5,
-              }}
-            >
-              Tipos de retención activos
-            </Typography>
-
-            {loadingImpuestos ? (
-              <Grid container spacing={2}>
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <Grid item xs={12} sm={6} md={4} key={i}>
-                    <Skeleton height={110} sx={{ borderRadius: '12px' }} />
-                  </Grid>
-                ))}
-              </Grid>
-            ) : Object.keys(retencionesPorTipo).length === 0 ? (
-              <Box
-                sx={{
-                  p: 4,
-                  textAlign: 'center',
-                  borderRadius: '12px',
-                  bgcolor: '#F8FAFC',
-                  border: '1px dashed #E2E8F0',
-                }}
-              >
-                <Gavel sx={{ fontSize: 36, color: '#CBD5E1', mb: 1 }} />
-                <Typography sx={{ color: '#94A3B8', fontSize: '0.875rem' }}>
-                  No hay tipos de retención configurados
-                </Typography>
-                <Typography sx={{ color: '#CBD5E1', fontSize: '0.75rem', mt: 0.5 }}>
-                  Agrega retenciones en la pestaña Tipos de Impuesto
-                </Typography>
-              </Box>
-            ) : (
-              <Grid container spacing={2}>
-                {Object.entries(retencionesPorTipo).map(([tipo, cfg]) => (
-                  <Grid item xs={12} sm={6} md={4} key={tipo}>
-                    <Box
-                      sx={{
-                        p: 2.5,
-                        borderRadius: '14px',
-                        border: `1px solid ${cfg.border}`,
-                        bgcolor: cfg.bg,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 1,
-                      }}
-                    >
-                      <Typography
-                        sx={{
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.07em',
-                          color: cfg.color,
-                        }}
-                      >
-                        {cfg.label}
-                      </Typography>
-                      <Typography
-                        sx={{
-                          fontSize: '1.5rem',
-                          fontWeight: 800,
-                          color: cfg.color,
-                          lineHeight: 1.1,
-                          letterSpacing: '-0.02em',
-                          fontFamily: 'monospace',
-                        }}
-                      >
-                        {cfg.porcentaje}%
-                      </Typography>
-                      <Typography sx={{ fontSize: '0.72rem', color: alpha(cfg.color, 0.7) }}>
-                        Se aplica al valor base de la factura
-                      </Typography>
-                    </Box>
-                  </Grid>
-                ))}
-              </Grid>
-            )}
+            <PanelRetenciones empresaId={empresaId} />
           </Box>
         )}
 
@@ -1038,141 +626,15 @@ export default function ERPTributacion() {
           </Box>
         )}
 
+        {/* ── Configuración avanzada ───────────────────────────────────── */}
+        {tabValue === 6 && (
+          <Box sx={{ p: 3 }}>
+            <PanelConfigAvanzada />
+          </Box>
+        )}
+
       </Card>
 
-      {/* ── Nuevo Impuesto Dialog ─────────────────────────────────────────── */}
-      <Dialog
-        open={openNew}
-        onClose={() => { setOpenNew(false); setNuevoImpuesto({ ...EMPTY_IMPUESTO }) }}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle
-          sx={{
-            fontSize: '1rem',
-            fontWeight: 700,
-            color: '#1E293B',
-            pb: 1,
-            borderBottom: '1px solid #F1F5F9',
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Box
-              sx={{
-                width: 28,
-                height: 28,
-                borderRadius: '8px',
-                bgcolor: alpha(ERP_COLOR, 0.1),
-                color: ERP_COLOR,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Calculate sx={{ fontSize: 15 }} />
-            </Box>
-            Nuevo Impuesto
-          </Box>
-        </DialogTitle>
-
-        <DialogContent sx={{ pt: 2.5 }}>
-          <Grid container spacing={2}>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="Nombre *"
-                fullWidth
-                size="small"
-                value={nuevoImpuesto.nombre}
-                onChange={(e) =>
-                  setNuevoImpuesto((f) => ({ ...f, nombre: e.target.value }))
-                }
-                placeholder="Ej: IVA 19%"
-              />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="Código *"
-                fullWidth
-                size="small"
-                value={nuevoImpuesto.codigo}
-                onChange={(e) =>
-                  setNuevoImpuesto((f) => ({ ...f, codigo: e.target.value.toUpperCase() }))
-                }
-                placeholder="Ej: IVA19"
-                inputProps={{ style: { fontFamily: 'monospace' } }}
-              />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Tipo *</InputLabel>
-                <Select
-                  value={nuevoImpuesto.tipo}
-                  label="Tipo *"
-                  onChange={(e) =>
-                    setNuevoImpuesto((f) => ({ ...f, tipo: e.target.value as TipoImpuestoEnum }))
-                  }
-                >
-                  {TIPO_OPTIONS.map((t) => (
-                    <MenuItem key={t} value={t}>
-                      {TIPO_CONFIG[t].label}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="Porcentaje *"
-                fullWidth
-                size="small"
-                type="number"
-                value={nuevoImpuesto.porcentaje}
-                onChange={(e) =>
-                  setNuevoImpuesto((f) => ({ ...f, porcentaje: e.target.value }))
-                }
-                placeholder="Ej: 19"
-                inputProps={{ min: 0, max: 100, step: 0.01, style: { fontFamily: 'monospace' } }}
-                InputProps={{ endAdornment: <Typography sx={{ color: '#94A3B8', fontSize: 14, mr: 0.5 }}>%</Typography> }}
-              />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="País"
-                fullWidth
-                size="small"
-                value={nuevoImpuesto.pais}
-                onChange={(e) =>
-                  setNuevoImpuesto((f) => ({ ...f, pais: e.target.value.toUpperCase() }))
-                }
-                placeholder="CO"
-                inputProps={{ maxLength: 2, style: { fontFamily: 'monospace', textTransform: 'uppercase' } }}
-              />
-            </Grid>
-          </Grid>
-        </DialogContent>
-
-        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-          <Button
-            onClick={() => { setOpenNew(false); setNuevoImpuesto({ ...EMPTY_IMPUESTO }) }}
-            variant="outlined"
-            size="small"
-          >
-            Cancelar
-          </Button>
-          <Button
-            variant="contained"
-            size="small"
-            disabled={!isFormValid || createImpuesto.isPending}
-            onClick={() => createImpuesto.mutate(nuevoImpuesto as typeof EMPTY_IMPUESTO)}
-            sx={{
-              bgcolor: ERP_COLOR,
-              '&:hover': { bgcolor: '#0D2347' },
-            }}
-          >
-            {createImpuesto.isPending ? 'Registrando...' : 'Registrar impuesto'}
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Layout>
   )
 }

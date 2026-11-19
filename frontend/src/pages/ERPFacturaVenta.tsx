@@ -24,6 +24,7 @@ import { Layout } from '@/components/layout/Layout'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
 import { COLOR_MODULO } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
+import { useConfigTributaria } from './erp/impuestos'
 
 const ERP_COLOR = COLOR_MODULO
 const API = '/erp/ingresos/facturas'
@@ -44,6 +45,10 @@ interface LineaDet {
   id: number; referencia?: string | null; descripcion: string; cantidad: string
   precio_unitario: string; descuento_pct?: string | null; impuesto_id?: number | null
   subtotal: string; total_impuesto: string; total: string
+  impuestos?: ImpuestoDeLinea[]
+}
+interface ImpuestoDeLinea {
+  impuesto_id: number; nombre?: string | null; tipo: string; tarifa: string; base: string; valor: string
 }
 interface FacturaDetalle extends FacturaFila {
   tercero_id?: number | null; vendedor_id?: number | null; cliente_email?: string | null
@@ -61,10 +66,13 @@ interface FacturaDetalle extends FacturaFila {
   historial: { id: number; tipo: string; detalle?: string | null; usuario?: string | null; created_at: string }[]
   acciones: Record<string, Regla>
   cerrada_motivo?: string | null; retenciones_editadas: boolean; tiene_firma: boolean
+  desglose_impuestos?: ImpuestoDeLinea[]
 }
 interface Linea {
   referencia: string; descripcion: string; cantidad: string; precio_unitario: string
   descuento_pct: string; impuesto_id: number | ''
+  // Impuestos adicionales al principal (configuración «varios impuestos por línea»).
+  extras: number[]
 }
 interface Formulario {
   tipo_documento: 'FACTURA_VENTA' | 'TICKET'; fecha: string; fecha_vencimiento: string
@@ -74,9 +82,11 @@ interface Formulario {
   cliente_nombre: string; cliente_email: string; remision: string
   notas: string; notas_adicionales: string; comentario: string; lineas: Linea[]
 }
-interface Impuesto { id: number; nombre: string; porcentaje: number; tipo: string; activo: boolean }
+interface Impuesto {
+  id: number; nombre: string; porcentaje: number; tipo?: string | null; tipo_texto?: string | null; activo: boolean
+}
 
-const LINEA_VACIA: Linea = { referencia: '', descripcion: '', cantidad: '1', precio_unitario: '', descuento_pct: '0', impuesto_id: '' }
+const LINEA_VACIA: Linea = { referencia: '', descripcion: '', cantidad: '1', precio_unitario: '', descuento_pct: '0', impuesto_id: '', extras: [] }
 const FORM_VACIO: Formulario = {
   tipo_documento: 'FACTURA_VENTA', fecha: hoyISO(), fecha_vencimiento: '', moneda: 'COP',
   centro_costo_id: '', vendedor_id: '', forma_pago: '', medio_pago: '', tercero_id: null,
@@ -99,12 +109,14 @@ const FILTROS: { clave: string; texto: string }[] = [
 ]
 
 // ── Cálculo en vivo (el mismo redondeo que el servidor) ──────────────────────
-function calcularLinea(l: Linea, tarifa: number) {
+// Cada impuesto se calcula sobre la base de la línea y se redondea por separado.
+function calcularLinea(l: Linea, tarifas: { id: number; tarifa: number }[]) {
   const bruto = r2(Number(l.cantidad || 0) * Number(l.precio_unitario || 0))
   const descuento = r2(bruto * Number(l.descuento_pct || 0) / 100)
   const subtotal = r2(bruto - descuento)
-  const impuesto = r2(subtotal * tarifa / 100)
-  return { bruto, descuento, subtotal, impuesto, total: r2(subtotal + impuesto) }
+  const detalle = tarifas.map(t => ({ id: t.id, valor: r2(subtotal * t.tarifa / 100) }))
+  const impuesto = r2(detalle.reduce((a, d) => a + d.valor, 0))
+  return { bruto, descuento, subtotal, impuesto, detalle, total: r2(subtotal + impuesto) }
 }
 
 // ── Datos de apoyo ────────────────────────────────────────────────────────────
@@ -115,7 +127,7 @@ function useApoyo() {
     queryFn: () => apiClient.get('/erp/terceros', { params: { tipo: 'vendedor' } })
       .then(r => r.data as { id: number; razon_social: string }[]).catch(() => []) })
   const impuestos = useQuery({ queryKey: ['erp-impuestos'], staleTime: 300_000,
-    queryFn: () => apiClient.get('/erp/tributacion/impuestos').then(r => (r.data as Impuesto[]).filter(i => i.activo && i.tipo === 'IVA')) })
+    queryFn: () => apiClient.get('/erp/tributacion/impuestos').then(r => (r.data as Impuesto[]).filter(i => i.activo)) })
   const cuentas = useQuery({ queryKey: ['erp-cuentas-bancarias'], staleTime: 300_000,
     queryFn: () => apiClient.get('/erp/tesoreria/cuentas').then(r => r.data as { id: number; numero: string; descripcion?: string; activo: boolean }[]) })
   return {
@@ -326,7 +338,8 @@ function desdeDetalle(d: FacturaDetalle): Formulario {
     notas: d.observaciones ?? '', notas_adicionales: d.notas_adicionales ?? '', comentario: '',
     lineas: d.lineas.map(l => ({ referencia: l.referencia ?? '', descripcion: l.descripcion,
       cantidad: String(Number(l.cantidad)), precio_unitario: String(Number(l.precio_unitario)),
-      descuento_pct: String(Number(l.descuento_pct ?? 0)), impuesto_id: l.impuesto_id ?? '' })),
+      descuento_pct: String(Number(l.descuento_pct ?? 0)), impuesto_id: l.impuesto_id ?? '',
+      extras: (l.impuestos ?? []).map(i => i.impuesto_id).filter(id => id !== l.impuesto_id) })),
   }
 }
 
@@ -335,6 +348,7 @@ function FormularioFactura({ editar, onClose, onGuardada }: {
 }) {
   const qc = useQueryClient()
   const { centros, vendedores, impuestos, cuentas } = useApoyo()
+  const multiples = !!useConfigTributaria().data?.tributacion_multiples_impuestos
   const [f, setF] = useState<Formulario>(editar ? desdeDetalle(editar) : { ...FORM_VACIO, fecha: hoyISO() })
   const [pagoAlCrear, setPagoAlCrear] = useState(false)
   const [pago, setPago] = useState({ cuenta: '' as number | '', medio: '' })
@@ -349,10 +363,20 @@ function FormularioFactura({ editar, onClose, onGuardada }: {
   const set = <K extends keyof Formulario>(k: K, v: Formulario[K]) => setF(p => ({ ...p, [k]: v }))
   const setLinea = (i: number, k: keyof Linea, v: string | number) =>
     setF(p => ({ ...p, lineas: p.lineas.map((l, j) => j === i ? { ...l, [k]: v } : l) }))
-  const tarifa = (id: number | '') => Number(impuestos.find(t => t.id === id)?.porcentaje ?? 0)
-  const calc = f.lineas.map(l => calcularLinea(l, tarifa(l.impuesto_id)))
+  const idsDe = (l: Linea) => [...(l.impuesto_id ? [l.impuesto_id] : []), ...l.extras]
+  const tarifasDe = (l: Linea) => idsDe(l).map(id => ({ id, tarifa: Number(impuestos.find(t => t.id === id)?.porcentaje ?? 0) }))
+  const calc = f.lineas.map(l => calcularLinea(l, tarifasDe(l)))
   const tot = calc.reduce((a, c) => ({ bruto: a.bruto + c.bruto, descuento: a.descuento + c.descuento,
     impuestos: a.impuestos + c.impuesto, total: a.total + c.total }), { bruto: 0, descuento: 0, impuestos: 0, total: 0 })
+  // El desglose de los totales: un renglón por impuesto.
+  const desglose = new Map<number, number>()
+  calc.forEach(c => c.detalle.forEach(d => desglose.set(d.id, r2((desglose.get(d.id) ?? 0) + d.valor))))
+  const nombreImpuesto = (id: number) => impuestos.find(t => t.id === id)?.nombre ?? `Impuesto ${id}`
+  const agregarImpuesto = (i: number, id: number) =>
+    setF(p => ({ ...p, lineas: p.lineas.map((l, j) => j === i && !idsDe(l).includes(id)
+      ? { ...l, extras: [...l.extras, id] } : l) }))
+  const quitarImpuesto = (i: number, id: number) =>
+    setF(p => ({ ...p, lineas: p.lineas.map((l, j) => j === i ? { ...l, extras: l.extras.filter(x => x !== id) } : l) }))
   const correoMalo = !!f.cliente_email && !CORREO.test(f.cliente_email.trim())
 
   const buscarCliente = async () => {
@@ -376,7 +400,7 @@ function FormularioFactura({ editar, onClose, onGuardada }: {
         fecha: b.fecha ?? p.fecha, fecha_vencimiento: b.fecha_vencimiento ?? '',
         lineas: b.lineas.length ? b.lineas.map((l: any) => ({ referencia: l.referencia ?? '', descripcion: l.descripcion,
           cantidad: String(l.cantidad), precio_unitario: String(l.precio_unitario),
-          descuento_pct: String(l.descuento_pct), impuesto_id: l.impuesto_id ?? '' })) : p.lineas }) as Formulario)
+          descuento_pct: String(l.descuento_pct), impuesto_id: l.impuesto_id ?? '', extras: [] })) : p.lineas }) as Formulario)
       setAdvertencias(r.data.advertencias)
       toast.success('Formulario completado: revise los datos antes de guardar')
     } catch (e) {
@@ -394,7 +418,12 @@ function FormularioFactura({ editar, onClose, onGuardada }: {
         forma_pago: f.forma_pago || null, medio_pago: f.medio_pago || null,
         fecha_vencimiento: f.fecha_vencimiento || null, cliente_email: f.cliente_email || null,
         cliente_identificacion: f.cliente_identificacion || null,
-        lineas: f.lineas.map(l => ({ ...l, impuesto_id: l.impuesto_id || null })),
+        // `impuestos` solo cuando hay más de uno: el servidor rechaza un segundo
+        // impuesto si la configuración avanzada está apagada.
+        lineas: f.lineas.map(({ extras, ...l }) => ({
+          ...l, impuesto_id: l.impuesto_id || null,
+          ...(extras.length ? { impuestos: [...(l.impuesto_id ? [l.impuesto_id] : []), ...extras] } : {}),
+        })),
       }
       if (!editar && pagoAlCrear) {
         cuerpo.pago = { monto: r2(tot.total), cuenta_bancaria_id: pago.cuenta || null, metodo_pago: pago.medio || null, fecha: f.fecha }
@@ -534,9 +563,22 @@ function FormularioFactura({ editar, onClose, onGuardada }: {
                     <TableCell>
                       <Select size="small" value={l.impuesto_id} displayEmpty sx={{ minWidth: 110 }}
                         onChange={e => setLinea(i, 'impuesto_id', e.target.value as number | '')}>
-                        <MenuItem value="">Sin IVA</MenuItem>
+                        <MenuItem value="">Sin impuesto</MenuItem>
                         {impuestos.map(t => <MenuItem key={t.id} value={t.id}>{t.nombre}</MenuItem>)}
                       </Select>
+                      {l.extras.map(id => (
+                        <Chip key={id} size="small" label={nombreImpuesto(id)} onDelete={() => quitarImpuesto(i, id)}
+                          sx={{ ml: 0.5, mt: 0.5 }} data-prueba="impuesto-extra" />
+                      ))}
+                      {multiples && !!l.impuesto_id && (
+                        <Select size="small" value="" displayEmpty variant="standard" disableUnderline
+                          sx={{ ml: 1, mt: 0.5, fontSize: 12, color: ERP_COLOR }} data-prueba="agregar-impuesto"
+                          renderValue={() => '+ impuesto'}
+                          onChange={e => e.target.value && agregarImpuesto(i, Number(e.target.value))}>
+                          {impuestos.filter(t => !idsDe(l).includes(t.id)).map(t =>
+                            <MenuItem key={t.id} value={t.id}>{t.nombre}</MenuItem>)}
+                        </Select>
+                      )}
                     </TableCell>
                     <TableCell align="right" data-prueba="total-linea">{plata(calc[i].total, f.moneda)}</TableCell>
                     <TableCell>
@@ -558,8 +600,12 @@ function FormularioFactura({ editar, onClose, onGuardada }: {
           </Grid>
           <Grid item xs={12} sm={6}>
             <Box sx={{ p: 2, bgcolor: '#F8FAFC', borderRadius: 2 }} data-prueba="totales">
-              {([['Subtotal', tot.bruto], ['Descuentos', -tot.descuento], ['Impuestos', tot.impuestos]] as const).map(([t, v]) => (
-                <Box key={t} sx={{ display: 'flex', justifyContent: 'space-between' }}><span>{t}</span><span>{plata(v, f.moneda)}</span></Box>
+              {([['Subtotal', tot.bruto], ['Descuentos', -tot.descuento],
+                 // Un renglón por impuesto; sin impuestos, el total en cero.
+                 ...(desglose.size ? [...desglose].map(([id, v]) => [nombreImpuesto(id), v] as const)
+                                   : [['Impuestos', tot.impuestos] as const])] as const).map(([t, v]) => (
+                <Box key={t} sx={{ display: 'flex', justifyContent: 'space-between' }} data-prueba="renglon-total">
+                  <span>{t}</span><span>{plata(v, f.moneda)}</span></Box>
               ))}
               <Divider sx={{ my: 1 }} />
               <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
@@ -719,7 +765,10 @@ function DetalleFactura({ id, onClose, onAbrir }: { id: number; onClose: () => v
           </Table>
           <Box sx={{ mt: 2, ml: 'auto', maxWidth: 320 }}>
             {([['Subtotal', Number(d.subtotal) + Number(d.descuento)], ['Descuentos', -Number(d.descuento)],
-              ['Impuestos', d.total_impuestos], ['Total', d.total],
+              ...(d.desglose_impuestos?.length
+                ? d.desglose_impuestos.map(x => [x.nombre ?? `${x.tipo} ${+Number(x.tarifa)} %`, x.valor] as const)
+                : [['Impuestos', d.total_impuestos] as const]),
+              ['Total', d.total],
               ['Retenciones', -(Number(d.retencion_fuente) + Number(d.retencion_ica) + Number(d.retencion_iva))],
               ['Saldo', d.saldo]] as const).map(([t, v]) => (
               <Box key={t} sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: t === 'Saldo' ? 700 : 400 }}>

@@ -4,7 +4,7 @@ Núcleo financiero, administrativo, tributario y contable corporativo.
 """
 from fastapi import APIRouter, Depends, Query, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_, text
+from sqlalchemy import select, func, and_, or_, text
 from sqlalchemy.orm import selectinload
 from typing import Optional, List
 from pydantic import BaseModel, Field
@@ -178,15 +178,51 @@ class MovimientoBancarioResponse(MovimientoBancarioCreate):
 
 
 class TipoImpuestoCreate(BaseModel):
+    """Un impuesto del catálogo de la empresa. `tipo` es el enum viejo (solo
+    IVA u OTRO); `tipo_texto` (IVA, INC, ICUI, ICL, OTRO) es el que manda."""
+    empresa_id: Optional[int] = None
     nombre: str
     codigo: str
-    tipo: TipoImpuestoEnum
+    tipo: Optional[TipoImpuestoEnum] = None
+    tipo_texto: Optional[str] = None
     porcentaje: float = 0
     pais: str = "Colombia"
+    descontable: bool = True
+    cuenta_ventas_id: Optional[int] = None
+    cuenta_compras_id: Optional[int] = None
+    cuenta_dev_ventas_id: Optional[int] = None
+    cuenta_dev_compras_id: Optional[int] = None
+    codigo_dian: Optional[str] = None
     descripcion: Optional[str] = None
 
-class TipoImpuestoResponse(TipoImpuestoCreate):
+class TipoImpuestoUpdate(BaseModel):
+    nombre: Optional[str] = None
+    porcentaje: Optional[float] = None
+    descontable: Optional[bool] = None
+    cuenta_ventas_id: Optional[int] = None
+    cuenta_compras_id: Optional[int] = None
+    cuenta_dev_ventas_id: Optional[int] = None
+    cuenta_dev_compras_id: Optional[int] = None
+    codigo_dian: Optional[str] = None
+    descripcion: Optional[str] = None
+    activo: Optional[bool] = None
+
+class TipoImpuestoResponse(BaseModel):
     id: int
+    empresa_id: Optional[int] = None
+    nombre: str
+    codigo: str
+    tipo: Optional[TipoImpuestoEnum] = None
+    tipo_texto: Optional[str] = None
+    porcentaje: float = 0
+    pais: Optional[str] = None
+    descontable: bool = True
+    cuenta_ventas_id: Optional[int] = None
+    cuenta_compras_id: Optional[int] = None
+    cuenta_dev_ventas_id: Optional[int] = None
+    cuenta_dev_compras_id: Optional[int] = None
+    codigo_dian: Optional[str] = None
+    descripcion: Optional[str] = None
     activo: bool
     model_config = {"from_attributes": True}
 
@@ -866,18 +902,87 @@ async def registrar_movimiento(data: MovimientoBancarioCreate, db: AsyncSession 
 
 # ── IMPUESTOS ─────────────────────────────────────────────────────────────────
 
+# Los tipos del enum viejo que en realidad son retenciones: ya no van en el
+# catálogo de impuestos sino en el de retenciones (/tributacion/reglas).
+_TIPOS_RETENCION = {TipoImpuestoEnum.RETENCION_FUENTE, TipoImpuestoEnum.RETENCION_IVA,
+                    TipoImpuestoEnum.RETENCION_ICA, TipoImpuestoEnum.INDUSTRIA_COMERCIO,
+                    TipoImpuestoEnum.TIMBRE}
+_CUENTAS_IMPUESTO = ("cuenta_ventas_id", "cuenta_compras_id", "cuenta_dev_ventas_id",
+                     "cuenta_dev_compras_id")
+
+
+async def _empresa_impuestos(db: AsyncSession, empresa_id: Optional[int]) -> int:
+    """La empresa del catálogo: la indicada o la primera (las pantallas de
+    factura no siempre mandan empresa)."""
+    from app.core.erp_ventas import empresa_de
+    return (await empresa_de(db, empresa_id)).id
+
+
+async def _validar_cuentas_impuesto(db: AsyncSession, empresa_id: int, datos: dict) -> None:
+    for campo in _CUENTAS_IMPUESTO:
+        cuenta_id = datos.get(campo)
+        if not cuenta_id:
+            continue
+        c = await db.get(ERPPlanCuenta, cuenta_id)
+        if c is None or c.empresa_id not in (None, empresa_id):
+            raise HTTPException(422, "Esa cuenta no existe en la empresa.")
+        if not c.acepta_movimientos:
+            raise HTTPException(422, f"La cuenta {c.codigo} es agrupadora: elija una subcuenta.")
+
+
 @router.get("/tributacion/impuestos", response_model=List[TipoImpuestoResponse])
-async def listar_impuestos(db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    r = await db.execute(select(ERPTipoImpuesto).where(ERPTipoImpuesto.activo == True).order_by(ERPTipoImpuesto.nombre))
-    return list(r.scalars().all())
+async def listar_impuestos(empresa_id: Optional[int] = Query(None),
+                           incluir_inactivos: bool = Query(False),
+                           db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
+    """El catálogo de impuestos de la empresa (sin las retenciones). Los
+    impuestos sin empresa son anteriores a la migración y se siguen mostrando."""
+    try:
+        eid = await _empresa_impuestos(db, empresa_id)
+    except HTTPException:
+        return []
+    q = select(ERPTipoImpuesto).where(or_(ERPTipoImpuesto.empresa_id == eid,
+                                          ERPTipoImpuesto.empresa_id.is_(None)))
+    if not incluir_inactivos:
+        q = q.where(ERPTipoImpuesto.activo == True)  # noqa: E712
+    r = await db.execute(q.order_by(ERPTipoImpuesto.nombre))
+    return [t for t in r.scalars().all() if t.tipo not in _TIPOS_RETENCION]
 
 @router.post("/tributacion/impuestos", response_model=TipoImpuestoResponse, status_code=201)
 async def crear_impuesto(data: TipoImpuestoCreate, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(require_admin)):
-    existing = await db.execute(select(ERPTipoImpuesto).where(ERPTipoImpuesto.codigo == data.codigo))
-    if existing.scalar_one_or_none():
-        raise HTTPException(409, f"Ya existe impuesto con código {data.codigo}")
-    imp = ERPTipoImpuesto(**data.model_dump())
+    from app.infrastructure.models.erp import TIPOS_IMPUESTO
+    if data.tipo in _TIPOS_RETENCION:
+        raise HTTPException(422, "Las retenciones se configuran en el catálogo de retenciones "
+                                 "(Tributación → Retenciones), no como impuesto.")
+    tipo_texto = (data.tipo_texto or (data.tipo.value if data.tipo else "IVA")).upper()
+    if tipo_texto not in TIPOS_IMPUESTO:
+        raise HTTPException(422, f"Tipo de impuesto desconocido: {tipo_texto}. "
+                                 f"Use {', '.join(TIPOS_IMPUESTO)}.")
+    eid = await _empresa_impuestos(db, data.empresa_id)
+    codigo = data.codigo.strip().upper()
+    if (await db.execute(select(ERPTipoImpuesto.id).where(
+            ERPTipoImpuesto.empresa_id == eid, ERPTipoImpuesto.codigo == codigo))).first():
+        raise HTTPException(409, f"Ya existe un impuesto con código {codigo} en la empresa.")
+    datos = data.model_dump(exclude={"empresa_id", "tipo", "tipo_texto", "codigo"})
+    await _validar_cuentas_impuesto(db, eid, datos)
+    imp = ERPTipoImpuesto(**datos, empresa_id=eid, codigo=codigo, tipo_texto=tipo_texto,
+                          tipo=TipoImpuestoEnum.IVA if tipo_texto == "IVA" else TipoImpuestoEnum.OTRO)
     db.add(imp)
+    await db.commit()
+    await db.refresh(imp)
+    return imp
+
+@router.put("/tributacion/impuestos/{imp_id}", response_model=TipoImpuestoResponse)
+async def editar_impuesto(imp_id: int, data: TipoImpuestoUpdate, db: AsyncSession = Depends(get_db),
+                          current_user: Usuario = Depends(require_admin)):
+    """Edita un impuesto. Las facturas emitidas guardan su base, tarifa y valor,
+    así que cambiar la tarifa no las altera."""
+    imp = await db.get(ERPTipoImpuesto, imp_id)
+    if not imp:
+        raise HTTPException(404, "Impuesto no encontrado")
+    cambios = data.model_dump(exclude_unset=True)
+    await _validar_cuentas_impuesto(db, imp.empresa_id, cambios)
+    for k, v in cambios.items():
+        setattr(imp, k, v)
     await db.commit()
     await db.refresh(imp)
     return imp
@@ -1625,6 +1730,9 @@ class ConfigGeneralUpdate(BaseModel):
     dias_vencimiento_cxp: Optional[int] = None
     aprobacion_compras: Optional[bool] = None
     aprobacion_presupuesto: Optional[bool] = None
+    # Configuración avanzada de impuestos.
+    tributacion_multiples_impuestos: Optional[bool] = None
+    tributacion_retenciones_asumidas: Optional[bool] = None
 
 
 @router.get("/config/general")

@@ -18,7 +18,7 @@ almacenado se desincroniza del movimiento que lo produjo y nadie sabe cuál de l
 dos miente.
 """
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
@@ -585,11 +585,17 @@ async def guardar_regla(
 @router.get("/tributacion/reglas")
 async def listar_reglas_impuesto(
     empresa_id: int, vigentes: bool = True,
+    solo_retenciones: bool = False,
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_impuestos),
 ):
+    """El catálogo de retenciones (y las reglas de IVA del simulador, salvo con
+    `solo_retenciones`). Con `vigentes=false` trae también las vigencias
+    cerradas: el historial de tarifas de cada concepto."""
     consulta = select(ERPReglaImpuesto).where(
         ERPReglaImpuesto.empresa_id == empresa_id)
+    if solo_retenciones:
+        consulta = consulta.where(ERPReglaImpuesto.impuesto.in_(RETENCIONES))
     if vigentes:
         hoy = date.today()
         consulta = consulta.where(
@@ -597,31 +603,80 @@ async def listar_reglas_impuesto(
             ERPReglaImpuesto.vigente_desde <= hoy,
             or_(ERPReglaImpuesto.vigente_hasta.is_(None),
                 ERPReglaImpuesto.vigente_hasta >= hoy))
-    r = await db.execute(consulta.order_by(
+    reglas = (await db.execute(consulta.order_by(
         ERPReglaImpuesto.impuesto, ERPReglaImpuesto.concepto,
-        ERPReglaImpuesto.vigente_desde.desc()))
-    return [
-        {"id": x.id, "impuesto": x.impuesto, "concepto": x.concepto,
-         "tarifa": float(x.tarifa), "base_minima_uvt": float(x.base_minima_uvt or 0),
-         "vigente_desde": x.vigente_desde, "vigente_hasta": x.vigente_hasta,
-         "codigo_municipio": x.codigo_municipio, "papel": x.papel,
-         "excluye_autorretenedor": x.excluye_autorretenedor, "activa": x.activa}
-        for x in r.scalars().all()
-    ]
+        ERPReglaImpuesto.vigente_desde.desc()))).scalars().all()
+    ids = {c for x in reglas for c in (x.cuenta_practicada_id or x.cuenta_id,
+                                        x.cuenta_soportada_id, x.cuenta_asumida_id) if c}
+    codigos = dict((await db.execute(select(ERPPlanCuenta.id, ERPPlanCuenta.codigo).where(
+        ERPPlanCuenta.id.in_(ids)))).all()) if ids else {}
+    salida = []
+    for x in reglas:
+        practicada = x.cuenta_practicada_id or x.cuenta_id
+        salida.append({
+            "id": x.id, "impuesto": x.impuesto, "concepto": x.concepto,
+            "codigo_concepto": x.codigo_concepto,
+            "tarifa": float(x.tarifa), "por_mil": bool(x.por_mil),
+            "base_minima_uvt": float(x.base_minima_uvt or 0),
+            "base_minima_pesos": float(x.base_minima_pesos or 0),
+            "vigente_desde": x.vigente_desde, "vigente_hasta": x.vigente_hasta,
+            "codigo_municipio": x.codigo_municipio, "papel": x.papel,
+            "excluye_autorretenedor": x.excluye_autorretenedor,
+            "excluye_gran_contribuyente": x.excluye_gran_contribuyente,
+            "cuenta_practicada_id": practicada, "cuenta_practicada": codigos.get(practicada),
+            "cuenta_soportada_id": x.cuenta_soportada_id,
+            "cuenta_soportada": codigos.get(x.cuenta_soportada_id),
+            "cuenta_asumida_id": x.cuenta_asumida_id,
+            "cuenta_asumida": codigos.get(x.cuenta_asumida_id),
+            "descripcion": x.descripcion, "activa": x.activa})
+    return salida
+
+
+# Los tipos del catálogo de retenciones y el papel con que entran al asiento.
+RETENCIONES = ("RETEFUENTE", "RETEIVA", "RETEICA")
+PAPEL_DE = {"RETEFUENTE": "retefuente", "RETEIVA": "reteiva", "RETEICA": "reteica",
+            "IVA": "iva_generado"}
 
 
 class ReglaImpuestoEntrada(BaseModel):
     empresa_id: int
     impuesto: str
     concepto: str
+    codigo_concepto: Optional[str] = None
     tarifa: float
+    por_mil: bool = False
     base_minima_uvt: float = 0
+    base_minima_pesos: float = 0
     vigente_desde: date
     codigo_municipio: Optional[str] = None
     papel: Optional[str] = None
+    # Obsoleta: la cuenta practicada. Se acepta para los clientes viejos.
     cuenta_id: Optional[int] = None
+    cuenta_practicada_id: Optional[int] = None
+    cuenta_soportada_id: Optional[int] = None
+    cuenta_asumida_id: Optional[int] = None
     excluye_autorretenedor: bool = True
+    excluye_gran_contribuyente: bool = False
     descripcion: Optional[str] = None
+
+
+async def _validar_cuentas_retencion(db: AsyncSession, empresa_id: int, data: ReglaImpuestoEntrada) -> None:
+    """Practicada: pasivo; soportada: activo; asumida: gasto. Todas de
+    movimiento y de la empresa."""
+    for campo, tipos, nombre in (
+            ("cuenta_practicada_id", (TipoCuenta.PASIVO,), "practicada (pasivo)"),
+            ("cuenta_soportada_id", (TipoCuenta.ACTIVO,), "soportada (activo)"),
+            ("cuenta_asumida_id", (TipoCuenta.EGRESO,), "de gasto asumido")):
+        cuenta_id = getattr(data, campo)
+        if not cuenta_id:
+            continue
+        c = await db.get(ERPPlanCuenta, cuenta_id)
+        if c is None or c.empresa_id not in (None, empresa_id):
+            raise HTTPException(422, f"La cuenta {nombre} no existe en la empresa.")
+        if not c.acepta_movimientos:
+            raise HTTPException(422, f"La cuenta {c.codigo} es agrupadora: elija una subcuenta.")
+        if c.tipo not in tipos:
+            raise HTTPException(422, f"La cuenta {c.codigo} no sirve como cuenta {nombre}.")
 
 
 @router.post("/tributacion/reglas", status_code=201)
@@ -635,22 +690,46 @@ async def crear_regla_impuesto(
     No se edita la vieja: se le pone fecha de fin y se crea una nueva. Editar la
     anterior reescribiría cómo se calculó lo que ya se declaró, y entonces
     recalcular una factura de marzo daría una cifra distinta de la presentada.
+
+    La anterior queda vigente hasta el día ANTES de la nueva: un documento de
+    ese día no puede caer en las dos. Lo que la nueva no trae (cuentas, papel,
+    exclusiones) lo hereda de la anterior.
     """
+    data.impuesto = data.impuesto.strip().upper()
+    data.codigo_municipio = (data.codigo_municipio or "").strip() or None
+    if data.impuesto == "RETEICA" and not data.codigo_municipio:
+        raise HTTPException(422, "La ReteICA es municipal: indique el código DANE del municipio "
+                                 "(por ejemplo 11001 para Bogotá).")
     anteriores = list((await db.execute(select(ERPReglaImpuesto).where(
         ERPReglaImpuesto.empresa_id == data.empresa_id,
         ERPReglaImpuesto.impuesto == data.impuesto,
         ERPReglaImpuesto.concepto == data.concepto,
         ERPReglaImpuesto.activa.is_(True),
         ERPReglaImpuesto.vigente_hasta.is_(None)))).scalars().all())
+    # Las de otro municipio son otra regla, no una vigencia anterior de esta.
+    anteriores = [v for v in anteriores
+                  if (v.codigo_municipio or None) == data.codigo_municipio]
     for vieja in anteriores:
         if vieja.vigente_desde >= data.vigente_desde:
             raise HTTPException(
                 409,
                 f"Ya hay una regla de {data.impuesto}/{data.concepto} vigente desde "
                 f"{vieja.vigente_desde}. La nueva tiene que empezar después.")
-        vieja.vigente_hasta = data.vigente_desde
+        vieja.vigente_hasta = data.vigente_desde - timedelta(days=1)
 
-    regla = ERPReglaImpuesto(**data.model_dump(), activa=True)
+    previa = max(anteriores, key=lambda v: v.vigente_desde) if anteriores else None
+    datos = data.model_dump()
+    datos["cuenta_practicada_id"] = data.cuenta_practicada_id or data.cuenta_id
+    if previa is not None:
+        for campo in ("cuenta_practicada_id", "cuenta_soportada_id", "cuenta_asumida_id",
+                      "papel", "codigo_concepto"):
+            if not datos.get(campo):
+                datos[campo] = getattr(previa, campo) or (previa.cuenta_id if campo == "cuenta_practicada_id" else None)
+    datos["papel"] = datos.get("papel") or PAPEL_DE.get(data.impuesto)
+    datos["cuenta_id"] = datos["cuenta_practicada_id"]
+    await _validar_cuentas_retencion(db, data.empresa_id, ReglaImpuestoEntrada(**datos))
+
+    regla = ERPReglaImpuesto(**datos, activa=True)
     db.add(regla)
     await db.flush()
 

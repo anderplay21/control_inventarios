@@ -70,7 +70,7 @@ class Linea:
 
     __slots__ = ("papel", "debito", "credito", "tercero_id", "centro_costo_id",
                  "concepto", "condicion", "base", "cuenta_id", "tercero_texto",
-                 "item_ref")
+                 "item_ref", "impuesto_id", "retencion_id")
 
     def __init__(self, papel: str, debito: Any = 0, credito: Any = 0, *,
                  tercero_id: Optional[int] = None,
@@ -80,7 +80,9 @@ class Linea:
                  base: Any = None,
                  cuenta_id: Optional[int] = None,
                  tercero_texto: Optional[str] = None,
-                 item_ref: Optional[str] = None):
+                 item_ref: Optional[str] = None,
+                 impuesto_id: Optional[int] = None,
+                 retencion_id: Optional[int] = None):
         self.papel = papel
         self.debito = _redondear(debito)
         self.credito = _redondear(credito)
@@ -98,6 +100,11 @@ class Linea:
         # «MODULO:REFERENCIA» del ítem, para buscar sus cuentas propias
         # (erp_cuentas_item): «ERP:SERV-TRANSP», «WMS:LLANTA-295».
         self.item_ref = item_ref
+        # El impuesto (erp_tipos_impuesto) o la retención (erp_reglas_impuesto)
+        # de la línea: su cuenta manda sobre la regla general (nivel TRIBUTARIA)
+        # y quedan en la línea contable, con `base`, para el F300 y el F350.
+        self.impuesto_id = impuesto_id
+        self.retencion_id = retencion_id
 
 
 class ErrorContable(HTTPException):
@@ -339,12 +346,79 @@ async def _cuenta_del_tercero(db: AsyncSession, tercero_id: int, papel: str) -> 
     return getattr(fila, columna) if fila is not None else None
 
 
+# ─── Nivel tributario ─────────────────────────────────────────────────────────
+#
+# Una línea con impuesto o retención usa la cuenta del impuesto o de la
+# retención, según el documento. Va después de la explícita y antes de la del
+# ítem: para un papel tributario, la cuenta del impuesto es más específica. Si
+# la columna está vacía se sigue con los demás niveles, como antes.
+
+_IMP_VENTA = ("iva_generado", "impuesto_generado")
+_IMP_COMPRA = ("iva_descontable", "impuesto_descontable")
+_RETENCIONES = ("retefuente", "reteiva", "reteica")
+# Ventas y recaudos: a la empresa le retienen (soportada, activo).
+EVENTOS_RETENCION_SOPORTADA = ("VENTA_FACTURA", "VENTA_NOTA_CREDITO", "VENTA_NOTA_DEBITO",
+                               "RECAUDO_CLIENTE", "ANTICIPO_CLIENTE", "OTRO_INGRESO",
+                               "POS_VENTA", "SERVICIO_EJECUTADO")
+# Compras y pagos: la empresa retiene (practicada, pasivo).
+EVENTOS_RETENCION_PRACTICADA = ("COMPRA_FACTURA", "COMPRA_NOTA", "PAGO_PROVEEDOR",
+                                "OTRO_EGRESO", "DOCUMENTO_SOPORTE")
+
+
+def _tabla_tributaria() -> Dict[str, Dict[str, str]]:
+    t: Dict[str, Dict[str, str]] = {}
+    for ev in ("VENTA_FACTURA", "VENTA_NOTA_DEBITO", "POS_VENTA", "SERVICIO_EJECUTADO"):
+        t.setdefault(ev, {}).update({p: "cuenta_ventas_id" for p in _IMP_VENTA})
+    for ev in ("VENTA_NOTA_CREDITO", "POS_DEVOLUCION"):
+        t.setdefault(ev, {}).update({p: "cuenta_dev_ventas_id" for p in _IMP_VENTA})
+    for ev in ("COMPRA_FACTURA", "DOCUMENTO_SOPORTE"):
+        t.setdefault(ev, {}).update({p: "cuenta_compras_id" for p in _IMP_COMPRA})
+    t.setdefault("COMPRA_NOTA", {}).update({p: "cuenta_dev_compras_id" for p in _IMP_COMPRA})
+    for ev in EVENTOS_RETENCION_SOPORTADA:
+        t.setdefault(ev, {}).update({p: "cuenta_soportada_id" for p in _RETENCIONES})
+    for ev in EVENTOS_RETENCION_PRACTICADA:
+        t.setdefault(ev, {}).update({p: "cuenta_practicada_id" for p in _RETENCIONES})
+        t[ev]["retencion_asumida"] = "cuenta_asumida_id"
+    return t
+
+
+# {evento: {papel: columna}}: la columna de erp_tipos_impuesto (impuestos) o de
+# erp_reglas_impuesto (retenciones) que da la cuenta de esa línea.
+CUENTA_TRIBUTARIA: Dict[str, Dict[str, str]] = _tabla_tributaria()
+
+
+async def _cuenta_tributaria(db: AsyncSession, evento: Optional[str],
+                             linea: "Linea") -> Optional[int]:
+    columna = CUENTA_TRIBUTARIA.get(evento or "", {}).get(linea.papel)
+    if not columna:
+        return None
+    if linea.papel in _IMP_VENTA + _IMP_COMPRA:
+        if not linea.impuesto_id:
+            return None
+        from app.infrastructure.models.erp import ERPTipoImpuesto as modelo
+        clave = ("I", linea.impuesto_id)
+    else:
+        if not linea.retencion_id:
+            return None
+        from app.infrastructure.models.erp_nucleo import ERPReglaImpuesto as modelo
+        clave = ("R", linea.retencion_id)
+    memoria = db.info.setdefault("erp_cuentas_tributarias", {})
+    if clave not in memoria:
+        memoria[clave] = await db.get(modelo, clave[1])
+    fila = memoria[clave]
+    return getattr(fila, columna, None) if fila is not None else None
+
+
 async def resolver_cuenta(db: AsyncSession, empresa_id: int, evento: Optional[str],
                           linea: "Linea", fecha: date) -> tuple:
     """(cuenta_id, origen) de una línea. `origen` dice qué nivel la dio:
-    EXPLICITA, ITEM, TERCERO, REGLA_CONDICION o REGLA."""
+    EXPLICITA, TRIBUTARIA, ITEM, TERCERO, REGLA_CONDICION o REGLA."""
     if linea.cuenta_id is not None:
         return linea.cuenta_id, "EXPLICITA"
+    if linea.impuesto_id or linea.retencion_id:
+        cuenta_id = await _cuenta_tributaria(db, evento, linea)
+        if cuenta_id:
+            return cuenta_id, "TRIBUTARIA"
     desde = await _jerarquia_desde(db, empresa_id)
     if desde is not None and fecha >= desde:
         if linea.item_ref:
@@ -557,6 +631,7 @@ async def asentar(
         db.add(ERPComprobanteLinea(
             papel=ln.papel, condicion=ln.condicion or None, item_ref=ln.item_ref,
             cuenta_fija=origen == "EXPLICITA", cuenta_origen=origen,
+            base=ln.base, impuesto_id=ln.impuesto_id, retencion_id=ln.retencion_id,
             comprobante_id=comp.id,
             cuenta_id=cuenta_id,
             debito=ln.debito,
@@ -610,7 +685,10 @@ async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
               cuenta_id=ln.cuenta_id, centro_costo_id=ln.centro_costo_id,
               tercero_id=ln.tercero_id,
               tercero_texto=None if ln.tercero_id else ln.tercero,
-              concepto=f"Reversión de {original.numero}")
+              concepto=f"Reversión de {original.numero}",
+              # El contrario de un impuesto también es de ese impuesto: así
+              # el F300 y el F350 netean lo anulado.
+              base=ln.base, impuesto_id=ln.impuesto_id, retencion_id=ln.retencion_id)
         for ln in lineas
     ]
 
@@ -634,7 +712,8 @@ async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
 
 # ─── Recontabilizar ───────────────────────────────────────────────────────────
 
-_MEMORIAS = ("erp_reglas", "erp_jerarquia", "erp_cuentas_item", "erp_cuentas_tercero")
+_MEMORIAS = ("erp_reglas", "erp_jerarquia", "erp_cuentas_item", "erp_cuentas_tercero",
+             "erp_cuentas_tributarias")
 LOTE_RECONTABILIZAR = 500
 
 
@@ -692,7 +771,8 @@ async def recontabilizar(db: AsyncSession, empresa_id: int, desde: date, *,
             propios = []
             for ln in por_comp.get(comp.id, []):
                 linea = Linea(ln.papel, tercero_id=ln.tercero_id, condicion=ln.condicion or "",
-                              item_ref=ln.item_ref)
+                              item_ref=ln.item_ref, impuesto_id=ln.impuesto_id,
+                              retencion_id=ln.retencion_id)
                 cuenta_id, origen = await resolver_cuenta(db, empresa_id, comp.evento,
                                                           linea, comp.fecha)
                 if cuenta_id != ln.cuenta_id:
@@ -808,17 +888,19 @@ async def registrar_evento(
 # papel—, no configuración del negocio: la CUENTA sí se configura, el hecho de
 # que la cartera se debite al facturar, no.
 NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
+    # `impuesto_generado` / `impuesto_descontable` son los impuestos que no son
+    # IVA (INC, ICUI, ICL): su cuenta sale del catálogo de impuestos.
     "VENTA_FACTURA": (TipoComprobante.DIARIO, {
-        "cartera": "D", "ingreso": "C", "iva_generado": "C",
+        "cartera": "D", "ingreso": "C", "iva_generado": "C", "impuesto_generado": "C",
         "retefuente": "D", "reteica": "D", "reteiva": "D",
         "descuento": "D", "anticipo_aplicado": "D",
     }),
     "VENTA_NOTA_CREDITO": (TipoComprobante.DIARIO, {
-        "cartera": "C", "ingreso": "D", "iva_generado": "D",
+        "cartera": "C", "ingreso": "D", "iva_generado": "D", "impuesto_generado": "D",
     }),
     # Espejo de la nota crédito: aumenta lo que el cliente debe por una factura.
     "VENTA_NOTA_DEBITO": (TipoComprobante.DIARIO, {
-        "cartera": "D", "ingreso": "C", "iva_generado": "C",
+        "cartera": "D", "ingreso": "C", "iva_generado": "C", "impuesto_generado": "C",
     }),
     # «Cerrar sin pago»: el saldo de la factura se da por perdido. La cartera sale
     # contra un gasto, no contra la provisión: si la empresa provisiona, el
@@ -829,14 +911,16 @@ NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
         "gasto_castigo": "D", "cartera": "C",
         "control_castigo": "D", "contra_castigo": "C",
     }),
+    # `retencion_asumida`: el gasto de una retención que la empresa paga sin
+    # descontarla al proveedor; la contrapartida es la retención practicada.
     "COMPRA_FACTURA": (TipoComprobante.DIARIO, {
-        "gasto": "D", "inventario": "D", "iva_descontable": "D",
+        "gasto": "D", "inventario": "D", "iva_descontable": "D", "impuesto_descontable": "D",
         "proveedor": "C", "retefuente": "C", "reteica": "C", "reteiva": "C",
-        "por_facturar": "D",
+        "retencion_asumida": "D", "por_facturar": "D",
     }),
     "RECAUDO_CLIENTE": (TipoComprobante.INGRESO, {
         "banco": "D", "caja": "D", "cartera": "C",
-        "descuento": "D", "retefuente": "D",
+        "descuento": "D", "retefuente": "D", "reteiva": "D", "reteica": "D",
     }),
     # Pagos recibidos. El anticipo es un pasivo: el dinero entra pero todavía
     # no es venta. Se convierte en cobro de cartera al aplicarlo a una factura,
@@ -856,6 +940,7 @@ NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
     }),
     "PAGO_PROVEEDOR": (TipoComprobante.EGRESO, {
         "proveedor": "D", "banco": "C", "caja": "C", "descuento": "C",
+        "retefuente": "C", "reteica": "C", "reteiva": "C", "retencion_asumida": "D",
     }),
     # La carga de saldos de apertura. Sus líneas van con cuenta explícita; el
     # único papel es el ajuste cuando la carga no cuadra, que puede caer a
@@ -894,12 +979,12 @@ NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
     # banco según el medio), el ingreso, el IVA y el costo de lo que salió.
     "POS_VENTA": (TipoComprobante.INGRESO, {
         "caja": "D", "banco": "D", "ingreso": "C", "iva_generado": "C",
-        "costo_venta": "D", "inventario": "C",
+        "impuesto_generado": "C", "costo_venta": "D", "inventario": "C",
     }),
     # Su inverso: se devuelve el dinero y la mercancía vuelve al inventario.
     "POS_DEVOLUCION": (TipoComprobante.EGRESO, {
         "caja": "C", "banco": "C", "devolucion": "D", "iva_generado": "D",
-        "costo_venta": "C", "inventario": "D",
+        "impuesto_generado": "D", "costo_venta": "C", "inventario": "D",
     }),
 }
 

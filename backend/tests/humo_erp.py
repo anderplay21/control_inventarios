@@ -418,6 +418,55 @@ async def principal():
                 fallos.append("el balance de comprobación no cuadra después de recontabilizar")
             await vigencia(None)
 
+        # ── Impuestos y retenciones ──
+        #
+        # Factura con IVA 19 % y 5 % → nota crédito → recibo con retención
+        # soportada → balance cuadrado, con movimiento en 240805, 240815 y 135515.
+        ri = revisar("GET  /erp/tributacion/impuestos",
+                     await c.get(API + "/erp/tributacion/impuestos", params={"empresa_id": eid}))
+        catalogo = {x["codigo"]: x for x in ri.json()} if ri.status_code == 200 else {}
+        revisar("GET  /erp/tributacion/reglas (retenciones)", await c.get(
+            API + "/erp/tributacion/reglas", params={"empresa_id": eid, "solo_retenciones": True}))
+        if not {"IVA19", "IVA5"} <= set(catalogo):
+            fallos.append("el catálogo de la empresa no trae IVA19 e IVA5 sembrados")
+        else:
+            generado_antes, devuelto_antes = await saldo_cuenta("240805"), await saldo_cuenta("240815")
+            soportada_antes = await saldo_cuenta("135515")
+            rf = revisar("POST /erp/ingresos/facturas (IVA 19 % y 5 %)", await c.post(
+                API + "/erp/ingresos/facturas", json={
+                    "empresa_id": eid, "cliente_identificacion": "800197268",
+                    "cliente_nombre": "Tercero de humo", "fecha": hoy, "lineas": [
+                        {"descripcion": "Gravado general", "cantidad": 1, "precio_unitario": 1000000,
+                         "impuesto_id": catalogo["IVA19"]["id"]},
+                        {"descripcion": "Gravado reducido", "cantidad": 1, "precio_unitario": 500000,
+                         "impuesto_id": catalogo["IVA5"]["id"]}]}), (201,))
+            if rf.status_code == 201:
+                fid = rf.json()["id"]
+                det = (await c.get(API + "/erp/ingresos/facturas/%s" % fid)).json()
+                if sorted(float(x["valor"]) for x in det.get("desglose_impuestos", [])) != [25000, 190000]:
+                    fallos.append("el detalle no desglosa el IVA por tarifa")
+                if abs((generado_antes - await saldo_cuenta("240805")) - 215000) > 0.01:
+                    fallos.append("la 240805 no recibió los 215.000 de IVA de la factura")
+                revisar("POST /erp/ingresos/facturas/{id}/notas-credito (IVA 19 %)", await c.post(
+                    API + "/erp/ingresos/facturas/%s/notas-credito" % fid,
+                    json={"valor": 200000, "tarifa_iva": 19, "motivo": "Devolución de humo"}), (201,))
+                if abs((await saldo_cuenta("240815") - devuelto_antes) - 38000) > 0.01:
+                    fallos.append("la nota crédito no debitó 38.000 en la 240815")
+            rk = await c.get(PR + "/cuentas-contables", params={"buscar": "421005"})
+            if tid and rk.status_code == 200 and rk.json():
+                revisar("POST /pagos-recibidos (retención soportada por concepto)", await c.post(PR, json={
+                    "tipo_ingreso": "OTROS", "tercero_id": tid, "cuenta_bancaria_id": cuenta_id,
+                    "fecha": hoy, "lineas": [{"cuenta_id": rk.json()[0]["id"],
+                                              "descripcion": "Servicio de humo", "valor": 1000000}],
+                    "retenciones": [{"tipo": "RETEFUENTE", "concepto": "Servicios generales",
+                                     "porcentaje": 4}]}), (201,))
+                if abs((await saldo_cuenta("135515") - soportada_antes) - 40000) > 0.01:
+                    fallos.append("la retención soportada no llegó a la 135515")
+            rb = await c.get(API + "/erp/contabilidad/balance-comprobacion",
+                             params={"empresa_id": eid, "hasta": hoy})
+            if rb.status_code != 200 or not rb.json().get("cuadra"):
+                fallos.append("el balance de comprobación no cuadra después de impuestos y retenciones")
+
         # ── Libros ──
         revisar("GET  /erp/contabilidad/balance-comprobacion",
                 await c.get(API + "/erp/contabilidad/balance-comprobacion",

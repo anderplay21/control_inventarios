@@ -264,7 +264,12 @@ class ERPComprobanteLinea(Base):
     condicion       = Column(String(60), nullable=True)
     item_ref        = Column(String(120), nullable=True)
     cuenta_fija     = Column(Boolean, nullable=False, default=False, server_default="false")
-    cuenta_origen   = Column(String(20), nullable=True)   # EXPLICITA, ITEM, TERCERO, REGLA_CONDICION, REGLA
+    cuenta_origen   = Column(String(20), nullable=True)   # EXPLICITA, TRIBUTARIA, ITEM, TERCERO, REGLA_CONDICION, REGLA
+    # Lo tributario de la línea: la base gravable y el impuesto o la retención
+    # que la produjo. Es la fuente del F300, el F350, la exógena y los certificados.
+    base            = Column(Numeric(18, 2), nullable=True)
+    impuesto_id     = Column(Integer, ForeignKey("erp_tipos_impuesto.id"), nullable=True)
+    retencion_id    = Column(Integer, ForeignKey("erp_reglas_impuesto.id"), nullable=True)
 
     comprobante     = relationship("ERPComprobante", back_populates="lineas")
     cuenta          = relationship("ERPPlanCuenta", back_populates="lineas")
@@ -325,19 +330,66 @@ class ERPMovimientoBancario(Base, TimestampMixin):
 
 # ── 6. IMPUESTOS ──────────────────────────────────────────────────────────────
 
+# Los tipos de impuesto que gravan una línea. Las retenciones NO van acá: viven
+# en erp_reglas_impuesto, con su concepto, su base mínima y su vigencia.
+TIPOS_IMPUESTO = ("IVA", "INC", "ICUI", "ICL", "OTRO")
+
+
 class ERPTipoImpuesto(Base, TimestampMixin, SoftDeleteMixin):
+    """Un impuesto del catálogo de una empresa (IVA 19 %, INC 8 %…).
+
+    El código es único dentro de la empresa. Cada impuesto lleva sus cuatro
+    cuentas; el motor las usa antes que la regla general del evento.
+    """
     __tablename__ = "erp_tipos_impuesto"
+    __table_args__ = (
+        UniqueConstraint("empresa_id", "codigo", name="uq_erp_tipo_impuesto_empresa_codigo"),
+    )
 
     id              = Column(Integer, primary_key=True, index=True)
+    empresa_id      = Column(Integer, ForeignKey("erp_empresas.id"), nullable=True, index=True)
     nombre          = Column(String(200), nullable=False)
-    codigo          = Column(String(20), nullable=False, unique=True)
+    codigo          = Column(String(20), nullable=False)
+    # Obsoleto: el enum nativo mezclaba impuestos con retenciones. Se sigue
+    # llenando (IVA u OTRO) para los clientes viejos de la API; manda `tipo_texto`.
     tipo            = Column(Enum(TipoImpuestoEnum), nullable=False)
+    tipo_texto      = Column(String(10), nullable=True)          # IVA, INC, ICUI, ICL, OTRO
     porcentaje      = Column(Numeric(8, 4), nullable=False, default=0)
     pais            = Column(String(100), default="Colombia")
+    # Acreditable: en una compra, si es falso, el impuesto va al costo o gasto.
+    descontable     = Column(Boolean, nullable=False, default=True, server_default="true")
+    cuenta_ventas_id      = Column(Integer, ForeignKey("erp_plan_cuentas.id"), nullable=True)
+    cuenta_compras_id     = Column(Integer, ForeignKey("erp_plan_cuentas.id"), nullable=True)
+    cuenta_dev_ventas_id  = Column(Integer, ForeignKey("erp_plan_cuentas.id"), nullable=True)
+    cuenta_dev_compras_id = Column(Integer, ForeignKey("erp_plan_cuentas.id"), nullable=True)
+    # Código del tributo en el anexo técnico de facturación electrónica (01 IVA, 04 INC…).
+    codigo_dian     = Column(String(5), nullable=True)
+    # Obsoletas: se leen para migrar y no se escriben más.
     cuenta_debito_id  = Column(Integer, ForeignKey("erp_plan_cuentas.id"), nullable=True)
     cuenta_credito_id = Column(Integer, ForeignKey("erp_plan_cuentas.id"), nullable=True)
     descripcion     = Column(Text, nullable=True)
     activo          = Column(Boolean, default=True)
+
+
+class ERPLineaImpuesto(Base):
+    """El detalle de impuestos de una línea de documento: uno por impuesto.
+
+    `documento_tipo` dice de qué tabla es `linea_id`: FV (línea de factura de
+    venta), NC, ND, FC… y FV_RET para las retenciones por concepto de una
+    factura (ahí `linea_id` es el id de la factura). Una línea sin filas acá
+    se lee como antes: un solo impuesto, el de su `impuesto_id`.
+    """
+    __tablename__ = "erp_linea_impuestos"
+    __table_args__ = (Index("ix_erp_linea_impuestos_doc", "documento_tipo", "linea_id"),)
+
+    id              = Column(Integer, primary_key=True, index=True)
+    documento_tipo  = Column(String(10), nullable=False)
+    linea_id        = Column(Integer, nullable=False)
+    impuesto_id     = Column(Integer, ForeignKey("erp_tipos_impuesto.id"), nullable=True)
+    retencion_id    = Column(Integer, ForeignKey("erp_reglas_impuesto.id"), nullable=True)
+    base            = Column(Numeric(18, 2), nullable=False, default=0)
+    tarifa          = Column(Numeric(9, 4), nullable=False, default=0)
+    valor           = Column(Numeric(18, 2), nullable=False, default=0)
 
 
 # ── 7. CUENTAS POR COBRAR ─────────────────────────────────────────────────────
@@ -743,3 +795,9 @@ class ERPConfigGeneral(Base, TimestampMixin):
     dias_vencimiento_cxp   = Column(Integer, nullable=False, default=30)
     aprobacion_compras     = Column(Boolean, nullable=False, default=True)
     aprobacion_presupuesto = Column(Boolean, nullable=False, default=True)
+    # Configuración avanzada de impuestos: varios impuestos por línea (IVA más
+    # ICUI, por ejemplo) y retenciones asumidas en compras y pagos.
+    tributacion_multiples_impuestos  = Column(Boolean, nullable=False, default=False, server_default="false")
+    tributacion_retenciones_asumidas = Column(Boolean, nullable=False, default=False, server_default="false")
+    # Migraciones de datos que ya corrieron en este esquema.
+    migracion_impuestos_v2 = Column(Boolean, nullable=False, default=False, server_default="false")

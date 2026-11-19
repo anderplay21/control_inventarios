@@ -218,6 +218,46 @@ async def test_otro_ingreso_con_retencion(db, empresa_sembrada):
 
 
 @pytest.mark.asyncio(loop_scope="session")
+async def test_retencion_que_le_practican_a_la_empresa_va_a_la_soportada_del_concepto(
+        db, empresa_sembrada):
+    """El cliente retiene el 4 % de servicios: el débito va a la cuenta
+    soportada de ESA retención, con su base, no a la regla general."""
+    from app.infrastructure.models.erp import (
+        ERPComprobanteLinea, ERPPlanCuenta, NaturalezaCuenta, TipoCuenta,
+    )
+    from app.infrastructure.models.erp_nucleo import ERPReglaImpuesto
+
+    propia = ERPPlanCuenta(empresa_id=empresa_sembrada.id, codigo="135595",
+                           nombre="Retención de servicios soportada", tipo=TipoCuenta.ACTIVO,
+                           naturaleza=NaturalezaCuenta.DEBITO, nivel=6,
+                           acepta_movimientos=True, es_auxiliar=True)
+    db.add(propia)
+    await db.flush()
+    servicios = (await db.execute(select(ERPReglaImpuesto).where(
+        ERPReglaImpuesto.empresa_id == empresa_sembrada.id,
+        ERPReglaImpuesto.concepto == "Servicios generales"))).scalar_one()
+    servicios.cuenta_soportada_id = propia.id
+    await db.flush()
+
+    cta = await _cuenta_con_banco(db, empresa_sembrada)
+    t = await _cliente(db, empresa_sembrada)
+    intereses = await _cuenta(db, empresa_sembrada.id, "421005")
+    rec = await erp_recibos.crear(db, ReciboEntrada(
+        tipo_ingreso="OTROS", tercero_id=t.id, cuenta_bancaria_id=cta.id, fecha=HOY,
+        lineas=[LineaOtroEntrada(cuenta_id=intereses.id, descripcion="Servicio", valor=1000000)],
+        retenciones=[RetencionEntrada(tipo="RETEFUENTE", concepto="Servicios generales",
+                                      porcentaje=4)]), "prueba")
+    assert await _lineas_por_cuenta(db, rec.comprobante_id) == {
+        "111005": (Decimal("960000.00"), 0), "135595": (Decimal("40000.00"), 0),
+        "421005": (0, Decimal("1000000.00"))}
+    ret = (await db.execute(select(ERPComprobanteLinea).where(
+        ERPComprobanteLinea.comprobante_id == rec.comprobante_id,
+        ERPComprobanteLinea.papel == "retefuente"))).scalar_one()
+    assert (ret.retencion_id, ret.base, ret.cuenta_origen) == (
+        servicios.id, Decimal("1000000.00"), "TRIBUTARIA")
+
+
+@pytest.mark.asyncio(loop_scope="session")
 async def test_otro_ingreso_rechaza_cuenta_agrupadora(db, empresa_sembrada):
     cta = await _cuenta_con_banco(db, empresa_sembrada)
     t = await _cliente(db, empresa_sembrada)
