@@ -55,5 +55,5 @@
 ## Workflow follow-up
 
 - Fases C y E: archivar `erp-tercero-en-asientos` antes. Fases D y E: archivar `erp-impuestos-y-retenciones` antes.
-- Si `erp-tipos-comprobante-y-cierre-anual` se implementa después, conectar `incluir_cierre` en el ER y el flujo cuando llegue.
+- `incluir_cierre` ya existe (P6): el ER, el flujo de efectivo y los comparativos deben llamarlo con `False`; el balance de prueba, según `cierre_anual`.
 - Retirar las rutas `/erp/reportes/estado-resultados`, `/balance-general` y `/flujo-caja` de `erp.py` cuando nada las consuma.

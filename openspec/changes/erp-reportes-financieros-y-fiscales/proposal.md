@@ -56,4 +56,4 @@ Fuera de alcance: presentación electrónica de declaraciones ante la DIAN (firm
   - `main.py`: tablas nuevas.
 - **Frontend:** `ERPReportes.tsx` reorganizado por categorías (Contables, Financieros, Fiscales, Exógena), páginas de configuración de flujo, formularios y exógena, y textos de idioma.
 - **Datos:** solo tablas nuevas.
-- **Dependencias:** `erp-tercero-en-asientos` (fases C y E), `erp-impuestos-y-retenciones` (fases D y E: cuatro cuentas por impuesto, retenciones practicadas vs. soportadas, asumidas), `erp-tipos-comprobante-y-cierre-anual` (exclusión del CA en los estados; si no está, la exclusión no aplica).
+- **Dependencias:** `erp-tercero-en-asientos` (fases C y E), `erp-impuestos-y-retenciones` (fases D y E: cuatro cuentas por impuesto, retenciones practicadas vs. soportadas, asumidas), `erp-tipos-comprobante-y-cierre-anual` (exclusión del CA en los estados; ya implementado).

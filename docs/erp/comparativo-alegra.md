@@ -8,7 +8,7 @@ Leyenda: ✅ existe y funciona · 🟡 existe a medias · ❌ no existe.
 
 ## Estado al 29 de noviembre de 2026
 
-Las prioridades 1 a 4 están implementadas, con pruebas de integración y humo en verde:
+Las prioridades 1 a 6 están implementadas, con pruebas de integración y humo en verde. Falta la 7:
 
 | # | Change | Estado | Commit |
 |---|---|---|---|
@@ -16,9 +16,9 @@ Las prioridades 1 a 4 están implementadas, con pruebas de integración y humo e
 | 2 | `erp-catalogo-cuentas-y-saldos-iniciales` | ✅ Archivado | `b12f8d9` |
 | 3 | `erp-impuestos-y-retenciones` | ✅ Archivado | `7c3d21d` |
 | 4 | `erp-pagos-egresos` | 🟡 Implementado; falta revisar en el navegador la pantalla Gastos › Pagos y el detalle de CxP (tareas 5.x). Sus specs ya están en `openspec/specs/erp/` | `9fcffea` |
-| 5 | `erp-compras-documento-soporte` | ⏭️ Siguiente | — |
-| 6 | `erp-tipos-comprobante-y-cierre-anual` | Pendiente | — |
-| 7 | `erp-reportes-financieros-y-fiscales` | Pendiente | — |
+| 5 | `erp-compras-documento-soporte` | 🟡 Implementado; validada la importación con tres XML reales anonimizados. Falta revisar en el navegador las pantallas de compras (tareas 7.x) y validar el CUDS del documento soporte contra el anexo técnico de la DIAN | `5f70cf0` · `6869af9` |
+| 6 | `erp-tipos-comprobante-y-cierre-anual` | 🟡 Implementado (17/21 tareas); falta revisar en el navegador tipos y numeraciones, el comprobante manual, la pestaña Cierre contable y la opción «Cierre anual» del balance (tareas 6.x) | `833a313` |
+| 7 | `erp-reportes-financieros-y-fiscales` | ⏭️ Siguiente | — |
 
 Las secciones 1 y 2 describen el código al 18 de noviembre. Se dejan como estaban y cada hallazgo indica si ya se resolvió. Las tablas de las secciones 3 y 4 sí reflejan el estado actual.
 
@@ -36,14 +36,14 @@ Las secciones 1 y 2 describen el código al 18 de noviembre. Se dejan como estab
 ## 2. Hallazgos que el mapeo no menciona
 
 1. ✅ *Resuelto en P1.* **El tercero de cada línea contable se guarda como el id convertido a texto.** El motor escribe `tercero=str(ln.tercero_id)` en `erp_comprobante_lineas.tercero` (`erp_motor.py:362`). El libro mayor y el libro diario devuelven ese texto tal cual, así que la columna "tercero" muestra `"17"` en vez del nombre. Los comprobantes manuales guardan texto libre en la misma columna. Esto confirma la prioridad 1 y además sirve para el backfill: los valores que son solo dígitos y coinciden con un `ERPTercero` se migran directamente.
-2. **La factura de proveedor no tiene líneas ni tercero.** `ERPFacturaProveedor` solo guarda totales, `proveedor_nombre` y `proveedor_nit`. Sin líneas no es posible comprar contra una cuenta contable, aplicar un impuesto por concepto ni calcular retenciones por concepto. Es un requisito previo de las prioridades 4 y 5.
+2. ✅ *Resuelto en P5.* **La factura de proveedor no tiene líneas ni tercero.** `ERPFacturaProveedor` solo guarda totales, `proveedor_nombre` y `proveedor_nit`. Sin líneas no es posible comprar contra una cuenta contable, aplicar un impuesto por concepto ni calcular retenciones por concepto. Es un requisito previo de las prioridades 4 y 5.
 3. **La factura de venta no tiene catálogo de ítems.** `ERPLineaFacturaCliente.item_id` existe sin clave foránea, reservado para el futuro. Por eso la jerarquía "cuenta del ítem" de la prioridad 2 solo se puede aplicar a lo que llega del WMS (`wms_contable.py`). Para el resto queda como un punto de extensión.
 4. ✅ *Resuelto en P3.* **`ERPTipoImpuesto` mezcla impuestos y retenciones en el mismo enum** (`IVA`, `RETENCION_FUENTE`, `RETENCION_ICA`…). Además tiene solo dos cuentas, débito y crédito, y convive con `ERPReglaImpuesto`. Hay dos fuentes de verdad para lo tributario.
 5. **El flujo de caja de `/erp/reportes/flujo-caja` sale de los bancos**, no del método indirecto. Es útil para tesorería, pero no es el estado de flujo de efectivo.
-6. 🟡 *Resuelto en parte en P4.* **CxP tiene errores además de huecos.**
-   - `POST /erp/cxp/facturas` deja la factura en `BORRADOR` aunque ya la contabilizó. ✅ P4: ahora queda `EMITIDA` y con tercero, y el arranque corrige las antiguas. Además mete todas las retenciones en la 236540 y no impide registrar dos veces el mismo número de un mismo proveedor. ⏭️ Esto queda para P5.
+6. ✅ *Resuelto en P4 y P5.* **CxP tiene errores además de huecos.**
+   - `POST /erp/cxp/facturas` deja la factura en `BORRADOR` aunque ya la contabilizó. ✅ P4: ahora queda `EMITIDA` y con tercero, y el arranque corrige las antiguas. Además mete todas las retenciones en la 236540 y no impide registrar dos veces el mismo número de un mismo proveedor. ✅ P5: retenciones por concepto con su cuenta y control de duplicados por proveedor y número (y por CUFE en el XML).
    - `POST /erp/pagos` a proveedor deja el saldo en cero cuando se paga de más, pero asienta el monto completo. Tampoco bloquea la factura ni crea el movimiento bancario. ✅ P4: ahora crea un comprobante de egreso con bloqueo, validación de saldo (422), movimiento bancario y `saldo_contable`.
-   - `erp.py` importa WMS dentro de la función para saldar las recepciones (220510). ⏭️ P5 (interfaz `ProveedorRecepciones`).
+   - `erp.py` importa WMS dentro de la función para saldar las recepciones (220510). ✅ P5: interfaz `ProveedorRecepciones` (`core/wms_recepciones_erp.py`).
 7. ✅ *Resuelto en P3.* **La semilla tiene mal dos códigos de retención.** Usa la 236525 como «Honorarios» y la 236530 como «Servicios». En el PUC, la 236515 es honorarios, la 236525 es servicios y la 236530 es arrendamientos. La corrección va en P3.
 8. **Los reportes tienen detalles a corregir.**
    - El estado de resultados suma a «gastos» los no operacionales (53) y el impuesto de renta (54), así que la utilidad operacional sale mal.
@@ -63,9 +63,9 @@ Las secciones 1 y 2 describen el código al 18 de noviembre. Se dejan como estab
 | Jerarquía cuenta propia → cuenta por defecto | ✅ | Explícita → tributaria → ítem → tercero → regla. La cuenta del ítem solo aplica a lo que llega con `item_ref` (WMS y ventas) | P2 · P3 |
 | Recontabilizar periodos abiertos | ✅ | — | P2 |
 | Comprobante contable con tercero (FK) | ✅ | — | P1 |
-| Tipos de comprobante y numeraciones editables | 🟡 | Hoy es un enum fijo. `ERPConsecutivo` ya numera por prefijo | P6 |
+| Tipos de comprobante y numeraciones editables | ✅ | Revisión en el navegador | P6 |
 | Periodos: cierre y reapertura mensual | ✅ | — | — |
-| Cierre anual (CA) y cierre por tercero | ❌ | Asiento de cierre en el período 13 y bloqueo | P6 |
+| Cierre anual (CA) y cierre por tercero | ✅ | Revisión en el navegador | P6 |
 | Centros de costo | ✅ | — | — |
 | Terceros con DV y responsabilidades | ✅ | — | — |
 | Impuestos con 4 cuentas · INC/ICUI/ICL · acreditable | ✅ | — | P3 |
@@ -73,10 +73,10 @@ Las secciones 1 y 2 describen el código al 18 de noviembre. Se dejan como estab
 | Factura de venta · resolución DIAN · NC · ND · retenciones · anticipos | ✅ | Factura recurrente, cotización → remisión → factura | Fuera de las 7 prioridades |
 | Recibos de caja multi-factura, anticipos y otros ingresos | ✅ | — | — |
 | Comprobante de egreso multi-factura, pagos a cuentas y anticipos a proveedores | ✅ | Revisión en el navegador | P4 |
-| Factura de compra con líneas (ítem o cuenta) | ❌ | Líneas, tercero, impuestos y retenciones por línea | P5 |
-| Documento soporte y nota de ajuste | ❌ | Todo (la transmisión DIAN queda como interfaz) | P5 |
-| Notas de compra (devolución o ND al proveedor) | ❌ | Todo | P5 |
-| Importación de XML DIAN de compras | ❌ | Lectura del UBL, mapeo y control de duplicados por CUFE | P5 |
+| Factura de compra con líneas (ítem o cuenta) | ✅ | Revisión en el navegador | P5 |
+| Documento soporte y nota de ajuste | 🟡 | Validar el CUDS contra el anexo técnico; la transmisión DIAN queda como interfaz | P5 |
+| Notas de compra (devolución o ND al proveedor) | ✅ | — | P5 |
+| Importación de XML DIAN de compras | ✅ | — (validada con tres facturas reales anonimizadas) | P5 |
 | Bancos, movimientos y conciliación | ✅ | Transferencias entre cuentas, saldo inicial con asiento, tipos tarjeta y caja | Fuera de las 7 prioridades |
 | Multimoneda y diferencia en cambio (DTB) | 🟡 | Ajuste por diferencia en cambio y su reporte | Fuera de las 7 prioridades |
 | Activos fijos y depreciación | ✅ | Verificar el asiento de alta | — |
@@ -100,8 +100,8 @@ Cada prioridad tiene su change de OpenSpec en `openspec/changes/`:
 | 2 | `erp-catalogo-cuentas-y-saldos-iniciales` | 1 | ✅ Archivado |
 | 3 | `erp-impuestos-y-retenciones` | 2 (cuentas de la semilla) | ✅ Archivado |
 | 4 | `erp-pagos-egresos` | 1 y 3 | 🟡 Falta la revisión en el navegador |
-| 5 | `erp-compras-documento-soporte` | 1, 3 y 4 (tercero en la factura de proveedor) | ⏭️ Siguiente: sus dependencias están listas |
-| 6 | `erp-tipos-comprobante-y-cierre-anual` | 1 (el cierre por tercero) | Desbloqueado |
-| 7 | `erp-reportes-financieros-y-fiscales` | 1 y 3. Los estados comparativos pueden adelantarse | Desbloqueado |
+| 5 | `erp-compras-documento-soporte` | 1, 3 y 4 (tercero en la factura de proveedor) | 🟡 Falta la revisión en el navegador y el CUDS |
+| 6 | `erp-tipos-comprobante-y-cierre-anual` | 1 (el cierre por tercero) | 🟡 Falta la revisión en el navegador |
+| 7 | `erp-reportes-financieros-y-fiscales` | 1 y 3. Los estados comparativos pueden adelantarse | ⏭️ Siguiente: sus dependencias están listas |
 
 Los changes 1 y 6 tocan `ERPComprobante` y `ERPComprobanteLinea`, así que conviene archivar el 1 antes de empezar el 6 (ya está archivado). Los estados comparativos del 7 no dependen de nada y pueden avanzar en paralelo con el 2 y el 3.
