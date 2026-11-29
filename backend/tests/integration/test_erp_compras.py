@@ -951,3 +951,42 @@ async def test_xml_real_confirmado_queda_ligado_al_iva_con_el_valor_del_proveedo
         tipo="CREDITO", numero_proveedor="NC-VPV4847", concepto="DEVOLUCION", fecha=HOY,
         lineas=[LineaNotaEntrada(linea_factura_id=lineas[1].id, cantidad=1)]), "prueba")
     assert nota.total_impuestos > 0
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_xml_real_novaventa_iva_19_y_5_y_cantidades():
+    """Carvajal: siete líneas, IVA 19 % y 5 %, cantidades de 2, y el cargo por
+    manejo con código «0» (de relleno: se reconoce por la descripción)."""
+    fx = erp_compras_xml.leer_factura(_real("novaventa_84352414.xml"))
+    assert (fx.numero, fx.proveedor_nit, fx.proveedor_dv, fx.adquiriente_nit) == ("84352414", "811025289", "1", "900123456")
+    assert (fx.subtotal, fx.impuestos, fx.total) == (Decimal("168968.91"), Decimal("29416.09"), Decimal("198385.00"))
+    assert fx.vencimiento == date(2026, 12, 3) and len(fx.lineas) == 7
+    assert (fx.lineas[0].cantidad, fx.lineas[0].precio_unitario) == (Decimal("2"), Decimal("10646.22"))
+    assert fx.lineas[3].impuestos[0]["tarifa"] == Decimal("5.00")
+    assert fx.lineas[6].clave == "DES:cargo por manejo"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_xml_real_credifactory_sin_impuestos():
+    """Siigo: una línea de intereses sin TaxTotal (no gravada)."""
+    fx = erp_compras_xml.leer_factura(_real("credifactory_cf4197204.xml"))
+    assert (fx.numero, fx.proveedor_nit, fx.proveedor_dv) == ("CF4197204", "901578959", "7")
+    assert (fx.subtotal, fx.impuestos, fx.total) == (Decimal("1075.98"), Decimal("0"), Decimal("1075.98"))
+    assert fx.lineas[0].impuestos == [] and fx.lineas[0].clave == "COD:INTM01"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_xml_reales_confirmados_cuadran_en_el_asiento(db, empresa_sembrada, monkeypatch, tmp_path):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
+    gasto = await _cuenta(db, empresa_sembrada.id, "539995")
+    nova, _ = await _confirmar(db, empresa_sembrada, _real("novaventa_84352414.xml"), gasto)
+    assert nova.saldo == Decimal("198385.00")
+    assert await _lineas_por_cuenta(db, nova.comprobante_id) == {
+        "539995": (Decimal("168968.91"), 0), "240810": (Decimal("29416.09"), 0), "220505": (0, Decimal("198385.00"))}
+    lineas = (await db.execute(select(ERPLineaFacturaProveedor).where(
+        ERPLineaFacturaProveedor.factura_id == nova.id))).scalars().all()
+    assert all(l.impuesto_id for l in lineas)          # 19 % y 5 % del catálogo
+    credi, _ = await _confirmar(db, empresa_sembrada, _real("credifactory_cf4197204.xml"), gasto)
+    assert await _lineas_por_cuenta(db, credi.comprobante_id) == {
+        "539995": (Decimal("1075.98"), 0), "220505": (0, Decimal("1075.98"))}

@@ -58,6 +58,7 @@ NOMBRE_DOC = {"CreditNote": "una nota crédito", "DebitNote": "una nota débito"
 TRIBUTO_IMPUESTO = {"01": "IVA", "04": "INC"}
 TRIBUTO_RETENCION = {"05": "RETEIVA", "06": "RETEFUENTE", "07": "RETEICA"}
 TOLERANCIA_CUADRE = Decimal("1")
+CODIGOS_DE_RELLENO = {"", "0", "00", "000", "NA", "N/A", "NO APLICA", "-", "SIN CODIGO"}
 
 
 # ─── Lectura ──────────────────────────────────────────────────────────────────
@@ -176,7 +177,10 @@ def _fecha(texto: Optional[str]) -> Optional[date]:
 def clave_de(codigo: Optional[str], descripcion: str) -> str:
     """El código del ítem del proveedor o, sin código, la descripción
     normalizada: así la misma línea del mismo proveedor se reconoce."""
-    if codigo:
+    # Un código de relleno («0», «NA») no identifica el ítem: Novaventa manda
+    # «0» en el cargo por manejo. Con él, todo lo que el proveedor marque así
+    # caería en la misma cuenta; se usa la descripción.
+    if codigo and codigo.strip().upper() not in CODIGOS_DE_RELLENO:
         return f"COD:{codigo.strip().upper()}"[:300]
     return "DES:" + re.sub(r"[^0-9a-z]+", " ", (descripcion or "").lower()).strip()[:290]
 

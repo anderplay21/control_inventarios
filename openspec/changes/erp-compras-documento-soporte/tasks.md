@@ -30,7 +30,7 @@
 
 ## 5. Importación de XML
 
-- [ ] 5.1 Crear `core/erp_compras_xml.py`: lectura de XML o ZIP con `defusedxml`, extracción del Invoice desde el AttachedDocument y de los campos de design §7. Verificar con pruebas sobre tres XML reales anonimizados de proveedores distintos, uno con entidad externa (rechazado) y una nota crédito (rechazada con mensaje).
+- [x] 5.1 Crear `core/erp_compras_xml.py`: lectura de XML o ZIP con `defusedxml`, extracción del Invoice desde el AttachedDocument y de los campos de design §7. Verificar con pruebas sobre tres XML reales anonimizados de proveedores distintos, uno con entidad externa (rechazado) y una nota crédito (rechazada con mensaje).
 - [x] 5.2 Implementar `previsualizar` (adquiriente, CUFE duplicado, cuadre, proveedor existente o propuesto, cuentas desde `erp_compras_mapeo`) sin escribir. Verificar con una prueba que no crea filas y con la del CUFE repetido.
 - [x] 5.3 Implementar `confirmar`: crea el tercero si se aprobó, crea la factura `origen = XML`, adjunta el XML y actualiza el mapeo. Verificar con pruebas de la factura de 2.380.000 y de la segunda importación que propone 513530.
 
@@ -54,4 +54,6 @@
 ## Workflow follow-up
 
 - ~~Archivar `erp-tercero-en-asientos` y `erp-impuestos-y-retenciones`~~ (archivados el 29 de noviembre de 2026). Archivar `erp-pagos-egresos` (con `--skip-specs`) cuando se verifiquen sus tareas 5.x en el navegador.
-- Conseguir con el área contable al menos tres XML reales de proveedores distintos para la tarea 5.1.
+- ~~Tarea 5.1~~ cerrada el 29 de noviembre de 2026 con tres XML reales anonimizados de proveedores distintos (Camisería Europea/Taxxa, Novaventa/Carvajal, Credifactory/Siigo) en `backend/tests/integration/datos/xml_compras/`.
+- Validar el CUDS (`facturacion_dian.codigo_unico_ds`) contra el ejemplo del anexo técnico del documento soporte antes de transmitir.
+- Revisar en el navegador las tareas 7.x.
