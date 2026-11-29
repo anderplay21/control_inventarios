@@ -912,15 +912,19 @@ async def test_ruta_vieja_sigue_pagando_proveedores(db, empresa_sembrada):
     fp = ERPFacturaProveedor(empresa_id=empresa_sembrada.id, numero_proveedor="PRV-1",
                              proveedor_nombre="Proveedor", proveedor_nit="900111222",
                              fecha=HOY, fecha_vencimiento=HOY,
-                             subtotal=1000, total_impuestos=0, total=1000, saldo=1000,
-                             estado=EstadoFactura.EMITIDA)
+                             subtotal=1000, total_impuestos=0, total=1000, neto_pagar=1000,
+                             saldo=1000, estado=EstadoFactura.EMITIDA)
     db.add(fp)
+    # Desde Gastos · Pagos el pago es un comprobante de egreso: la cuenta de
+    # donde sale el dinero es obligatoria y el número lo pone el talonario CEG.
+    cta = await _cuenta_bancaria(db, empresa_sembrada)
+    cta.saldo_contable = 1000
     await db.commit()
     pago = await erp_endpoints.registrar_pago(erp_endpoints.PagoCreate(
-        tipo="PAGO", numero="E-1", fecha=HOY, factura_proveedor_id=fp.id, monto=400),
-        db=db, current_user=_Admin())
+        tipo="PAGO", numero="E-1", fecha=HOY, factura_proveedor_id=fp.id, monto=400,
+        cuenta_bancaria_id=cta.id), db=db, current_user=_Admin())
     await db.refresh(fp)
-    assert pago.id and fp.saldo == 600
+    assert pago.id and pago.egreso_id and pago.numero.startswith("CEG-") and fp.saldo == 600
 
 
 @pytest.mark.asyncio(loop_scope="session")

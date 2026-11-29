@@ -104,3 +104,13 @@ Tipo `PAGO` con `factura_proveedor_id` arma un `EgresoEntrada` de una línea y l
 ## Migration Plan
 
 Despliegue aditivo. Rollback: el código anterior ignora las columnas y tablas nuevas; los pagos creados como egreso siguen siendo `ERPPago` válidos para el saldo de la factura.
+
+## Notas de implementación (29 de noviembre de 2026)
+
+- **Cuentas de los ejemplos.** Los escenarios hablan de la 511035 y la 236525 para honorarios. La semilla vigente lleva el gasto en la 511095 y la retención practicada de «Honorarios» en la 236515 (corrección de la 2365 hecha en `erp-impuestos-y-retenciones`); las pruebas usan esas.
+- **Sobregiro.** Sin `confirmar_sobregiro`, el egreso que deja la cuenta en negativo responde 409 con `requiere_confirmacion` y el saldo resultante, sin escribir nada; con la confirmación se guarda y la respuesta trae `advertencias`. `POST /erp/pagos` confirma solo (una integración no puede confirmar en pantalla).
+- **Orden de bloqueo.** En todo el módulo: egreso → cuenta bancaria → facturas por id. `crear` no bloquea egresos, así que conserva el orden de §5 (cuenta → facturas).
+- **Retención asumida.** Exige la configuración avanzada `tributacion_retenciones_asumidas` (la que habilita la casilla en P3); sin ella el servidor rechaza con 422. Una regla bloqueada (p. ej., sin UVT del año) sin porcentaje ni valor digitado también se rechaza con su motivo.
+- **Factura de proveedor contabilizada.** La factura no guarda aún `comprobante_id`: el asiento `COMPRA_FACTURA` se reconoce por evento, empresa y referencia (el número del proveedor). Así se decide si una factura en `BORRADOR` admite pagos y cuáles corrige el arranque.
+- **Detalle de la factura de proveedor.** No existía: se agregó `GET /erp/cxp/facturas/{id}` (pagos con su egreso, retenciones del anticipo, anticipos por aplicar) en `erp_egresos.py`, junto a aplicar y desaplicar.
+- **CxP en el frontend.** El diálogo «Registrar Pago» de `ERPCxP.tsx` no enviaba `tipo` ni `numero` (la API lo rechazaba); se reemplazó por el paso a Gastos · Pagos. `PagoResponse` gana `egreso_id`.

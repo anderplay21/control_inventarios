@@ -207,6 +207,9 @@ from app.infrastructure.models.erp_facturacion import (  # noqa: F401
 from app.infrastructure.models.erp_recibos import (  # noqa: F401
     ERPReciboCaja, ERPReciboLineaOtro, ERPReciboRetencion, ERPReciboComentario,
 )
+from app.infrastructure.models.erp_egresos import (  # noqa: F401
+    ERPComprobanteEgreso, ERPEgresoLinea, ERPEgresoRetencion, ERPEgresoComentario,
+)
 from app.infrastructure.models.pos import (  # noqa: F401
     POSListaPrecio, POSPrecio, POSCaja, POSTurno, POSMovimientoCaja, POSVenta,
     POSVentaLinea, POSPago, POSDevolucion,

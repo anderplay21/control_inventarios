@@ -161,7 +161,8 @@
       "agsEquipo": "Equipe",
       "catalogos": "Catálogos",
       "facturaVenta": "Fatura de venda",
-      "pagosRecibidos": "Pagamentos recebidos"
+      "pagosRecibidos": "Pagamentos recebidos",
+      "pagosEgresos": "Pagamentos"
     },
     "section": {
       "principal": "Principal",
@@ -228,7 +229,8 @@
       "cuentas": "Contas",
       "fiscal": "Fiscal",
       "corporativo": "Corporativo",
-      "ingresos": "Receitas"
+      "ingresos": "Receitas",
+      "gastos": "Despesas"
     },
     "ws": {
       "control": "Controle de Estivas",

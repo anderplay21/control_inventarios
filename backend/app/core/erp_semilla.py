@@ -305,6 +305,29 @@ REGLAS: List[tuple] = [
     ("PAGO_PROVEEDOR", "retencion_asumida", "531520", "DEBITO"),
     ("COMPRA_FACTURA", "retencion_asumida", "531520", "DEBITO"),
 
+    # Gastos · Pagos. Las retenciones con concepto van a la cuenta practicada
+    # de su retención; estas generales son el respaldo. La `contrapartida` de
+    # OTRO_EGRESO no tiene regla: siempre llega con la cuenta que eligió el
+    # usuario.
+    ("ANTICIPO_PROVEEDOR", "anticipo", "133005", "DEBITO"),
+    ("ANTICIPO_PROVEEDOR", "banco", "111005", "CREDITO"),
+    ("ANTICIPO_PROVEEDOR", "caja", "110505", "CREDITO"),
+    ("ANTICIPO_PROVEEDOR", "retefuente", "236540", "CREDITO"),
+    ("ANTICIPO_PROVEEDOR", "reteiva", "236701", "CREDITO"),
+    ("ANTICIPO_PROVEEDOR", "reteica", "236801", "CREDITO"),
+    ("ANTICIPO_PROVEEDOR", "retencion_asumida", "531520", "DEBITO"),
+
+    ("OTRO_EGRESO", "iva_descontable", "240810", "DEBITO"),
+    ("OTRO_EGRESO", "banco", "111005", "CREDITO"),
+    ("OTRO_EGRESO", "caja", "110505", "CREDITO"),
+    ("OTRO_EGRESO", "retefuente", "236540", "CREDITO"),
+    ("OTRO_EGRESO", "reteiva", "236701", "CREDITO"),
+    ("OTRO_EGRESO", "reteica", "236801", "CREDITO"),
+    ("OTRO_EGRESO", "retencion_asumida", "531520", "DEBITO"),
+
+    ("APLICACION_ANTICIPO_PROVEEDOR", "proveedor", "220505", "DEBITO"),
+    ("APLICACION_ANTICIPO_PROVEEDOR", "anticipo", "133005", "CREDITO"),
+
     ("INVENTARIO_SALIDA", "costo_venta", "613500", "DEBITO"),
     ("INVENTARIO_SALIDA", "inventario", "143505", "CREDITO"),
     ("INVENTARIO_ENTRADA", "inventario", "143505", "DEBITO"),

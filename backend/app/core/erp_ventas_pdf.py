@@ -193,3 +193,108 @@ def pdf_recibo(det, empresa) -> bytes:
         pdf.set_font("Helvetica", "", 8)
         pdf.multi_cell(0, 4, _t(f"Anulado: {det.anulado_motivo}"), new_x="LMARGIN", new_y="NEXT")
     return bytes(pdf.output())
+
+
+TIPO_EGRESO = {"PAGO_FACTURA": "Pago a facturas de proveedor", "ANTICIPO": "Anticipo a proveedor",
+               "CUENTAS": "Pago a cuentas contables"}
+
+
+def pdf_egreso(det, empresa) -> bytes:
+    """PDF del comprobante de egreso. `det` es el detalle del egreso
+    (EgresoDetalle).
+
+    Lleva las notas para el proveedor y un espacio de firma de recibido; los
+    comentarios internos NUNCA se imprimen.
+    """
+    mon = det.moneda or "COP"
+    pdf = FPDF(format="A4", unit="mm")
+    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.add_page()
+
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.cell(0, 7, _t(empresa.razon_social), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 9)
+    pdf.cell(0, 5, _t(f"NIT {empresa.nit}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+    pdf.set_font("Helvetica", "B", 11)
+    titulo = f"COMPROBANTE DE EGRESO N.º {det.numero}"
+    if det.estado == "ANULADO":
+        titulo += "  (ANULADO)"
+    pdf.cell(0, 6, _t(titulo), new_x="LMARGIN", new_y="NEXT")
+
+    pdf.set_font("Helvetica", "", 9)
+    for etiqueta, valor in (
+        ("Fecha", det.fecha.isoformat()), ("Pagado a", det.proveedor_nombre),
+        ("Identificación", det.proveedor_nit or ""), ("Tipo de egreso", TIPO_EGRESO.get(det.tipo_egreso, "")),
+        ("Cuenta", det.cuenta_bancaria or ""), ("Forma de pago", det.forma_pago or ""),
+        ("Medio de pago", det.medio_pago or ""), ("Referencia", det.referencia or ""),
+        ("Comprobante contable", det.comprobante_numero or ""),
+    ):
+        if valor:
+            pdf.cell(40, 5, _t(etiqueta + ":"))
+            pdf.cell(0, 5, _t(valor), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(3)
+
+    def tabla(titulos, anchos, filas):
+        pdf.set_font("Helvetica", "B", 8)
+        for ancho, t in zip(anchos, titulos):
+            pdf.cell(ancho, 6, _t(t), border=1)
+        pdf.ln()
+        pdf.set_font("Helvetica", "", 8)
+        for fila in filas:
+            for ancho, v in zip(anchos, fila):
+                pdf.cell(ancho, 6, _t(v), border=1)
+            pdf.ln()
+        pdf.ln(2)
+
+    if det.facturas:
+        tabla(("Factura", "Fecha", "Valor pagado"), (60, 40, 50),
+              [(f.factura_numero, f.factura_fecha.isoformat() if f.factura_fecha else "",
+                _plata(f.monto, mon)) for f in det.facturas])
+    if det.lineas:
+        tabla(("Cuenta", "Descripción", "Cant.", "Subtotal", "IVA"), (55, 60, 15, 30, 30),
+              [(f"{l.cuenta_codigo} {l.cuenta_nombre}"[:34], (l.descripcion or "")[:38],
+                f"{Decimal(l.cantidad):g}", _plata(l.subtotal, ""), _plata(l.valor_impuesto, ""))
+               for l in det.lineas])
+    if det.tipo_egreso == "ANTICIPO":
+        pdf.cell(0, 5, _t("Anticipo entregado al proveedor, a legalizar con sus facturas."),
+                 new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(2)
+    if det.retenciones:
+        tabla(("Retención", "Concepto", "Base", "%", "Valor"), (45, 55, 35, 20, 35),
+              [(r.nombre + (" (asumida)" if r.asumida else ""), (r.concepto or "")[:32],
+                _plata(r.base, ""), f"{Decimal(r.porcentaje):g}", _plata(r.valor, mon))
+               for r in det.retenciones])
+
+    pdf.set_font("Helvetica", "", 9)
+    filas = [("Valor bruto", det.valor_bruto)]
+    if Decimal(det.total_retenciones or 0):
+        filas.append(("Retenciones", det.total_retenciones))
+    if Decimal(det.total_asumidas or 0):
+        filas.append(("Retenciones asumidas por la empresa", det.total_asumidas))
+    filas.append(("Neto pagado", det.valor_neto))
+    for etiqueta, valor in filas:
+        pdf.cell(150, 5, _t(etiqueta), align="R")
+        pdf.cell(40, 5, _t(_plata(valor, mon)), align="R", new_x="LMARGIN", new_y="NEXT")
+
+    if det.notas_adicionales:
+        pdf.ln(3)
+        pdf.set_font("Helvetica", "B", 9)
+        pdf.cell(0, 5, "Notas", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 9)
+        pdf.multi_cell(0, 5, _t(det.notas_adicionales), new_x="LMARGIN", new_y="NEXT")
+    if det.estado == "ANULADO" and det.anulado_motivo:
+        pdf.ln(2)
+        pdf.set_font("Helvetica", "", 8)
+        pdf.multi_cell(0, 4, _t(f"Anulado: {det.anulado_motivo}"), new_x="LMARGIN", new_y="NEXT")
+
+    # Firma de recibido del proveedor.
+    pdf.ln(18)
+    pdf.set_font("Helvetica", "", 9)
+    pdf.cell(80, 5, "_" * 40, new_x="RIGHT")
+    pdf.cell(20, 5, "")
+    pdf.cell(80, 5, "_" * 40, new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(80, 5, _t("Elaboró"), new_x="RIGHT")
+    pdf.cell(20, 5, "")
+    pdf.cell(80, 5, _t("Recibido (firma, nombre e identificación)"), new_x="LMARGIN", new_y="NEXT")
+    return bytes(pdf.output())

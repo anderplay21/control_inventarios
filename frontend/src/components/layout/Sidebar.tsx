@@ -216,6 +216,7 @@ import {
   Receipt as ERPFacturacionIconERP,
   RequestPage as ERPFacturaVentaIconERP,
   PriceCheck as ERPPagosRecibidosIconERP,
+  MoneyOff as ERPPagosEgresosIconERP,
   Calculate as ERPTributacionIconERP,
   Summarize as ERPPresupuestosIconERP,
   Analytics as ERPCosteoIconERP,
@@ -304,6 +305,9 @@ interface NavItem {
   path: string
   section?: string
   exact?: boolean
+  // Se muestra solo si el perfil tiene alguno de estos permisos (el
+  // administrador ve todo). La API vuelve a exigirlos: esto solo esconde.
+  permisos?: string[]
 }
 
 const CI_NAV_ITEMS: NavItem[] = [
@@ -576,6 +580,7 @@ const ERP_NAV_ITEMS: NavItem[] = [
   { label: 'nav.dashboard',       icon: <ERPDashIconERP         fontSize="small" />, path: '/erp',                   section: 'section.general',    exact: true },
   { label: 'nav.facturaVenta',    icon: <ERPFacturaVentaIconERP fontSize="small" />, path: '/erp/ingresos/factura-venta', section: 'section.ingresos' },
   { label: 'nav.pagosRecibidos',  icon: <ERPPagosRecibidosIconERP fontSize="small" />, path: '/erp/ingresos/pagos-recibidos', section: 'section.ingresos' },
+  { label: 'nav.pagosEgresos',    icon: <ERPPagosEgresosIconERP fontSize="small" />, path: '/erp/gastos/pagos',     section: 'section.gastos', permisos: ['fin_pagos', 'fin_tesoreria'] },
   { label: 'nav.contabilidad',    icon: <ERPContabilidadIconERP fontSize="small" />, path: '/erp/contabilidad',      section: 'section.contabilidad' },
   { label: 'nav.tesoreria',       icon: <ERPTesoreriaIconERP    fontSize="small" />, path: '/erp/tesoreria',         section: 'section.contabilidad' },
   { label: 'nav.terceros',        icon: <ERPTercerosIconERP     fontSize="small" />, path: '/erp/terceros',          section: 'section.contabilidad' },
@@ -593,7 +598,7 @@ const ERP_NAV_ITEMS: NavItem[] = [
   { label: 'nav.reportes',        icon: <ERPReportesIconERP     fontSize="small" />, path: '/erp/reportes',          section: 'section.analitica' },
   { label: 'nav.configuracion',   icon: <ERPConfigIconERP       fontSize="small" />, path: '/erp/config',            section: 'section.sistema' },
 ]
-const ERP_SECTIONS = ['section.general', 'section.ingresos', 'section.contabilidad', 'section.cuentas', 'section.fiscal', 'section.corporativo', 'section.analitica', 'section.sistema']
+const ERP_SECTIONS = ['section.general', 'section.ingresos', 'section.gastos', 'section.contabilidad', 'section.cuentas', 'section.fiscal', 'section.corporativo', 'section.analitica', 'section.sistema']
 
 const SCM_NAV_ITEMS: NavItem[] = [
   { label: 'nav.torreScm',        icon: <SCMTorreIconSCM  fontSize="small" />, path: '/scm',                   section: 'section.general',       exact: true },
@@ -731,6 +736,9 @@ export function moduloDeRuta(
         return !permKey || !!user?.permisos?.[permKey]
       })
 
+  const visibleERPItems = isAdmin
+    ? ERP_NAV_ITEMS
+    : ERP_NAV_ITEMS.filter(item => !item.permisos || item.permisos.some(k => !!user?.permisos?.[k]))
   const isGRC      = location.pathname.startsWith('/grc')
   const isQMS      = location.pathname.startsWith('/qms')
   const isDMS      = location.pathname.startsWith('/dms')
@@ -755,7 +763,7 @@ export function moduloDeRuta(
   const isRTM      = location.pathname.startsWith('/reencauche')
 
   const activeColor = isCommand ? CC_COLOR : isConfig ? CF_COLOR : isGRC ? GRC_COLOR : isQMS ? QMS_COLOR : isDMS ? DMS_COLOR : isTMS ? TMS_COLOR : isFletes ? FT_COLOR : isFlota ? GF_COLOR : isLocativa ? ML_COLOR : isWMS ? WMS_COLOR : isGH ? GH_COLOR : isLMS ? LMS_COLOR : isCRM ? CRM_COLOR : isEAM ? EAM_COLOR : isMES ? MES_COLOR : isAPS ? APS_COLOR : isERP ? ERP_COLOR : isSCM ? SCM_COLOR : isSST ? SST_COLOR : isAGS ? AGS_COLOR : isPOS ? POS_COLOR : isRTM ? RTM_COLOR : CI_COLOR
-  const navItems    = isCommand ? CC_NAV_ITEMS : isConfig ? CONFIG_NAV_ITEMS : isGRC ? GRC_NAV_ITEMS : isQMS ? QMS_NAV_ITEMS : isDMS ? DMS_NAV_ITEMS : isTMS ? TMS_NAV_ITEMS : isFletes ? FT_NAV_ITEMS : isFlota ? GF_NAV_ITEMS : isLocativa ? ML_NAV_ITEMS : isWMS ? WMS_NAV_ITEMS : isGH ? GH_NAV_ITEMS : isLMS ? LMS_NAV_ITEMS : isCRM ? CRM_NAV_ITEMS : isEAM ? EAM_NAV_ITEMS : isMES ? MES_NAV_ITEMS : isAPS ? APS_NAV_ITEMS : isERP ? ERP_NAV_ITEMS : isSCM ? SCM_NAV_ITEMS : isSST ? SST_NAV_ITEMS : isAGS ? AGS_NAV_ITEMS : isPOS ? POS_NAV_ITEMS : isRTM ? RTM_NAV_ITEMS : visibleCIItems
+  const navItems    = isCommand ? CC_NAV_ITEMS : isConfig ? CONFIG_NAV_ITEMS : isGRC ? GRC_NAV_ITEMS : isQMS ? QMS_NAV_ITEMS : isDMS ? DMS_NAV_ITEMS : isTMS ? TMS_NAV_ITEMS : isFletes ? FT_NAV_ITEMS : isFlota ? GF_NAV_ITEMS : isLocativa ? ML_NAV_ITEMS : isWMS ? WMS_NAV_ITEMS : isGH ? GH_NAV_ITEMS : isLMS ? LMS_NAV_ITEMS : isCRM ? CRM_NAV_ITEMS : isEAM ? EAM_NAV_ITEMS : isMES ? MES_NAV_ITEMS : isAPS ? APS_NAV_ITEMS : isERP ? visibleERPItems : isSCM ? SCM_NAV_ITEMS : isSST ? SST_NAV_ITEMS : isAGS ? AGS_NAV_ITEMS : isPOS ? POS_NAV_ITEMS : isRTM ? RTM_NAV_ITEMS : visibleCIItems
   const sections    = isCommand ? CC_SECTIONS  : isConfig ? CONFIG_SECTIONS  : isGRC ? GRC_SECTIONS  : isQMS ? QMS_SECTIONS  : isDMS ? DMS_SECTIONS  : isTMS ? TMS_SECTIONS  : isFletes ? FT_SECTIONS  : isFlota ? GF_SECTIONS  : isLocativa ? ML_SECTIONS  : isWMS ? WMS_SECTIONS : isGH ? GH_SECTIONS : isLMS ? LMS_SECTIONS : isCRM ? CRM_SECTIONS : isEAM ? EAM_SECTIONS : isMES ? MES_SECTIONS : isAPS ? APS_SECTIONS : isERP ? ERP_SECTIONS : isSCM ? SCM_SECTIONS : isSST ? SST_SECTIONS : isAGS ? AGS_SECTIONS : isPOS ? POS_SECTIONS : isRTM ? RTM_SECTIONS : CI_SECTIONS
 
   const logoShort = isCommand ? 'CC' : isConfig ? 'CF' : isGRC ? 'GRC' : isQMS ? 'QMS' : isDMS ? 'DMS' : isTMS ? 'TMS' : isFletes ? 'FT' : isFlota ? 'GF' : isLocativa ? 'ML' : isWMS ? 'WMS' : isGH ? 'GH' : isLMS ? 'LMS' : isCRM ? 'CRM' : isEAM ? 'GA' : isMES ? 'MES' : isAPS ? 'APS' : isERP ? 'ERP' : isSCM ? 'SCM' : isSST ? 'SST' : isAGS ? 'AGS' : isPOS ? 'POS' : isRTM ? 'RTM' : 'CE'

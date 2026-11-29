@@ -213,7 +213,8 @@
       "rtmGarantias": "Garantías",
       "rtmIndicadores": "Indicadores",
       "facturaVenta": "Factura de venta",
-      "pagosRecibidos": "Pagos recibidos"
+      "pagosRecibidos": "Pagos recibidos",
+      "pagosEgresos": "Pagos"
     },
     "section": {
       "principal": "Principal",
@@ -284,7 +285,8 @@
       "compras": "Compras",
       "planificacion": "Planificación",
       "cadena": "Cadena de Suministro",
-      "ingresos": "Ingresos"
+      "ingresos": "Ingresos",
+      "gastos": "Gastos"
     },
     "ws": {
       "control": "Control de Estibas",

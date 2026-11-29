@@ -362,7 +362,7 @@ EVENTOS_RETENCION_SOPORTADA = ("VENTA_FACTURA", "VENTA_NOTA_CREDITO", "VENTA_NOT
                                "POS_VENTA", "SERVICIO_EJECUTADO")
 # Compras y pagos: la empresa retiene (practicada, pasivo).
 EVENTOS_RETENCION_PRACTICADA = ("COMPRA_FACTURA", "COMPRA_NOTA", "PAGO_PROVEEDOR",
-                                "OTRO_EGRESO", "DOCUMENTO_SOPORTE")
+                                "OTRO_EGRESO", "ANTICIPO_PROVEEDOR", "DOCUMENTO_SOPORTE")
 
 
 def _tabla_tributaria() -> Dict[str, Dict[str, str]]:
@@ -371,7 +371,7 @@ def _tabla_tributaria() -> Dict[str, Dict[str, str]]:
         t.setdefault(ev, {}).update({p: "cuenta_ventas_id" for p in _IMP_VENTA})
     for ev in ("VENTA_NOTA_CREDITO", "POS_DEVOLUCION"):
         t.setdefault(ev, {}).update({p: "cuenta_dev_ventas_id" for p in _IMP_VENTA})
-    for ev in ("COMPRA_FACTURA", "DOCUMENTO_SOPORTE"):
+    for ev in ("COMPRA_FACTURA", "DOCUMENTO_SOPORTE", "OTRO_EGRESO"):
         t.setdefault(ev, {}).update({p: "cuenta_compras_id" for p in _IMP_COMPRA})
     t.setdefault("COMPRA_NOTA", {}).update({p: "cuenta_dev_compras_id" for p in _IMP_COMPRA})
     for ev in EVENTOS_RETENCION_SOPORTADA:
@@ -941,6 +941,24 @@ NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
     "PAGO_PROVEEDOR": (TipoComprobante.EGRESO, {
         "proveedor": "D", "banco": "C", "caja": "C", "descuento": "C",
         "retefuente": "C", "reteica": "C", "reteiva": "C", "retencion_asumida": "D",
+    }),
+    # Gastos · Pagos. El anticipo a proveedor es un ACTIVO (133005): el dinero
+    # sale pero todavía no es gasto. Se cruza contra proveedores al aplicarlo a
+    # una factura de compra, y el gasto lo reconoce la factura.
+    "ANTICIPO_PROVEEDOR": (TipoComprobante.EGRESO, {
+        "anticipo": "D", "banco": "C", "caja": "C",
+        "retefuente": "C", "reteiva": "C", "reteica": "C", "retencion_asumida": "D",
+    }),
+    # Pago directo a cuentas contables (un gasto sin factura causada). La
+    # cuenta del débito la elige quien registra (`contrapartida` va siempre
+    # con `cuenta_id`).
+    "OTRO_EGRESO": (TipoComprobante.EGRESO, {
+        "contrapartida": "D", "iva_descontable": "D", "impuesto_descontable": "D",
+        "banco": "C", "caja": "C",
+        "retefuente": "C", "reteiva": "C", "reteica": "C", "retencion_asumida": "D",
+    }),
+    "APLICACION_ANTICIPO_PROVEEDOR": (TipoComprobante.DIARIO, {
+        "proveedor": "D", "anticipo": "C",
     }),
     # La carga de saldos de apertura. Sus líneas van con cuenta explícita; el
     # único papel es el ajuste cuando la carga no cuadra, que puede caer a

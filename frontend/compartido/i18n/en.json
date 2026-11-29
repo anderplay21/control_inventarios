@@ -187,7 +187,8 @@
       "rtmGarantias": "Warranty",
       "rtmIndicadores": "KPIs",
       "facturaVenta": "Sales invoice",
-      "pagosRecibidos": "Payments received"
+      "pagosRecibidos": "Payments received",
+      "pagosEgresos": "Payments"
     },
     "section": {
       "principal": "Main",
@@ -254,7 +255,8 @@
       "cuentas": "Accounts",
       "fiscal": "Fiscal",
       "corporativo": "Corporate",
-      "ingresos": "Revenue"
+      "ingresos": "Revenue",
+      "gastos": "Expenses"
     },
     "ws": {
       "control": "Pallet Control",

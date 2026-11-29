@@ -1303,6 +1303,11 @@ async def _migrar_esquema(esquema: str) -> None:
             # de caja; las tablas del recibo las crea `create_all` (ya corrió).
             ("erp_pagos", "recibo_id", "INTEGER REFERENCES erp_recibos_caja(id)"),
             ("erp_pagos", "origen", "VARCHAR(20) DEFAULT 'RECIBO' NOT NULL"),
+            # ERP · Gastos · Pagos: cada pago a proveedor pertenece a un
+            # comprobante de egreso (tablas por `create_all`), y la factura de
+            # proveedor apunta a su tercero.
+            ("erp_pagos", "egreso_id", "INTEGER REFERENCES erp_comprobantes_egreso(id)"),
+            ("erp_facturas_proveedor", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
             # ERP · tercero en los asientos: la línea apunta al tercero y la
             # cuenta dice si lo exige. `tercero` (texto) queda como histórico.
             ("erp_comprobante_lineas", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
@@ -2538,6 +2543,8 @@ async def _migrar_esquema(esquema: str) -> None:
              "(empresa_id, estado, fecha_vencimiento)"),
             ("ix_epagos_empresa_fecha", "erp_pagos", "(empresa_id, fecha)"),
             ("ix_epagos_recibo", "erp_pagos", "(recibo_id)"),
+            ("ix_epagos_egreso", "erp_pagos", "(egreso_id)"),
+            ("ix_efp_tercero", "erp_facturas_proveedor", "(tercero_id)"),
             # La auditoría se consulta por documento.
             ("ix_eaud_entidad", "erp_auditoria", "(empresa_id, entidad, entidad_id)"),
             # CMMS · llantas. La historia de una llanta (inspecciones,
@@ -2661,6 +2668,30 @@ async def _migrar_esquema(esquema: str) -> None:
             await db.rollback()
             logging.getLogger("uvicorn.error").warning(
                 "No se pudieron agrupar los cobros anteriores en «%s»: %s", esquema, e)
+
+    # ── Gastos · Pagos ──
+    #
+    # Las facturas de proveedor ganan su tercero por NIT, las que quedaron en
+    # BORRADOR con asiento pasan a su estado de pago, y los pagos a proveedor
+    # anteriores a los egresos reciben uno con su número original (sin consumir
+    # consecutivo ni crear asiento). Idempotente.
+    async with AsyncSession(engine) as db:
+        await db.execute(text(f'SET search_path TO "{esquema}"'))
+        try:
+            from app.core import erp_egresos
+
+            con_tercero = await erp_egresos.rellenar_terceros_facturas(db)
+            corregidas = await erp_egresos.corregir_estados_borrador(db)
+            hechos = await erp_egresos.agrupar_historicos(db)
+            await db.commit()
+            if con_tercero or corregidas or hechos:
+                logging.getLogger("uvicorn.error").info(
+                    "Gastos · Pagos en «%s»: %d facturas con tercero, %d borradores corregidos, "
+                    "%d pagos anteriores con su egreso.", esquema, con_tercero, corregidas, hechos)
+        except Exception as e:   # noqa: BLE001
+            await db.rollback()
+            logging.getLogger("uvicorn.error").warning(
+                "No se pudieron preparar los pagos a proveedor anteriores en «%s»: %s", esquema, e)
 
 
 # Número arbitrario pero fijo: identifica este candado y nada más.

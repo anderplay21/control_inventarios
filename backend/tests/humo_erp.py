@@ -293,6 +293,106 @@ async def principal():
             if rl.status_code == 200 and not rl.json():
                 fallos.append("el filtro de recibos anulados no encontró el anulado")
 
+        # ── Gastos · Pagos: anticipo a proveedor → factura de proveedor →
+        #    aplicar anticipo → egreso que paga el resto → anular el egreso →
+        #    pago a cuentas con retención asumida ──
+        GP = API + "/erp/gastos/pagos"
+        revisar("POST /erp/terceros (proveedor)", await c.post(API + "/erp/terceros", json={
+            "empresa_id": eid, "numero_identificacion": "900777666", "razon_social": "Proveedor de humo",
+            "es_proveedor": True}), (200, 201, 409))
+        rpv = revisar("GET  /gastos/pagos/proveedores", await c.get(GP + "/proveedores",
+                                                                    params={"buscar": "900777666"}))
+        pid = rpv.json()[0]["id"] if rpv.status_code == 200 and rpv.json() else None
+        if pid is None:
+            fallos.append("no se encontró el proveedor de humo para Gastos · Pagos")
+        else:
+            banco_antes = await saldo_banco()
+            proveedores_antes, anticipos_antes = await saldo_cuenta("220505"), await saldo_cuenta("133005")
+            rea = revisar("POST /gastos/pagos (anticipo)", await c.post(GP, json={
+                "tipo_egreso": "ANTICIPO", "tercero_id": pid, "cuenta_bancaria_id": cuenta_id,
+                "fecha": hoy, "valor": 500000, "confirmar_sobregiro": True,
+                "notas_adicionales": "Anticipo de humo"}), (201,))
+            rfp = revisar("POST /erp/cxp/facturas (para el anticipo)", await c.post(
+                API + "/erp/cxp/facturas", json={
+                    "empresa_id": eid,
+                    "numero_proveedor": "HUMO-FP-%s" % datetime.datetime.now().strftime("%H%M%S%f"),
+                    "proveedor_nombre": "Proveedor de humo", "proveedor_nit": "900777666", "fecha": hoy,
+                    "subtotal": 1000000, "total_impuestos": 190000, "total": 1190000}), (201,))
+            if rea.status_code == 201 and rfp.status_code == 201:
+                aid, fpid = rea.json()["id"], rfp.json()["id"]
+                if rfp.json()["estado"] != "EMITIDA" or not rfp.json().get("tercero_id"):
+                    fallos.append("la factura de proveedor nueva no quedó emitida y con tercero")
+                det = revisar("GET  /erp/cxp/facturas/{id}",
+                              await c.get(API + "/erp/cxp/facturas/%s" % fpid)).json()
+                if not det.get("anticipos_por_aplicar"):
+                    fallos.append("la factura de proveedor no ofrece el anticipo por aplicar")
+                revisar("POST /erp/cxp/facturas/{id}/anticipos", await c.post(
+                    API + "/erp/cxp/facturas/%s/anticipos" % fpid,
+                    json={"egreso_id": aid, "monto": 500000, "fecha": hoy}), (201,))
+                saldo = float((await c.get(API + "/erp/cxp/facturas/%s" % fpid)).json()["saldo"])
+                ffp = revisar("GET  /gastos/pagos/facturas-por-pagar", await c.get(
+                    GP + "/facturas-por-pagar", params={"tercero_id": pid}))
+                if ffp.status_code == 200 and fpid not in [x["id"] for x in ffp.json()]:
+                    fallos.append("la factura no aparece en «Facturas por pagar»")
+                revisar("POST /gastos/pagos (sobrepago rechazado)", await c.post(GP, json={
+                    "tipo_egreso": "PAGO_FACTURA", "tercero_id": pid, "cuenta_bancaria_id": cuenta_id,
+                    "fecha": hoy, "confirmar_sobregiro": True,
+                    "facturas": [{"factura_id": fpid, "monto": saldo + 1}]}), (422,))
+                rpe = revisar("POST /gastos/pagos (pago del resto)", await c.post(GP, json={
+                    "tipo_egreso": "PAGO_FACTURA", "tercero_id": pid, "cuenta_bancaria_id": cuenta_id,
+                    "fecha": hoy, "confirmar_sobregiro": True,
+                    "facturas": [{"factura_id": fpid, "monto": saldo}]}), (201,))
+                det = (await c.get(API + "/erp/cxp/facturas/%s" % fpid)).json()
+                if det["estado"] != "PAGADA" or float(det["saldo"]) != 0:
+                    fallos.append("anticipo + egreso no dejaron pagada la factura de proveedor")
+                if rpe.status_code == 201:
+                    if not rpe.json()["numero"].startswith("CEG-"):
+                        fallos.append("el egreso no tomó el talonario CEG")
+                    revisar("POST /gastos/pagos/{id}/anular", await c.post(
+                        GP + "/%s/anular" % rpe.json()["id"], json={"motivo": "Anulación de humo"}))
+                    det = (await c.get(API + "/erp/cxp/facturas/%s" % fpid)).json()
+                    if abs(float(det["saldo"]) - saldo) > 0.005:
+                        fallos.append("anular el egreso no devolvió el saldo a la factura de proveedor")
+                revisar("POST /gastos/pagos/{id}/anular (anticipo aplicado: rechazado)", await c.post(
+                    GP + "/%s/anular" % aid, json={"motivo": "humo"}), (409,))
+                # El banco: salió el anticipo; el pago del resto salió y volvió al anularlo.
+                if abs(banco_antes - await saldo_banco() - 500000) > 0.005:
+                    fallos.append("el saldo contable de la cuenta no cuadra con los egresos")
+                # Anticipo aplicado completo: la 133005 vuelve a quedar como estaba.
+                if abs(await saldo_cuenta("133005") - anticipos_antes) > 0.005:
+                    fallos.append("la cuenta de anticipos a proveedores 133005 no quedó en cero")
+                # Proveedores (naturaleza crédito): queda debiendo lo que la
+                # factura debe tras el anticipo.
+                if abs((proveedores_antes - await saldo_cuenta("220505")) - saldo) > 0.005:
+                    fallos.append("la cuenta de proveedores 220505 no cuadra con el saldo de la factura")
+            cfg = (await c.get(API + "/erp/config/general")).json()
+            asumidas_antes = bool(cfg.get("tributacion_retenciones_asumidas"))
+            await c.put(API + "/erp/config/general", json={"tributacion_retenciones_asumidas": True})
+            rk = revisar("GET  /gastos/pagos/cuentas-contables",
+                         await c.get(GP + "/cuentas-contables", params={"buscar": "511095"}))
+            if rk.status_code == 200 and rk.json():
+                banco_antes = await saldo_banco()
+                rco = revisar("POST /gastos/pagos (cuentas con retención asumida)", await c.post(GP, json={
+                    "tipo_egreso": "CUENTAS", "tercero_id": pid, "cuenta_bancaria_id": cuenta_id,
+                    "fecha": hoy, "confirmar_sobregiro": True,
+                    "lineas": [{"cuenta_id": rk.json()[0]["id"], "descripcion": "Honorarios de humo",
+                                "valor_unitario": 1000000}],
+                    "retenciones": [{"tipo": "RETEFUENTE", "concepto": "Honorarios", "asumida": True}]}),
+                    (201,))
+                if rco.status_code == 201:
+                    e = rco.json()
+                    if float(e["valor_neto"]) != 1000000 or float(e["total_asumidas"]) != 110000:
+                        fallos.append("la retención asumida no quedó por fuera del neto")
+                    if abs(banco_antes - await saldo_banco() - 1000000) > 0.005:
+                        fallos.append("el pago a cuentas no restó el neto al saldo de la cuenta")
+                    revisar("GET  /gastos/pagos/{id}/pdf", await c.get(GP + "/%s/pdf" % e["id"]))
+            await c.put(API + "/erp/config/general",
+                        json={"tributacion_retenciones_asumidas": asumidas_antes})
+            rl = revisar("GET  /gastos/pagos (filtros)", await c.get(GP, params={
+                "identificacion": "900777666", "estado": "ANULADO", "limite": 5}))
+            if rl.status_code == 200 and not rl.json():
+                fallos.append("el filtro de egresos anulados no encontró el anulado")
+
         # ── Otros módulos siguen facturando: WMS 3PL por su endpoint, y las
         #    facturas de POS, WMS, 3PL y reencauche se ven en el listado nuevo ──
         rd = revisar("GET  /wms/depositantes", await c.get(API + "/wms/depositantes"))

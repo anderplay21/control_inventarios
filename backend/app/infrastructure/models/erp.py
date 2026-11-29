@@ -486,6 +486,9 @@ class ERPFacturaProveedor(Base, TimestampMixin, SoftDeleteMixin):
     numero_proveedor= Column(String(100), nullable=False)
     proveedor_nombre= Column(String(300), nullable=False)
     proveedor_nit   = Column(String(50), nullable=True)
+    # El proveedor en el maestro de terceros (índice ix_efp_tercero, main.py).
+    # Nulo en las facturas antiguas que no cruzaron por NIT: conservan el texto.
+    tercero_id      = Column(Integer, ForeignKey("erp_terceros.id"), nullable=True)
     fecha           = Column(Date, nullable=False)
     fecha_vencimiento = Column(Date, nullable=False)
     fecha_registro  = Column(Date, nullable=True)
@@ -529,6 +532,12 @@ class ERPPago(Base, TimestampMixin):
     # origen ANTICIPO es la aplicación de un anticipo y el recibo es el del
     # anticipo (sin cuenta bancaria: el dinero ya había entrado).
     recibo_id       = Column(Integer, ForeignKey("erp_recibos_caja.id"), nullable=True)   # índice ix_epagos_recibo (main.py)
+    # Gastos · Pagos: el comprobante de egreso al que pertenece este pago a
+    # proveedor. Con origen ANTICIPO es la aplicación de un anticipo a
+    # proveedor y el egreso es el del anticipo.
+    egreso_id       = Column(Integer, ForeignKey("erp_comprobantes_egreso.id"), nullable=True)   # índice ix_epagos_egreso (main.py)
+    # RECIBO (cobro con recibo de caja), EGRESO (pago con comprobante de
+    # egreso) o ANTICIPO (aplicación de un anticipo, de cliente o proveedor).
     origen          = Column(String(20), nullable=False, default="RECIBO", server_default="RECIBO")
 
     factura_cliente   = relationship("ERPFacturaCliente", back_populates="pagos")

@@ -275,6 +275,9 @@ class FacturaProveedorCreate(BaseModel):
     numero_proveedor: str
     proveedor_nombre: str
     proveedor_nit: Optional[str] = None
+    # El proveedor en el maestro de terceros. Vacío: se busca por NIT y, si no
+    # existe, se crea marcado como proveedor.
+    tercero_id: Optional[int] = None
     fecha: date
     # Vacío: fecha + días de crédito de la configuración (CxP).
     fecha_vencimiento: Optional[date] = None
@@ -316,6 +319,8 @@ class PagoCreate(BaseModel):
 class PagoResponse(PagoCreate):
     id: int
     estado: EstadoPago
+    # El comprobante de egreso (pagos a proveedor) al que pertenece.
+    egreso_id: Optional[int] = None
     model_config = {"from_attributes": True}
 
 
@@ -1242,6 +1247,19 @@ async def crear_factura_proveedor(data: FacturaProveedorCreate, db: AsyncSession
             raise HTTPException(409, f"La recepción {rec.numero_recepcion} ya tiene su factura de proveedor.")
     fp = ERPFacturaProveedor(**data.model_dump(exclude={"recepcion_wms_id"}), neto_pagar=neto, saldo=neto)
     fp.empresa_id = await _empresa_de(db, fp.empresa_id)
+    # El proveedor queda como tercero: por id, o por NIT (creándolo si falta).
+    # Así la factura aparece en «Facturas por pagar» de Gastos · Pagos.
+    if data.tercero_id:
+        from app.infrastructure.models.erp_nucleo import ERPTercero
+        tercero = await db.get(ERPTercero, data.tercero_id)
+        if tercero is None or tercero.empresa_id != fp.empresa_id or not tercero.activo:
+            raise HTTPException(422, "Ese proveedor no existe en la empresa o está inactivo.")
+        fp.proveedor_nit = fp.proveedor_nit or tercero.numero_identificacion
+    else:
+        fp.tercero_id = await erp_terceros_lineas.tercero_proveedor(
+            db, fp.empresa_id, fp.proveedor_nit, fp.proveedor_nombre)
+    # Contabilizada al crearse: queda emitida, no en borrador.
+    fp.estado = EstadoFactura.EMITIDA
     db.add(fp)
     await db.flush()
     # Asiento automático: Db Gasto+IVA / Cr Proveedores (neto) + Retenciones
@@ -1269,8 +1287,7 @@ async def crear_factura_proveedor(data: FacturaProveedorCreate, db: AsyncSession
                 ("retefuente", 0, float(fp.retenciones or 0), fp.proveedor_nombre),
                 ("proveedor", 0, neto, fp.proveedor_nombre)],
         usuario=current_user.nombre,
-        tercero_id=await erp_terceros_lineas.tercero_proveedor(
-            db, fp.empresa_id, fp.proveedor_nit, fp.proveedor_nombre),
+        tercero_id=fp.tercero_id,
     )
     await db.commit()
     await db.refresh(fp)
@@ -1347,35 +1364,41 @@ async def registrar_pago(data: PagoCreate, db: AsyncSession = Depends(get_db), c
         await db.refresh(pago)
         return pago
 
-    pago = ERPPago(**data.model_dump(), estado=EstadoPago.PROCESADO)
-    # La empresa del pago es la de la factura que paga.
-    factura = (await db.get(ERPFacturaProveedor, data.factura_proveedor_id)
-               if data.factura_proveedor_id else None)
-    pago.empresa_id = await _empresa_de(db, pago.empresa_id or (factura.empresa_id if factura else None))
-    db.add(pago)
-    # Se vacía ya: el asiento referencia `pago.id`, y sin esto es None.
-    await db.flush()
-    # Actualizar saldo factura
-    if data.factura_proveedor_id:
-        fp = await db.get(ERPFacturaProveedor, data.factura_proveedor_id)
-        if fp:
-            nuevo_saldo = max(0, float(fp.saldo) - data.monto)
-            fp.saldo = nuevo_saldo
-            fp.estado = EstadoFactura.PAGADA if nuevo_saldo == 0 else EstadoFactura.PARCIALMENTE_PAGADA
-    # Asiento automático del pago
-    if data.factura_proveedor_id:
-        # Egreso: Db Proveedores / Cr Bancos
-        await _asiento(db, empresa_id=pago.empresa_id, evento="PAGO_PROVEEDOR",
-            tipo=TipoComprobante.EGRESO, fecha=pago.fecha,
-            concepto="Pago a proveedor",
-            referencia=getattr(pago, "referencia", None) or "",
-            documento_tipo="pago", documento_id=pago.id,
-            lineas=[("proveedor", data.monto, 0, None), ("banco", 0, data.monto, None)],
-            usuario=current_user.nombre,
-            tercero_id=await erp_terceros_lineas.tercero_proveedor(
-                db, pago.empresa_id, fp.proveedor_nit if fp else None,
-                fp.proveedor_nombre if fp else None))
-    await db.commit()
+    if data.tipo != TipoPago.PAGO:
+        raise HTTPException(422, "Un cobro sin factura de venta se registra en Ingresos · "
+                                 "Pagos recibidos (/erp/ingresos/pagos-recibidos).")
+    if not data.factura_proveedor_id:
+        raise HTTPException(422, "Un pago sin factura de proveedor se registra como comprobante "
+                                 "de egreso en Gastos · Pagos (/erp/gastos/pagos).")
+    # El pago a una factura de proveedor es un egreso de una sola factura: misma
+    # validación de saldo (un sobrepago se rechaza con 422, ya no se trunca),
+    # mismo consecutivo CEG, mismo movimiento bancario. El `numero` que llegue
+    # se ignora.
+    from app.core import erp_egresos, erp_permisos
+    await erp_permisos.registrar_pagos(current_user, db)
+    fp = await db.get(ERPFacturaProveedor, data.factura_proveedor_id)
+    if fp is None or not fp.activo:
+        raise HTTPException(404, "Factura de proveedor no encontrada")
+    try:
+        tercero = await erp_egresos.tercero_de_factura(db, fp)
+        tercero_id = tercero.id if tercero else await erp_terceros_lineas.tercero_proveedor(
+            db, fp.empresa_id, fp.proveedor_nit, fp.proveedor_nombre)
+        egr = await erp_egresos.crear(db, erp_egresos.EgresoEntrada(
+            empresa_id=fp.empresa_id, tipo_egreso="PAGO_FACTURA", tercero_id=tercero_id,
+            cuenta_bancaria_id=data.cuenta_bancaria_id, fecha=data.fecha, medio_pago=None,
+            moneda=data.moneda or fp.moneda or "COP", referencia=data.referencia,
+            comentario=data.concepto,
+            facturas=[erp_egresos.AplicacionEntrada(factura_id=fp.id, monto=Decimal(str(data.monto)))],
+            # Una integración no puede confirmar en pantalla: el sobregiro se
+            # registra como antes.
+            confirmar_sobregiro=True), current_user.nombre)
+        pago = (await db.execute(select(ERPPago).where(ERPPago.egreso_id == egr.id))).scalar_one()
+        if data.metodo_pago:
+            pago.metodo_pago = data.metodo_pago
+        await db.commit()
+    except HTTPException:
+        await db.rollback()
+        raise
     await db.refresh(pago)
     return pago
 

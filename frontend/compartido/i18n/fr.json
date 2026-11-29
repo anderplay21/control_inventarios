@@ -162,7 +162,8 @@
       "catalogos": "Catalogues",
       "terminalPlanta": "Terminal d'atelier",
       "facturaVenta": "Facture de vente",
-      "pagosRecibidos": "Paiements reçus"
+      "pagosRecibidos": "Paiements reçus",
+      "pagosEgresos": "Paiements"
     },
     "section": {
       "principal": "Principal",
@@ -229,7 +230,8 @@
       "cuentas": "Comptes",
       "fiscal": "Fiscal",
       "corporativo": "Corporatif",
-      "ingresos": "Revenus"
+      "ingresos": "Revenus",
+      "gastos": "Dépenses"
     },
     "ws": {
       "control": "Contrôle des Palettes",

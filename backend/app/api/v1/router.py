@@ -28,6 +28,10 @@ RUTAS = (
     ("erp_ventas", "router", "erp"),
     # Ingresos · Pagos recibidos (/erp/ingresos/pagos-recibidos).
     ("erp_recibos", "router", "erp"),
+    # Gastos · Pagos (/erp/gastos/pagos) y el detalle de la factura de
+    # proveedor con sus anticipos (/erp/cxp/facturas/{id}).
+    ("erp_egresos", "router", "erp"),
+    ("erp_egresos", "router_cxp", "erp"),
     ("auth", "router", None),
     ("movil", "router", "eam"),
     # Consola del operador: administra OTRAS empresas, no la propia.
