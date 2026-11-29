@@ -57,7 +57,7 @@ Gramática nueva o ampliada en `NATURALEZA_POR_EVENTO`:
 
 Cuentas en la semilla: `anticipo` → 133005; `retencion_asumida` → 531520 «Impuestos asumidos» (nueva, clase 5); retenciones → las de practicadas que defina `erp-impuestos-y-retenciones` (hoy 236540, 236701, 236801). `banco` toma la `cuenta_contable_id` de la cuenta bancaria, como en recibos.
 
-Retención asumida: se acredita la retención al pasivo y se debita `retencion_asumida` por el mismo valor; el neto pagado al proveedor no se reduce. Ejemplo: honorarios 1.000.000 con ReteFuente 11 % asumida → D 511035 1.000.000, D 531520 110.000, C 236525 110.000, C banco 1.000.000.
+Retención asumida: se acredita la retención al pasivo y se debita `retencion_asumida` por el mismo valor; el neto pagado al proveedor no se reduce. Ejemplo: honorarios 1.000.000 con ReteFuente 11 % asumida → D 511095 1.000.000, D 531520 110.000, C 236515 110.000, C banco 1.000.000.
 
 Todas las líneas del asiento llevan `tercero_id` del egreso (depende de `erp-tercero-en-asientos`).
 
@@ -107,7 +107,7 @@ Despliegue aditivo. Rollback: el código anterior ignora las columnas y tablas n
 
 ## Notas de implementación (29 de noviembre de 2026)
 
-- **Cuentas de los ejemplos.** Los escenarios hablan de la 511035 y la 236525 para honorarios. La semilla vigente lleva el gasto en la 511095 y la retención practicada de «Honorarios» en la 236515 (corrección de la 2365 hecha en `erp-impuestos-y-retenciones`); las pruebas usan esas.
+- **Cuentas de los ejemplos.** Los escenarios se escribieron con la 511035 y la 236525 para honorarios; se corrigieron a la 511095 (gasto) y la 236515 (retención practicada de «Honorarios»), que son las de la semilla vigente tras la corrección de la 2365 en `erp-impuestos-y-retenciones`.
 - **Sobregiro.** Sin `confirmar_sobregiro`, el egreso que deja la cuenta en negativo responde 409 con `requiere_confirmacion` y el saldo resultante, sin escribir nada; con la confirmación se guarda y la respuesta trae `advertencias`. `POST /erp/pagos` confirma solo (una integración no puede confirmar en pantalla).
 - **Orden de bloqueo.** En todo el módulo: egreso → cuenta bancaria → facturas por id. `crear` no bloquea egresos, así que conserva el orden de §5 (cuenta → facturas).
 - **Retención asumida.** Exige la configuración avanzada `tributacion_retenciones_asumidas` (la que habilita la casilla en P3); sin ella el servidor rechaza con 422. Una regla bloqueada (p. ej., sin UVT del año) sin porcentaje ni valor digitado también se rechaza con su motivo.

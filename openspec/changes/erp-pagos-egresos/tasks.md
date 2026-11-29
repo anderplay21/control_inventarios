@@ -41,5 +41,6 @@
 
 ## Workflow follow-up
 
-- Archivar `erp-tercero-en-asientos` y `erp-impuestos-y-retenciones` antes que este cambio.
+- ~~Archivar `erp-tercero-en-asientos` y `erp-impuestos-y-retenciones` antes que este cambio.~~ Archivados el 29 de noviembre de 2026.
+- Los specs de este cambio ya se sincronizaron a `openspec/specs/erp/` (anticipos-proveedores, pagos-egresos-consulta, pagos-egresos-registro): al archivarlo, usar `openspec archive erp-pagos-egresos --skip-specs`.
 - Anotar en la nota de despliegue el formato `CEG-…` y el 422 por sobrepago en `POST /erp/pagos`.

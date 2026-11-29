@@ -2,24 +2,24 @@
 
 ## 1. Esquema y contabilidad base
 
-- [ ] 1.1 Agregar `ERPLineaFacturaProveedor`, `ERPRetencionFacturaProveedor`, `ERPNotaCompra`, `ERPLineaNotaCompra` y `ERPComprasMapeo` (`infrastructure/models/erp_compras.py`), las columnas nuevas de `ERPFacturaProveedor` (design §2) y `tercero_id` en `ERPOrdenCompra`; exportarlos en `infrastructure/models/__init__.py`. Verificar que `python -c "import app.infrastructure.models"` importa sin error.
+- [ ] 1.1 Agregar `ERPLineaFacturaProveedor`, `ERPRetencionFacturaProveedor`, `ERPNotaCompra`, `ERPLineaNotaCompra` y `ERPComprasMapeo` (`infrastructure/models/erp_compras.py`), las columnas nuevas de `ERPFacturaProveedor` (design §2; `tercero_id` ya existe desde P4) y `tercero_id` en `ERPOrdenCompra`; exportarlos en `infrastructure/models/__init__.py`. Verificar que `python -c "import app.infrastructure.models"` importa sin error.
 - [ ] 1.2 Agregar en `main.py` las tablas, columnas, el índice único parcial `uq_efp_proveedor_numero` y el único de `cufe`; si hay duplicados vigentes, listarlos en el log y no crear el índice. Verificar arrancando dos veces seguidas sin errores y con `\d erp_lineas_factura_proveedor` correcto.
-- [ ] 1.3 Agregar a `NATURALEZA_POR_EVENTO` `COMPRA_NOTA_CREDITO`, `COMPRA_NOTA_DEBITO`, `COMPRA_DOCUMENTO_SOPORTE`, `COMPRA_NOTA_AJUSTE_DS` y el papel `retencion_asumida` en `COMPRA_FACTURA`, con sus reglas en `erp_semilla`. Verificar que sembrar dos veces no duplica filas.
+- [ ] 1.3 Agregar a `NATURALEZA_POR_EVENTO` `COMPRA_NOTA_CREDITO`, `COMPRA_NOTA_DEBITO`, `COMPRA_DOCUMENTO_SOPORTE`, `COMPRA_NOTA_AJUSTE_DS` (`retencion_asumida` en `COMPRA_FACTURA` ya existe desde P3), con sus reglas en `erp_semilla`, y reemplazar los nombres reservados `COMPRA_NOTA` y `DOCUMENTO_SOPORTE` en `EVENTOS_RETENCION_PRACTICADA` y `CUENTA_TRIBUTARIA` (design §6). Verificar que sembrar dos veces no duplica filas y que una nota crédito toma la cuenta de devoluciones en compras del IVA (240820).
 - [ ] 1.4 Agregar `defusedxml` a `backend/requirements.txt` y la clave de permiso `fin_cxp`, sembrada a los perfiles con `fin_pagos`. Verificar que `pip install -r requirements.txt` instala y que un perfil con `fin_pagos` obtiene `fin_cxp` al arrancar.
 
 ## 2. Factura de compra
 
 - [ ] 2.1 Crear `core/erp_compras.py` con `FacturaCompraEntrada`, cálculo de totales por línea y validaciones (tercero, número único por proveedor, cuentas de movimiento, al menos una línea, vencimiento por días de crédito). Verificar con pruebas de los totales 1.400.000 / 171.000 / 1.571.000, la factura repetida del mismo proveedor y la del otro proveedor.
 - [ ] 2.2 Calcular las retenciones por concepto con `erp_impuestos.liquidar_documento` sobre la suma de bases, editables y asumibles. Verificar con pruebas de la base sumada (dos líneas de 600.000) y de la ReteIVA de 28.500.
-- [ ] 2.3 Contabilizar `COMPRA_FACTURA` por línea con `cuenta_id`, `centro_costo_id`, `tercero_id` y retenciones separadas; dejar la factura `EMITIDA` con su `comprobante_id`. Verificar con una prueba del asiento del mantenimiento de 1.000.000 (514510, 240810, 236530, 220505).
+- [ ] 2.3 Contabilizar `COMPRA_FACTURA` por línea con `cuenta_id`, `centro_costo_id`, `tercero_id` y retenciones separadas; dejar la factura `EMITIDA` con su `comprobante_id`. Verificar con una prueba del asiento del mantenimiento de 1.000.000 (514510, 240810, 236525, 220505; la 514510 la crea la prueba, no está en la semilla operativa).
 - [ ] 2.4 Declarar la interfaz `ProveedorRecepciones` en `erp_compras.py` y registrar la implementación desde el arranque del módulo WMS con `wms_contable.valor_por_facturar`; el tipo `RECEPCION` solo se acepta si hay proveedor registrado. Verificar con `MODULOS_SERVIDOR=erp` que el tipo se rechaza y con WMS montado que salda la 220510.
 - [ ] 2.5 Implementar la factura desde OC (`GET /ordenes/{oc_id}/pendiente`) y la actualización de lo facturado por línea de OC. Verificar con una prueba de la orden de 100 unidades con 60 facturadas.
-- [ ] 2.6 Implementar `anular_factura` con motivo, reverso y rechazo si tiene pagos o notas vigentes, y ampliar `saldo_proveedor` con notas. Verificar con pruebas de anulación limpia, rechazo por pago y reutilización del número tras anular.
+- [ ] 2.6 Ampliar `erp_egresos.saldo_proveedor` con las notas y hacer que `_asiento_de_compra` use `comprobante_id` antes que la referencia. Implementar `anular_factura` con motivo, reverso y rechazo si tiene pagos o notas vigentes, y ampliar `saldo_proveedor` con notas. Verificar con pruebas de anulación limpia, rechazo por pago y reutilización del número tras anular.
 - [ ] 2.7 Hacer que `POST /erp/cxp/facturas` delegue en el servicio con una línea, y la conversión de facturas existentes al arrancar (design §9). Verificar con la prueba de compatibilidad (saldo 1.165.000) y arrancando dos veces sobre una factura antigua sin cambiar su comprobante.
 
 ## 3. Notas de compra
 
-- [ ] 3.1 Implementar la nota crédito con límites por línea, reverso proporcional de retenciones, asiento `COMPRA_NOTA_CREDITO` y saldo a favor cuando la factura está pagada (si `erp-pagos-egresos` no existe, rechazar). Verificar con pruebas de la devolución de 2 de 10 unidades (233.000), devolver más de lo facturado y factura pagada.
+- [ ] 3.1 Implementar la nota crédito con límites por línea, reverso proporcional de retenciones, asiento `COMPRA_NOTA_CREDITO` y saldo a favor cuando la factura está pagada (anticipo `POR_APLICAR` de P4 sin movimiento bancario, design §5). Verificar con pruebas de la devolución de 2 de 10 unidades (233.000), devolver más de lo facturado y factura pagada.
 - [ ] 3.2 Implementar la nota débito y la anulación de notas. Verificar con pruebas del ajuste de 119.000 y del rechazo al anular una nota débito ya pagada.
 
 ## 4. Documento soporte
@@ -53,5 +53,5 @@
 
 ## Workflow follow-up
 
-- Archivar `erp-tercero-en-asientos`, `erp-impuestos-y-retenciones` y, si se implementó antes, `erp-pagos-egresos` antes que este cambio.
+- ~~Archivar `erp-tercero-en-asientos` y `erp-impuestos-y-retenciones`~~ (archivados el 29 de noviembre de 2026). Archivar `erp-pagos-egresos` (con `--skip-specs`) cuando se verifiquen sus tareas 5.x en el navegador.
 - Conseguir con el área contable al menos tres XML reales de proveedores distintos para la tarea 5.1.

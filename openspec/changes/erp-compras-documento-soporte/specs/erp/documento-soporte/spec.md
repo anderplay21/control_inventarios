@@ -29,7 +29,7 @@ El documento soporte SHALL tener proveedor, fecha de la operación, forma y medi
 
 #### Scenario: Compra a persona natural
 - **WHEN** se emite un documento soporte por servicios de transporte de 800.000 a una persona natural no declarante, con ReteFuente de transporte de carga del 1 %
-- **THEN** el asiento debita la cuenta de fletes por 800.000 y acredita 236530 por 8.000 y 220505 por 792.000
+- **THEN** el asiento debita la cuenta de fletes por 800.000 y acredita 236525 por 8.000 y 220505 por 792.000
 
 ### Requirement: Código único y estado DIAN
 Cada documento soporte SHALL tener su CUDS calculado con la fórmula del anexo técnico y quedar en estado «Por transmitir». La transmisión a la DIAN MUST quedar declarada como interfaz sin implementar y el sistema MUST NOT mostrar el documento como transmitido.
@@ -50,7 +50,7 @@ Un documento soporte SHALL poder corregirse con una nota de ajuste que indique e
 
 #### Scenario: Ajuste por valor
 - **WHEN** se emite una nota de ajuste de 100.000 sobre un documento soporte de 800.000 con ReteFuente del 1 %
-- **THEN** el asiento debita 220505 por 99.000 y 236530 por 1.000 y acredita la cuenta de fletes por 100.000
+- **THEN** el asiento debita 220505 por 99.000 y 236525 por 1.000 y acredita la cuenta de fletes por 100.000
 
 #### Scenario: Sin motivo
 - **WHEN** se intenta emitir la nota sin motivo

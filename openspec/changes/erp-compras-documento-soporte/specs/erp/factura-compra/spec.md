@@ -55,7 +55,7 @@ Al guardar, la factura SHALL contabilizarse con el evento de compra: cada línea
 
 #### Scenario: Asiento de una compra de servicios
 - **WHEN** se registra una factura de mantenimiento por 1.000.000 a la cuenta 514510 con IVA 19 % y ReteFuente de servicios 4 %
-- **THEN** el asiento debita 514510 por 1.000.000 y 240810 por 190.000, y acredita 236530 por 40.000 y 220505 por 1.150.000
+- **THEN** el asiento debita 514510 por 1.000.000 y 240810 por 190.000, y acredita 236525 por 40.000 y 220505 por 1.150.000
 
 #### Scenario: Retenciones separadas
 - **WHEN** la factura tiene ReteFuente, ReteIVA y ReteICA

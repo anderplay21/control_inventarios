@@ -88,14 +88,14 @@ En «Anticipo a proveedor» y «Pago a cuentas contables», el egreso SHALL perm
 
 #### Scenario: Asiento con retención
 - **WHEN** se guarda el pago de honorarios de 1.000.000 con ReteFuente de 110.000
-- **THEN** el asiento debita 511035 por 1.000.000 y acredita 236525 por 110.000 y la cuenta bancaria por 890.000
+- **THEN** el asiento debita 511095 por 1.000.000 y acredita 236515 por 110.000 y la cuenta bancaria por 890.000
 
 ### Requirement: Retención asumida
 Cada retención SHALL poder marcarse como asumida. Una retención asumida MUST acreditarse al pasivo de retenciones, debitarse a la cuenta de impuestos asumidos y no reducir el valor neto pagado al proveedor.
 
 #### Scenario: ReteFuente asumida
 - **WHEN** se pagan honorarios por 1.000.000 con ReteFuente de 110.000 marcada como asumida
-- **THEN** el neto pagado es 1.000.000 y el asiento debita 511035 por 1.000.000 y 531520 por 110.000, y acredita 236525 por 110.000 y la cuenta bancaria por 1.000.000
+- **THEN** el neto pagado es 1.000.000 y el asiento debita 511095 por 1.000.000 y 531520 por 110.000, y acredita 236515 por 110.000 y la cuenta bancaria por 1.000.000
 
 ### Requirement: Neto positivo
 El valor neto del egreso (bruto − retenciones no asumidas) MUST ser mayor que cero.

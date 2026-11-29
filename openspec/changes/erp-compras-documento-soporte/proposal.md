@@ -30,7 +30,7 @@ Fuera de alcance: transmitir el documento soporte a la DIAN y los eventos RADIAN
 - `erp/compras-xml-dian`: importación de facturas electrónicas recibidas desde su XML.
 
 ### Modified Capabilities
-<!-- Ninguna con spec vigente. Si `erp-pagos-egresos` se archiva antes, `erp/pagos-egresos-registro` lee el saldo de la factura de compra con la función de saldo que este cambio amplía con las notas. -->
+<!-- Ninguna modificada en su texto. `erp/pagos-egresos-registro` y `erp/anticipos-proveedores` (ya en specs) leen el saldo de la factura de compra con `erp_egresos.saldo_proveedor`, que este cambio amplía con las notas. -->
 
 ## Impact
 
@@ -46,4 +46,4 @@ Fuera de alcance: transmitir el documento soporte a la DIAN y los eventos RADIAN
   - `main.py`: tablas, columnas, índices únicos y la conversión de las facturas existentes a una línea.
 - **Frontend:** sección Gastos con «Facturas de compra» y «Documento soporte», páginas nuevas `ERPFacturasCompra.tsx` y `ERPDocumentoSoporte.tsx`, diálogo de importación de XML y textos de idioma.
 - **Dependencias nuevas:** `defusedxml` en `backend/requirements.txt`.
-- **Dependencias de cambios:** requiere `erp-tercero-en-asientos` y `erp-impuestos-y-retenciones`. Conviene implementarlo después de `erp-pagos-egresos`, que agrega `tercero_id` a la factura de proveedor y la sección Gastos del menú.
+- **Dependencias de cambios:** requiere `erp-tercero-en-asientos` y `erp-impuestos-y-retenciones` (archivados el 29 de noviembre de 2026) y se apoya en `erp-pagos-egresos` (implementado), que ya agregó `tercero_id` a la factura de proveedor, `saldo_proveedor`, los anticipos a proveedor y la sección Gastos del menú.

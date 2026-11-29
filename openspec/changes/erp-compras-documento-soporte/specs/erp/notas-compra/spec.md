@@ -18,7 +18,7 @@ Una nota crédito SHALL disminuir el saldo de la factura y contabilizarse en sen
 
 #### Scenario: Devolución parcial
 - **WHEN** se devuelven 2 de 10 unidades de 100.000 con IVA 19 % de una línea a 143505, en una factura con ReteFuente de compras 2,5 %
-- **THEN** el asiento debita 220505 por 233.000 y 236540 por 5.000, y acredita 143505 por 200.000 y 240810 por 38.000, y el saldo de la factura baja 233.000
+- **THEN** el asiento debita 220505 por 233.000 y 236540 por 5.000, y acredita 143505 por 200.000 y 240820 por 38.000, y el saldo de la factura baja 233.000
 
 #### Scenario: Devolver más de lo facturado
 - **WHEN** se intentan devolver 12 unidades de una línea de 10
