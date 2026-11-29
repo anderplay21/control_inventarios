@@ -466,3 +466,46 @@ class ERPCuentaItem(Base, TimestampMixin):
     cuenta_inventario_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
     cuenta_costo_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
     cuenta_devolucion_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+
+
+# ── Tipos de comprobante y numeraciones contables ────────────────────────────
+
+class ERPTipoComprobanteCat(Base, TimestampMixin):
+    """Catálogo editable de tipos de comprobante por empresa (AC, CA, SI…).
+
+    Reemplaza al enum nativo `tipocomprobante`, que exige `ALTER TYPE` para
+    cada tipo nuevo. `tipo_base` es el valor del enum viejo que se sigue
+    escribiendo en `erp_comprobantes.tipo` mientras esa columna exista.
+    """
+
+    __tablename__ = "erp_tipos_comprobante"
+    __table_args__ = (sa.UniqueConstraint("empresa_id", "codigo", name="uq_erp_tipo_comprobante"),)
+
+    id = sa.Column(sa.Integer, primary_key=True, index=True)
+    empresa_id = sa.Column(sa.Integer, sa.ForeignKey("erp_empresas.id"), nullable=False)
+    codigo = sa.Column(sa.String(8), nullable=False)
+    nombre = sa.Column(sa.String(150), nullable=False)
+    tipo_base = sa.Column(sa.String(20), nullable=False, default="DIARIO")
+    # Los de sistema no se borran ni cambian de código (sí de nombre).
+    es_sistema = sa.Column(sa.Boolean, nullable=False, default=False)
+    activo = sa.Column(sa.Boolean, nullable=False, default=True)
+    descripcion = sa.Column(sa.String(300))
+
+
+class ERPNumeracionContable(Base, TimestampMixin):
+    """Una numeración de un tipo de comprobante. El contador vive en
+    `erp_consecutivos (empresa_id, prefijo, anio)`: la numeración solo dice qué
+    prefijo usa el tipo y cuál es la preferida (índice único parcial
+    `ux_numeracion_preferida`, main.py)."""
+
+    __tablename__ = "erp_numeraciones_contables"
+    __table_args__ = (sa.UniqueConstraint("empresa_id", "prefijo", name="uq_erp_numeracion_prefijo"),)
+
+    id = sa.Column(sa.Integer, primary_key=True, index=True)
+    empresa_id = sa.Column(sa.Integer, sa.ForeignKey("erp_empresas.id"), nullable=False)
+    tipo_comprobante_id = sa.Column(sa.Integer, sa.ForeignKey("erp_tipos_comprobante.id"), nullable=False,
+                                    index=True)
+    nombre = sa.Column(sa.String(150), nullable=False)
+    prefijo = sa.Column(sa.String(8), nullable=False)
+    preferida = sa.Column(sa.Boolean, nullable=False, default=False)
+    activa = sa.Column(sa.Boolean, nullable=False, default=True)

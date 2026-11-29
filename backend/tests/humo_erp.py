@@ -662,6 +662,88 @@ async def principal():
             if rb.status_code != 200 or not rb.json().get("cuadra"):
                 fallos.append("el balance de comprobación no cuadra después de impuestos y retenciones")
 
+        # ── Tipos de comprobante y cierre anual ──
+        #
+        # En un año viejo sin períodos (cada corrida usa uno distinto): ingreso y
+        # gasto manuales → cerrar el año → factura en el año cerrado (rechazo) →
+        # reabrir → cerrar otra vez → trasladar. El ESF cuadra en cada paso.
+        rt = revisar("GET  /erp/contabilidad/tipos-comprobante", await c.get(
+            API + "/erp/contabilidad/tipos-comprobante", params={"empresa_id": eid, "solo_manual": True}))
+        tipos = {x["codigo"]: x for x in rt.json()} if rt.status_code == 200 else {}
+        revisar("GET  /erp/contabilidad/numeraciones", await c.get(
+            API + "/erp/contabilidad/numeraciones", params={"empresa_id": eid}))
+        async with AsyncSessionLocal() as s:
+            await s.execute(text('SET search_path TO "%s"' % ESQUEMA))
+            anio = (await s.execute(text(
+                "SELECT y FROM generate_series(2001, 2020) y WHERE NOT EXISTS (SELECT 1 FROM erp_periodos "
+                "WHERE empresa_id = :e AND anio IN (y, y + 1)) ORDER BY y LIMIT 1"), {"e": eid})).scalar()
+            cuentas = dict((await s.execute(text(
+                "SELECT codigo, id FROM erp_plan_cuentas WHERE empresa_id = :e AND codigo IN "
+                "('111005', '413500', '539995')"), {"e": eid})).all())
+        if anio is None or len(cuentas) < 3 or not {"CD", "AC"} <= set(tipos):
+            fallos.append("no hay año libre, cuentas o tipos para la prueba de cierre")
+        else:
+            corte = "%d-12-31" % anio
+
+            async def esf_cuadra(paso):
+                re_ = await c.get(API + "/erp/contabilidad/estado-situacion",
+                                  params={"empresa_id": eid, "hasta": corte})
+                if re_.status_code != 200 or not re_.json()["actual"].get("cuadra"):
+                    fallos.append("el ESF de %d no cuadra %s" % (anio, paso))
+
+            def manual(tipo, fecha, debito, credito, valor):
+                return c.post(API + "/erp/contabilidad/comprobantes/v2", json={
+                    "empresa_id": eid, "tipo_comprobante_id": tipos[tipo]["id"], "fecha": fecha,
+                    "concepto": "Humo de cierre", "lineas": [
+                        {"cuenta_id": cuentas[debito], "debito": valor},
+                        {"cuenta_id": cuentas[credito], "credito": valor}]})
+
+            revisar("POST /erp/contabilidad/comprobantes/v2 (ingreso CD)",
+                    await manual("CD", "%d-05-10" % anio, "111005", "413500", 900000), (201,))
+            rg = revisar("POST /erp/contabilidad/comprobantes/v2 (gasto AC)",
+                         await manual("AC", "%d-08-20" % anio, "539995", "111005", 250000), (201,))
+            if rg.status_code == 201 and not rg.json()["numero"].startswith("AC-%d-" % anio):
+                fallos.append("el ajuste manual no se numeró con AC-%d-" % anio)
+            revisar("POST /erp/contabilidad/comprobantes/v2 (descuadrado)", await c.post(
+                API + "/erp/contabilidad/comprobantes/v2", json={
+                    "empresa_id": eid, "tipo_comprobante_id": tipos["AC"]["id"], "fecha": "%d-08-21" % anio,
+                    "lineas": [{"cuenta_id": cuentas["539995"], "debito": 100},
+                               {"cuenta_id": cuentas["111005"], "credito": 90}]}), (422,))
+            await esf_cuadra("antes del cierre")
+            CI = API + "/erp/contabilidad/cierre/%d" % anio
+            revisar("GET  /erp/contabilidad/cierre/{anio}", await c.get(CI, params={"empresa_id": eid}))
+            rc_ = revisar("POST /erp/contabilidad/cierre/{anio}/cerrar",
+                          await c.post(CI + "/cerrar", json={"empresa_id": eid}))
+            await esf_cuadra("después del cierre")
+            rb = await c.get(API + "/erp/contabilidad/balance-comprobacion", params={
+                "empresa_id": eid, "desde": "%d-01-01" % anio, "hasta": corte, "cierre_anual": True})
+            if rb.status_code == 200:
+                final = {x["codigo"]: x["saldo_final_debito"] - x["saldo_final_credito"] for x in rb.json()["filas"]}
+                if final.get("413500") or final.get("539995") or abs(final.get("360505", 0) + 650000) > 0.01:
+                    fallos.append("el cierre de %d no dejó la utilidad de 650.000 en la 360505" % anio)
+            rf = await c.post(API + "/erp/ingresos/facturas", json={
+                "empresa_id": eid, "cliente_identificacion": "800197268", "cliente_nombre": "Tercero de humo",
+                "fecha": "%d-12-15" % anio, "lineas": [
+                    {"descripcion": "En año cerrado", "cantidad": 1, "precio_unitario": 1000}]})
+            print(("  ok  " if rf.status_code >= 400 else "FALLA ")
+                  + "POST /erp/ingresos/facturas en año cerrado (rechazo)  ->  %s" % rf.status_code)
+            if rf.status_code < 400:
+                fallos.append("se pudo facturar en el año cerrado %d" % anio)
+            revisar("POST /erp/contabilidad/cierre/{anio}/reabrir (sin motivo)",
+                    await c.post(CI + "/reabrir", json={"empresa_id": eid}), (422,))
+            revisar("POST /erp/contabilidad/cierre/{anio}/reabrir", await c.post(
+                CI + "/reabrir", json={"empresa_id": eid, "motivo": "Prueba de humo"}))
+            await esf_cuadra("después de reabrir")
+            revisar("POST /erp/contabilidad/cierre/{anio}/cerrar (otra vez)",
+                    await c.post(CI + "/cerrar", json={"empresa_id": eid}))
+            revisar("POST /erp/contabilidad/cierre/{anio}/trasladar",
+                    await c.post(CI + "/trasladar", json={"empresa_id": eid}))
+            corte = "%d-01-31" % (anio + 1)
+            await esf_cuadra("después del traslado")
+            revisar("GET  /erp/contabilidad/cierre/{anio}/terceros",
+                    await c.get(CI + "/terceros", params={"empresa_id": eid}))
+            print("      cierre de prueba en %d: %s" % (anio, rc_.json().get("numero") if rc_.status_code == 200 else "—"))
+
         # ── Libros ──
         revisar("GET  /erp/contabilidad/balance-comprobacion",
                 await c.get(API + "/erp/contabilidad/balance-comprobacion",

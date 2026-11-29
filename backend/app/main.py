@@ -1340,6 +1340,10 @@ async def _migrar_esquema(esquema: str) -> None:
             ("erp_lineas_oc", "cantidad_facturada", "NUMERIC(12,4) DEFAULT 0 NOT NULL"),
             ("erp_empresas", "agente_reteiva", "BOOLEAN DEFAULT false NOT NULL"),
             ("erp_empresas", "agente_reteica", "BOOLEAN DEFAULT false NOT NULL"),
+            # ERP · tipos de comprobante y numeraciones contables (las tablas las
+            # crea `create_all`); el enum `tipo` queda deprecado.
+            ("erp_comprobantes", "tipo_comprobante_id", "INTEGER REFERENCES erp_tipos_comprobante(id)"),
+            ("erp_comprobantes", "numeracion_id", "INTEGER REFERENCES erp_numeraciones_contables(id)"),
             # ERP · tercero en los asientos: la línea apunta al tercero y la
             # cuenta dice si lo exige. `tercero` (texto) queda como histórico.
             ("erp_comprobante_lineas", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
@@ -2633,6 +2637,27 @@ async def _migrar_esquema(esquema: str) -> None:
                     f"CREATE UNIQUE INDEX IF NOT EXISTS {nombre} ON erp_facturas_proveedor "
                     f"{columnas} WHERE {condicion}"))
 
+        # Tipos de comprobante: una sola numeración preferida por tipo, y el
+        # número del comprobante único por empresa (además de `uq_comprobante`,
+        # que incluye el tipo). Con duplicados no se crea: se avisa y no se
+        # renumera nada.
+        if (await conn.execute(text("SELECT to_regclass('erp_numeraciones_contables')"))).scalar():
+            await conn.execute(text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS ux_numeracion_preferida "
+                "ON erp_numeraciones_contables (tipo_comprobante_id) WHERE preferida"))
+        if not (await conn.execute(text("SELECT to_regclass('uq_comprobante_numero')"))).scalar():
+            repetidos = (await conn.execute(text(
+                "SELECT empresa_id, numero, count(*) FROM erp_comprobantes "
+                "GROUP BY empresa_id, numero HAVING count(*) > 1 LIMIT 20"))).all()
+            if repetidos:
+                logging.getLogger("uvicorn.error").warning(
+                    "Comprobantes con número repetido en «%s»: no se crea uq_comprobante_numero %s",
+                    esquema, [tuple(r) for r in repetidos])
+            else:
+                await conn.execute(text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_comprobante_numero "
+                    "ON erp_comprobantes (empresa_id, numero)"))
+
         # Los consecutivos dejan de deducirse del máximo de los comprobantes.
         # Para que la numeración siga donde iba, se siembra la tabla con lo que
         # ya está emitido. Sin esto el primer comprobante después de actualizar
@@ -2678,6 +2703,10 @@ async def _migrar_esquema(esquema: str) -> None:
                 "SELECT id FROM erp_empresas WHERE activo = true"))).all()
             for (empresa_id,) in empresas:
                 await erp_semilla.sembrar_empresa(db, empresa_id)
+            # Los comprobantes anteriores al catálogo de tipos quedan con su
+            # tipo y su numeración, sin cambiar ningún número.
+            from app.core import erp_tipos_comprobante
+            await erp_tipos_comprobante.rellenar_comprobantes(db)
             await db.commit()
         except Exception as e:   # noqa: BLE001
             # Igual que arriba: es parametrización conveniente, no algo sin lo

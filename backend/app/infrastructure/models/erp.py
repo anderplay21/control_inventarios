@@ -222,6 +222,10 @@ class ERPComprobante(Base, TimestampMixin):
     empresa_id      = Column(Integer, ForeignKey("erp_empresas.id"), nullable=True)
     numero          = Column(String(50), nullable=False, index=True)
     tipo            = Column(Enum(TipoComprobante), nullable=False)
+    # El tipo del catálogo (erp_tipos_comprobante) y la numeración con que se
+    # numeró. `tipo` (enum) queda deprecado: se sigue llenando con el tipo base.
+    tipo_comprobante_id = Column(Integer, ForeignKey("erp_tipos_comprobante.id"), nullable=True)
+    numeracion_id   = Column(Integer, ForeignKey("erp_numeraciones_contables.id"), nullable=True)
     fecha           = Column(Date, nullable=False)
     concepto        = Column(String(500), nullable=False)
     estado          = Column(Enum(EstadoComprobante), nullable=False, default=EstadoComprobante.BORRADOR)

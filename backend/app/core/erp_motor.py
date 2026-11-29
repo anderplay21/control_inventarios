@@ -122,19 +122,25 @@ class ErrorContable(HTTPException):
 
 # ─── Períodos ─────────────────────────────────────────────────────────────────
 
-async def periodo_de(db: AsyncSession, empresa_id: int, fecha: date) -> ERPPeriodo:
+async def periodo_de(db: AsyncSession, empresa_id: int, fecha: date,
+                     mes: Optional[int] = None) -> ERPPeriodo:
     """El período de esa fecha, creándolo abierto si es el primero.
 
     Se crea al vuelo en vez de exigir que alguien abra cada mes a mano: obligar a
     abrir el período antes de poder facturar el día 1 es fricción que no protege
     de nada. Lo que sí protege es que no se pueda contabilizar en uno CERRADO, y
     eso es una decisión explícita de alguien.
+
+    `mes` explícito solo para el 0 (apertura) y el 13 (cierre anual); por
+    omisión, el mes de la fecha.
     """
+    mes = fecha.month if mes is None else mes
+
     def _buscar():
         return db.execute(select(ERPPeriodo).where(
             ERPPeriodo.empresa_id == empresa_id,
             ERPPeriodo.anio == fecha.year,
-            ERPPeriodo.mes == fecha.month))
+            ERPPeriodo.mes == mes))
 
     periodo = (await _buscar()).scalar_one_or_none()
     if periodo is not None:
@@ -149,23 +155,23 @@ async def periodo_de(db: AsyncSession, empresa_id: int, fecha: date) -> ERPPerio
         "INSERT INTO erp_periodos (empresa_id, anio, mes, estado, created_at, updated_at) "
         "VALUES (:e, :a, :m, 'ABIERTO', now(), now()) "
         "ON CONFLICT (empresa_id, anio, mes) DO NOTHING"),
-        {"e": empresa_id, "a": fecha.year, "m": fecha.month})
+        {"e": empresa_id, "a": fecha.year, "m": mes})
 
     # Se relee en vez de confiar en lo insertado: si ganó la otra transacción, el
     # período existente es el que manda —y podría estar CERRADO—.
     periodo = (await _buscar()).scalar_one_or_none()
     if periodo is None:
         raise ErrorContable(
-            f"No se pudo abrir el período {fecha.year}-{fecha.month:02d}.")
+            f"No se pudo abrir el período {fecha.year}-{mes:02d}.")
     return periodo
 
 
 async def exigir_periodo_abierto(db: AsyncSession, empresa_id: int,
-                                 fecha: date) -> ERPPeriodo:
-    periodo = await periodo_de(db, empresa_id, fecha)
+                                 fecha: date, mes: Optional[int] = None) -> ERPPeriodo:
+    periodo = await periodo_de(db, empresa_id, fecha, mes)
     if periodo.estado != "ABIERTO":
         raise ErrorContable(
-            f"El período {fecha.year}-{fecha.month:02d} está "
+            f"El período {fecha.year}-{periodo.mes:02d} está "
             f"{periodo.estado.lower()}. Reábralo si de verdad hay que registrar "
             f"algo ahí; quedará constancia de quién lo hizo y por qué.")
     return periodo
@@ -526,7 +532,7 @@ async def asentar(
     db: AsyncSession, *,
     empresa_id: int,
     evento: str,
-    tipo: TipoComprobante,
+    tipo: Any,
     fecha: date,
     concepto: str,
     lineas: Sequence[Linea],
@@ -540,6 +546,8 @@ async def asentar(
     contabilizar: bool = True,
     permitir_generico: bool = False,
     exigir_tercero: bool = True,
+    numeracion_id: Optional[int] = None,
+    periodo_mes: Optional[int] = None,
 ) -> ERPComprobante:
     """Convierte un hecho económico en un comprobante contable.
 
@@ -553,14 +561,30 @@ async def asentar(
 
     Cualquier fallo levanta `ErrorContable` y tumba la transacción de quien
     llama. Eso es lo que impide que quede un documento sin su asiento.
+
+    `tipo` es un código del catálogo de tipos de comprobante («CD», «AC»,
+    «CA»…) o, por compatibilidad, un `TipoComprobante`: INGRESO numera con RC,
+    EGRESO con CE y el resto con CD, como siempre. `numeracion_id` elige otra
+    numeración del tipo (por omisión, la preferida). `periodo_mes` solo para el
+    13 (cierre anual) y el 0 (apertura).
     """
+    from app.core import erp_tipos_comprobante as tipos_cat
+    if isinstance(tipo, TipoComprobante):
+        tipo_cat, numeracion = await tipos_cat.resolver(
+            db, empresa_id, tipos_cat.codigo_de_enum(tipo), numeracion_id)
+        tipo_enum = tipo
+    else:
+        tipo_cat, numeracion = await tipos_cat.resolver(db, empresa_id, str(tipo), numeracion_id)
+        tipo_enum = TipoComprobante(tipo_cat.tipo_base)
+    mes = fecha.month if periodo_mes is None else periodo_mes
+
     vivas = [ln for ln in lineas if ln.debito or ln.credito]
     if not vivas:
         raise ErrorContable(
             f"El asiento de «{concepto}» no tiene ninguna línea con importe. "
             f"Un documento en cero no produce contabilidad.")
 
-    await exigir_periodo_abierto(db, empresa_id, fecha)
+    await exigir_periodo_abierto(db, empresa_id, fecha, mes)
 
     # Se resuelven TODAS las cuentas antes de escribir. Si falta una regla, se
     # falla sin haber dejado medio comprobante.
@@ -606,13 +630,15 @@ async def asentar(
     if regeneradas:
         await validar_lineas(db, empresa_id, resueltas, exigir_tercero=exigir_tercero)
 
-    numero = await siguiente_numero(db, empresa_id, tipo, fecha.year)
+    numero = await siguiente_numero(db, empresa_id, None, fecha.year, prefijo=numeracion.prefijo)
     ahora = datetime.now(timezone.utc)
 
     comp = ERPComprobante(
         empresa_id=empresa_id,
         numero=numero,
-        tipo=tipo,
+        tipo=tipo_enum,
+        tipo_comprobante_id=tipo_cat.id,
+        numeracion_id=numeracion.id,
         fecha=fecha,
         concepto=concepto,
         referencia=documento_numero,
@@ -620,7 +646,7 @@ async def asentar(
                 else EstadoComprobante.BORRADOR),
         total_debito=total_debito,
         total_credito=total_credito,
-        periodo=f"{fecha.year}-{fecha.month:02d}",
+        periodo=f"{fecha.year}-{mes:02d}",
         creado_por=usuario,
         contabilizado_por=usuario if contabilizar else None,
         contabilizado_en=ahora if contabilizar else None,
@@ -656,7 +682,8 @@ async def asentar(
 
 
 async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
-                   motivo: str) -> ERPComprobante:
+                   motivo: str, fecha: Optional[date] = None,
+                   periodo_mes: Optional[int] = None) -> ERPComprobante:
     """Anula un comprobante creando su contrario, no borrándolo.
 
     Un asiento contabilizado no se modifica ni se borra: se reversa. Borrarlo
@@ -664,6 +691,9 @@ async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
     libro de un mes cerrado cambió. El contrario entra en la fecha de HOY y no en
     la del original, porque revertir en un período ya cerrado volvería a
     invalidar una declaración presentada.
+
+    `fecha` y `periodo_mes` explícitos solo para reabrir el año: el reverso
+    del cierre anual va el 31 de diciembre en el período 13.
     """
     original = await db.get(ERPComprobante, comprobante_id)
     if original is None:
@@ -679,8 +709,8 @@ async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
     if not lineas:
         raise ErrorContable("Ese comprobante no tiene líneas que reversar.")
 
-    hoy = hoy_colombia()
-    await exigir_periodo_abierto(db, original.empresa_id, hoy)
+    hoy = fecha or hoy_colombia()
+    await exigir_periodo_abierto(db, original.empresa_id, hoy, periodo_mes)
 
     contrarias = [
         Linea("reversion", debito=ln.credito, credito=ln.debito,
@@ -694,9 +724,17 @@ async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
         for ln in lineas
     ]
 
+    # El contrario va con el mismo tipo del catálogo (un CA se reversa con un
+    # CA); los anteriores al catálogo, con su enum, como siempre.
+    tipo_reverso = original.tipo
+    if original.tipo_comprobante_id:
+        from app.infrastructure.models.erp_nucleo import ERPTipoComprobanteCat
+        cat = await db.get(ERPTipoComprobanteCat, original.tipo_comprobante_id)
+        if cat is not None:
+            tipo_reverso = cat.codigo
     reverso = await asentar(
         db, empresa_id=original.empresa_id, evento="REVERSION",
-        tipo=original.tipo, fecha=hoy,
+        tipo=tipo_reverso, fecha=hoy, periodo_mes=periodo_mes,
         concepto=f"Reversión de {original.numero}: {motivo.strip()}",
         lineas=contrarias, usuario=usuario,
         documento_tipo="comprobante", documento_id=original.id,
@@ -889,19 +927,22 @@ async def registrar_evento(
 # Vive acá y no en la base porque es la gramática del motor —qué significa cada
 # papel—, no configuración del negocio: la CUENTA sí se configura, el hecho de
 # que la cartera se debite al facturar, no.
+# El primer elemento es el código del tipo de comprobante (catálogo
+# erp_tipos_comprobante). APERTURA sigue como enum: los saldos iniciales
+# numeran con CD desde antes del catálogo.
 NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
     # `impuesto_generado` / `impuesto_descontable` son los impuestos que no son
     # IVA (INC, ICUI, ICL): su cuenta sale del catálogo de impuestos.
-    "VENTA_FACTURA": (TipoComprobante.DIARIO, {
+    "VENTA_FACTURA": ("CD", {
         "cartera": "D", "ingreso": "C", "iva_generado": "C", "impuesto_generado": "C",
         "retefuente": "D", "reteica": "D", "reteiva": "D",
         "descuento": "D", "anticipo_aplicado": "D",
     }),
-    "VENTA_NOTA_CREDITO": (TipoComprobante.DIARIO, {
+    "VENTA_NOTA_CREDITO": ("CD", {
         "cartera": "C", "ingreso": "D", "iva_generado": "D", "impuesto_generado": "D",
     }),
     # Espejo de la nota crédito: aumenta lo que el cliente debe por una factura.
-    "VENTA_NOTA_DEBITO": (TipoComprobante.DIARIO, {
+    "VENTA_NOTA_DEBITO": ("CD", {
         "cartera": "D", "ingreso": "C", "iva_generado": "C", "impuesto_generado": "C",
     }),
     # «Cerrar sin pago»: el saldo de la factura se da por perdido. La cartera sale
@@ -909,13 +950,13 @@ NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
     # tratamiento es otro y se configura con su propia regla. El mismo valor
     # queda en cuentas de orden (control / por contra) para seguir la gestión de
     # cobro de lo castigado.
-    "CASTIGO_CARTERA": (TipoComprobante.DIARIO, {
+    "CASTIGO_CARTERA": ("CD", {
         "gasto_castigo": "D", "cartera": "C",
         "control_castigo": "D", "contra_castigo": "C",
     }),
     # `retencion_asumida`: el gasto de una retención que la empresa paga sin
     # descontarla al proveedor; la contrapartida es la retención practicada.
-    "COMPRA_FACTURA": (TipoComprobante.DIARIO, {
+    "COMPRA_FACTURA": ("CD", {
         "gasto": "D", "inventario": "D", "iva_descontable": "D", "impuesto_descontable": "D",
         "proveedor": "C", "retefuente": "C", "reteica": "C", "reteiva": "C",
         "retencion_asumida": "D", "por_facturar": "D",
@@ -923,70 +964,70 @@ NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
     # Gastos · Facturas de compra. La nota débito y el documento soporte son una
     # compra más; la nota crédito y la nota de ajuste del documento soporte, su
     # contrario (incluidas las retenciones que se reversan).
-    "COMPRA_NOTA_DEBITO": (TipoComprobante.DIARIO, {
+    "COMPRA_NOTA_DEBITO": ("CD", {
         "gasto": "D", "inventario": "D", "iva_descontable": "D", "impuesto_descontable": "D",
         "proveedor": "C", "retefuente": "C", "reteica": "C", "reteiva": "C",
         "retencion_asumida": "D", "por_facturar": "D",
     }),
-    "COMPRA_DOCUMENTO_SOPORTE": (TipoComprobante.DIARIO, {
+    "COMPRA_DOCUMENTO_SOPORTE": ("CD", {
         "gasto": "D", "inventario": "D", "iva_descontable": "D", "impuesto_descontable": "D",
         "proveedor": "C", "retefuente": "C", "reteica": "C", "reteiva": "C",
         "retencion_asumida": "D", "por_facturar": "D",
     }),
-    "COMPRA_NOTA_CREDITO": (TipoComprobante.DIARIO, {
+    "COMPRA_NOTA_CREDITO": ("CD", {
         # `anticipo`: lo que la nota excede del saldo de una factura ya pagada
         # queda como saldo a favor del proveedor (133005).
         "proveedor": "D", "anticipo": "D", "gasto": "C", "inventario": "C", "iva_descontable": "C",
         "impuesto_descontable": "C", "por_facturar": "C",
         "retefuente": "D", "reteica": "D", "reteiva": "D", "retencion_asumida": "C",
     }),
-    "COMPRA_NOTA_AJUSTE_DS": (TipoComprobante.DIARIO, {
+    "COMPRA_NOTA_AJUSTE_DS": ("CD", {
         # `anticipo`: lo que la nota excede del saldo de una factura ya pagada
         # queda como saldo a favor del proveedor (133005).
         "proveedor": "D", "anticipo": "D", "gasto": "C", "inventario": "C", "iva_descontable": "C",
         "impuesto_descontable": "C", "por_facturar": "C",
         "retefuente": "D", "reteica": "D", "reteiva": "D", "retencion_asumida": "C",
     }),
-    "RECAUDO_CLIENTE": (TipoComprobante.INGRESO, {
+    "RECAUDO_CLIENTE": ("RC", {
         "banco": "D", "caja": "D", "cartera": "C",
         "descuento": "D", "retefuente": "D", "reteiva": "D", "reteica": "D",
     }),
     # Pagos recibidos. El anticipo es un pasivo: el dinero entra pero todavía
     # no es venta. Se convierte en cobro de cartera al aplicarlo a una factura,
     # y la venta la reconoce la factura, nunca el anticipo.
-    "ANTICIPO_CLIENTE": (TipoComprobante.INGRESO, {
+    "ANTICIPO_CLIENTE": ("RC", {
         "banco": "D", "caja": "D", "retefuente": "D", "reteiva": "D", "reteica": "D",
         "anticipo": "C",
     }),
     # Dinero que no viene de una venta. La cuenta del crédito la elige quien
     # registra (`contrapartida` va siempre con `cuenta_id`).
-    "OTRO_INGRESO": (TipoComprobante.INGRESO, {
+    "OTRO_INGRESO": ("RC", {
         "banco": "D", "caja": "D", "retefuente": "D", "reteiva": "D", "reteica": "D",
         "contrapartida": "C",
     }),
-    "APLICACION_ANTICIPO": (TipoComprobante.DIARIO, {
+    "APLICACION_ANTICIPO": ("CD", {
         "anticipo": "D", "cartera": "C",
     }),
-    "PAGO_PROVEEDOR": (TipoComprobante.EGRESO, {
+    "PAGO_PROVEEDOR": ("CE", {
         "proveedor": "D", "banco": "C", "caja": "C", "descuento": "C",
         "retefuente": "C", "reteica": "C", "reteiva": "C", "retencion_asumida": "D",
     }),
     # Gastos · Pagos. El anticipo a proveedor es un ACTIVO (133005): el dinero
     # sale pero todavía no es gasto. Se cruza contra proveedores al aplicarlo a
     # una factura de compra, y el gasto lo reconoce la factura.
-    "ANTICIPO_PROVEEDOR": (TipoComprobante.EGRESO, {
+    "ANTICIPO_PROVEEDOR": ("CE", {
         "anticipo": "D", "banco": "C", "caja": "C",
         "retefuente": "C", "reteiva": "C", "reteica": "C", "retencion_asumida": "D",
     }),
     # Pago directo a cuentas contables (un gasto sin factura causada). La
     # cuenta del débito la elige quien registra (`contrapartida` va siempre
     # con `cuenta_id`).
-    "OTRO_EGRESO": (TipoComprobante.EGRESO, {
+    "OTRO_EGRESO": ("CE", {
         "contrapartida": "D", "iva_descontable": "D", "impuesto_descontable": "D",
         "banco": "C", "caja": "C",
         "retefuente": "C", "reteiva": "C", "reteica": "C", "retencion_asumida": "D",
     }),
-    "APLICACION_ANTICIPO_PROVEEDOR": (TipoComprobante.DIARIO, {
+    "APLICACION_ANTICIPO_PROVEEDOR": ("CD", {
         "proveedor": "D", "anticipo": "C",
     }),
     # La carga de saldos de apertura. Sus líneas van con cuenta explícita; el
@@ -995,41 +1036,51 @@ NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
     "SALDOS_INICIALES": (TipoComprobante.APERTURA, {
         "ajuste_saldos_iniciales": "*",
     }),
-    "INVENTARIO_SALIDA": (TipoComprobante.DIARIO, {
+    # Cierre anual (período 13): las cuentas de resultado van con cuenta
+    # explícita; la diferencia, a la utilidad o a la pérdida del ejercicio.
+    "CIERRE_ANUAL": ("CA", {
+        "utilidad_ejercicio": "C", "perdida_ejercicio": "D",
+    }),
+    # Traslado del resultado a ejercicios anteriores.
+    "TRASLADO_RESULTADO": ("CA", {
+        "utilidad_ejercicio": "D", "utilidades_acumuladas": "C",
+        "perdidas_acumuladas": "D", "perdida_ejercicio": "C",
+    }),
+    "INVENTARIO_SALIDA": ("CD", {
         "costo_venta": "D", "inventario": "C",
     }),
-    "INVENTARIO_ENTRADA": (TipoComprobante.DIARIO, {
+    "INVENTARIO_ENTRADA": ("CD", {
         "inventario": "D", "proveedor": "C", "gasto": "C", "por_facturar": "C",
     }),
     # La mercancía vendida que el cliente devuelve y vuelve a la bodega.
-    "INVENTARIO_DEVOLUCION": (TipoComprobante.DIARIO, {
+    "INVENTARIO_DEVOLUCION": ("CD", {
         "inventario": "D", "costo_venta": "C",
     }),
     # Lo que el conteo o un ajuste encuentra de menos (o da de baja) y de más.
-    "INVENTARIO_MERMA": (TipoComprobante.DIARIO, {
+    "INVENTARIO_MERMA": ("CD", {
         "merma": "D", "inventario": "C",
     }),
-    "INVENTARIO_SOBRANTE": (TipoComprobante.DIARIO, {
+    "INVENTARIO_SOBRANTE": ("CD", {
         "inventario": "D", "sobrante": "C",
     }),
-    "NOMINA_LIQUIDACION": (TipoComprobante.DIARIO, {
+    "NOMINA_LIQUIDACION": ("CD", {
         "gasto_nomina": "D", "salud": "C", "pension": "C", "retefuente": "C",
         "neto_pagar": "C", "prestaciones": "C", "parafiscales": "C",
     }),
-    "ACTIVO_DEPRECIACION": (TipoComprobante.DIARIO, {
+    "ACTIVO_DEPRECIACION": ("CD", {
         "gasto_depreciacion": "D", "depreciacion_acumulada": "C",
     }),
-    "SERVICIO_EJECUTADO": (TipoComprobante.DIARIO, {
+    "SERVICIO_EJECUTADO": ("CD", {
         "cartera": "D", "ingreso": "C", "iva_generado": "C", "costo": "D",
     }),
     # Venta de contado en mostrador: un solo comprobante con el cobro (caja o
     # banco según el medio), el ingreso, el IVA y el costo de lo que salió.
-    "POS_VENTA": (TipoComprobante.INGRESO, {
+    "POS_VENTA": ("RC", {
         "caja": "D", "banco": "D", "ingreso": "C", "iva_generado": "C",
         "impuesto_generado": "C", "costo_venta": "D", "inventario": "C",
     }),
     # Su inverso: se devuelve el dinero y la mercancía vuelve al inventario.
-    "POS_DEVOLUCION": (TipoComprobante.EGRESO, {
+    "POS_DEVOLUCION": ("CE", {
         "caja": "C", "banco": "C", "devolucion": "D", "iva_generado": "D",
         "impuesto_generado": "D", "costo_venta": "C", "inventario": "D",
     }),

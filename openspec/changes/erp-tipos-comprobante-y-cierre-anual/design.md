@@ -122,3 +122,15 @@ Depende de `erp-tercero-en-asientos` (`tercero_id` en la línea).
 1. Arranque: crear tablas, columnas y `maneja_tercero`; sembrar tipos y numeraciones por empresa; rellenar `tipo_comprobante_id`/`numeracion_id`; crear el índice único si no hay duplicados.
 2. Desplegar el motor por código. Los módulos externos siguen pasando `TipoComprobante` y funcionan por la traducción.
 3. Rollback: las columnas nuevas son nulas y la vieja se sigue llenando, así que volver a la versión anterior no pierde datos.
+
+## Notas de implementación
+
+- **`exige_tercero` en vez de `maneja_tercero`.** La marca que pide §12 ya existe desde `erp-tercero-en-asientos` (`ERPPlanCuenta.exige_tercero`, sembrada por prefijo). No se agregó una columna nueva: la verificación por tercero y el comprobante manual usan esa.
+- **El enum viejo conserva el prefijo.** `asentar` con un `TipoComprobante` numera INGRESO con RC, EGRESO con CE y todo lo demás con CD, como antes. La columna `tipo` guarda el enum que se pasó (no el `tipo_base` del catálogo), porque los saldos iniciales se filtran por `APERTURA` y numeran con CD.
+- **Rutas en archivo aparte.** Las de tipos, numeraciones, comprobante v2 y cierre están en `api/v1/endpoints/erp_contable_cierre.py`, montado bajo el mismo prefijo `/erp/contabilidad`.
+- **El CA no exige tercero.** Las líneas del cierre anual van por cuenta y centro de costo, sin tercero (`exigir_tercero=False`). Las cuentas de resultado no exigen tercero, y la 3605 tampoco.
+- **Reabrir el año con traslado vigente se rechaza.** Antes hay que anular el traslado; si no, la utilidad quedaría trasladada dos veces al volver a cerrar.
+- **El mes 13 no se reabre desde Períodos.** `reabrir_periodo` rechaza el 13 y, con un CA vigente, también diciembre: el único camino es «Reabrir año».
+- **`exigir_periodo_abierto(fecha, mes=None)`.** El mes explícito es opcional y solo se usa para el 13; los llamadores existentes no cambian.
+- **La memoria de tipos se descarta tras un rollback.** `erp_tipos_comprobante.resolver` guarda en `db.info` el par (tipo, numeración); si un rollback los expiró, se vuelven a buscar.
+- **Balance con «Cierre anual».** El balance de prueba vive en `PanelLibros` (`pages/erp/nucleo.tsx`), no en `ERPReportes.tsx`; la opción se agregó ahí. Las pantallas nuevas no usan claves de idioma: las del ERP contable escriben el texto directamente, igual que el resto de `ERPContabilidad`.

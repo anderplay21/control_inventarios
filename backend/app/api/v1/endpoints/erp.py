@@ -777,9 +777,11 @@ async def listar_comprobantes(
 
 @router.post("/contabilidad/comprobantes", response_model=ComprobanteResponse, status_code=201)
 async def crear_comprobante(data: ComprobanteCreate, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    """Comprobante manual, con las mismas validaciones que los automáticos:
-    período abierto, cuentas de movimiento de la empresa, tercero donde la
-    cuenta lo exige (nunca el genérico) y débitos iguales a créditos."""
+    """Ruta anterior del comprobante manual. Delega en el comprobante manual
+    del catálogo de tipos (`/contabilidad/comprobantes/v2`): el `numero` que
+    llegue se ignora y lo asigna la numeración preferida del tipo. Queda en
+    borrador, como antes, hasta contabilizarlo."""
+    from app.core import erp_tipos_comprobante
     empresa_id = await _empresa_de(db, data.empresa_id)
     lineas = []
     for n, l in enumerate(data.lineas, start=1):
@@ -792,31 +794,19 @@ async def crear_comprobante(data: ComprobanteCreate, db: AsyncSession = Depends(
                     "contabilidad": f"El tercero «{l.tercero}» de la línea {n} no existe. "
                                     f"Regístrelo en Terceros o elíjalo de la lista.",
                     "linea": n, "tercero": "no encontrado"})
-        lineas.append(erp_motor.Linea(
-            "manual", debito=l.debito, credito=l.credito, cuenta_id=l.cuenta_id,
-            centro_costo_id=l.centro_costo_id, concepto=l.concepto,
-            tercero_id=tercero_id))
-
-    await erp_motor.exigir_periodo_abierto(db, empresa_id, data.fecha)
-    await erp_motor.validar_lineas(db, empresa_id, [(ln, ln.cuenta_id) for ln in lineas])
-    total_d = sum((ln.debito for ln in lineas), Decimal("0"))
-    total_c = sum((ln.credito for ln in lineas), Decimal("0"))
-    if abs(total_d - total_c) > erp_motor.TOLERANCIA:
-        raise HTTPException(400, "El comprobante no cuadra: débitos ≠ créditos")
-
-    comp = ERPComprobante(
-        **{k: v for k, v in data.model_dump(exclude={"lineas", "empresa_id"}).items()},
-        empresa_id=empresa_id, total_debito=total_d, total_credito=total_c,
-        periodo=data.fecha.strftime("%Y-%m"), creado_por=current_user.nombre,
-    )
-    db.add(comp)
-    await db.flush()
-    for ln in lineas:
-        db.add(ERPComprobanteLinea(
-            comprobante_id=comp.id, cuenta_id=ln.cuenta_id, debito=ln.debito,
-            credito=ln.credito, concepto=ln.concepto, tercero_id=ln.tercero_id,
-            centro_costo_id=ln.centro_costo_id))
-    await db.commit()
+        lineas.append({"cuenta_id": l.cuenta_id, "tercero_id": tercero_id, "centro_costo_id": l.centro_costo_id,
+                       "descripcion": l.concepto, "debito": l.debito, "credito": l.credito})
+    codigo = erp_tipos_comprobante.CODIGO_DE_TIPO_VIEJO.get(data.tipo.value, "CD")
+    if codigo in erp_tipos_comprobante.SOLO_ASISTENTE:
+        codigo = "AC"
+    try:
+        comp = await erp_tipos_comprobante.comprobante_manual(
+            db, empresa_id=empresa_id, codigo_tipo=codigo, fecha=data.fecha, concepto=data.concepto,
+            lineas=lineas, usuario=current_user.nombre, codigo=data.referencia, contabilizar=False)
+        await db.commit()
+    except HTTPException:
+        await db.rollback()
+        raise
     await db.refresh(comp)
     return comp
 
@@ -1793,14 +1783,21 @@ async def config_integraciones(db: AsyncSession = Depends(get_db), current_user:
 
 @router.get("/config/numeraciones")
 async def config_numeraciones(db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    """Los talonarios de comprobantes con su último número usado (erp_consecutivos)."""
-    nombres = {"CD": "Comprobante de diario", "RC": "Recibo de caja", "CE": "Comprobante de egreso"}
+    """Los talonarios con su último número usado (erp_consecutivos), nombrados
+    desde el catálogo de tipos de comprobante (AC «Ajuste contable», no solo el
+    prefijo). Los talonarios de documentos (RCJ, CEG, FC…) van con su nombre."""
+    otros = {"RCJ": "Recibo de caja", "CEG": "Comprobante de egreso (Gastos · Pagos)",
+             "FC": "Factura de compra (registro interno)"}
     filas = (await db.execute(text("""
-        SELECT c.prefijo, c.anio, c.ultimo, e.razon_social AS empresa
-        FROM erp_consecutivos c LEFT JOIN erp_empresas e ON e.id = c.empresa_id
+        SELECT c.prefijo, c.anio, c.ultimo, c.ultimo + 1 AS siguiente, e.razon_social AS empresa,
+               t.codigo AS tipo_codigo, t.nombre AS tipo_nombre, n.nombre AS numeracion, n.preferida
+        FROM erp_consecutivos c
+        LEFT JOIN erp_empresas e ON e.id = c.empresa_id
+        LEFT JOIN erp_numeraciones_contables n ON n.empresa_id = c.empresa_id AND n.prefijo = c.prefijo
+        LEFT JOIN erp_tipos_comprobante t ON t.id = n.tipo_comprobante_id
         ORDER BY c.anio DESC, e.razon_social, c.prefijo
     """))).mappings().all()
-    return [{**dict(f), "tipo_documento": nombres.get(f["prefijo"], f["prefijo"])} for f in filas]
+    return [{**dict(f), "tipo_documento": f["tipo_nombre"] or otros.get(f["prefijo"], f["prefijo"])} for f in filas]
 
 
 # ── REPORTES ──────────────────────────────────────────────────────────────────

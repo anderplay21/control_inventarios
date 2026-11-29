@@ -23,6 +23,8 @@ RUTAS = (
     ("erp", "router", "erp"),
     # El núcleo contable cuelga del mismo prefijo /erp: desde fuera es el mismo módulo.
     ("erp_contable", "router", "erp"),
+    # Tipos de comprobante, numeraciones, comprobante manual y cierre del año.
+    ("erp_contable_cierre", "router", "erp"),
     ("erp_gestion", "router", "erp"),
     # Ingresos · Factura de venta (/erp/ingresos/facturas).
     ("erp_ventas", "router", "erp"),

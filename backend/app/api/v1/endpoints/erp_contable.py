@@ -459,6 +459,10 @@ async def reabrir_periodo(
             "en el período abierto en vez de reabrirlo.")
     if periodo.estado == "ABIERTO":
         raise HTTPException(409, "Ese período ya está abierto.")
+    # Con el año cerrado no se reabre un mes suelto: el cierre anual no
+    # cancelaría lo que entre después.
+    from app.core import erp_cierre
+    await erp_cierre.exigir_mes_reabrible(db, data.empresa_id, data.anio, data.mes)
 
     periodo.estado = "ABIERTO"
     periodo.motivo_reapertura = data.motivo.strip()
@@ -821,13 +825,21 @@ async def guardar_parametro(
 
 async def _saldos(db: AsyncSession, empresa_id: int, hasta: date,
                   desde: Optional[date] = None,
-                  centro_costo_id: Optional[int] = None) -> Dict[int, Dict[str, Decimal]]:
-    """Débitos y créditos por cuenta en un rango, de una sola consulta."""
+                  centro_costo_id: Optional[int] = None,
+                  incluir_cierre: bool = True) -> Dict[int, Dict[str, Decimal]]:
+    """Débitos y créditos por cuenta en un rango, de una sola consulta.
+
+    `incluir_cierre=False` deja por fuera los comprobantes del período 13 (el
+    cierre anual y su reverso): sin eso el resultado de un año ya cerrado
+    saldría en cero.
+    """
     condiciones = [
         ERPComprobante.empresa_id == empresa_id,
         ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS),
         ERPComprobante.fecha <= hasta,
     ]
+    if not incluir_cierre:
+        condiciones.append(func.coalesce(ERPComprobante.periodo, "").notlike("%-13"))
     if desde:
         condiciones.append(ERPComprobante.fecha >= desde)
     if centro_costo_id:
@@ -852,10 +864,16 @@ async def balance_comprobacion(
     desde: Optional[date] = None,
     centro_costo_id: Optional[int] = None,
     solo_con_movimiento: bool = True,
+    cierre_anual: bool = False,
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
     """Saldo inicial, movimiento del período y saldo final, por cuenta.
+
+    `cierre_anual` incluye el asiento de cierre del rango (período 13): con él,
+    las clases 4 a 7 terminan en cero y el resultado queda en la 3605/3610. Sin
+    él (por omisión) muestran el movimiento del año. El saldo inicial siempre
+    incluye los cierres de años anteriores.
 
     Es el reporte que permite detectar un descuadre: si la suma de débitos no
     iguala la de créditos, hay un asiento mal escrito, y desde acá se puede bajar
@@ -867,7 +885,8 @@ async def balance_comprobacion(
     anteriores = await _saldos(
         db, empresa_id, inicio_periodo - __import__("datetime").timedelta(days=1),
         centro_costo_id=centro_costo_id)
-    movimiento = await _saldos(db, empresa_id, hasta, inicio_periodo, centro_costo_id)
+    movimiento = await _saldos(db, empresa_id, hasta, inicio_periodo, centro_costo_id,
+                               incluir_cierre=cierre_anual)
 
     cuentas = {
         c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
@@ -1215,8 +1234,11 @@ async def estado_resultados(
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
-    """Ingresos, costos, gastos y utilidad del período, desde los movimientos."""
-    saldos = await _saldos(db, empresa_id, hasta, desde, centro_costo_id)
+    """Ingresos, costos, gastos y utilidad del período, desde los movimientos.
+
+    Nunca incluye el asiento de cierre anual: si no, el resultado de un año
+    cerrado sería cero."""
+    saldos = await _saldos(db, empresa_id, hasta, desde, centro_costo_id, incluir_cierre=False)
     cuentas = {
         c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
             ERPPlanCuenta.empresa_id == empresa_id))).scalars().all()

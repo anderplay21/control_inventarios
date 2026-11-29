@@ -12,7 +12,7 @@
 import React, { useState } from 'react'
 import {
   Autocomplete, Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
-  FormControl, InputLabel, MenuItem, Select, Skeleton, Stack, Table, TableBody,
+  FormControl, FormControlLabel, InputLabel, MenuItem, Select, Skeleton, Stack, Switch, Table, TableBody,
   TableCell, TableHead, TableRow, TextField, Tooltip, Typography, alpha,
 } from '@mui/material'
 import {
@@ -681,12 +681,15 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
   const [cuenta, setCuenta] = useState<FilaBalance | null>(null)
   const [pagina, setPagina] = useState(0)
   const [tercero, setTercero] = useState<TerceroERP | null>(null)
+  // Apagado (por omisión) las clases 4 a 7 muestran el movimiento del año; con
+  // el cierre anual entra el comprobante del período 13 y quedan en cero.
+  const [cierreAnual, setCierreAnual] = useState(false)
 
   const { data: balance, isLoading } = useQuery<Balance>({
-    queryKey: ['erp-balance', empresaId, desde, hasta],
+    queryKey: ['erp-balance', empresaId, desde, hasta, cierreAnual],
     queryFn: () => apiClient
       .get('/erp/contabilidad/balance-comprobacion',
-           { params: { empresa_id: empresaId, desde, hasta } })
+           { params: { empresa_id: empresaId, desde, hasta, cierre_anual: cierreAnual || undefined } })
       .then(r => r.data),
     enabled: empresaId != null,
   })
@@ -714,6 +717,11 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
                    onChange={e => setDesde(e.target.value)} InputLabelProps={{ shrink: true }} />
         <TextField size="small" type="date" label="Hasta" value={hasta}
                    onChange={e => setHasta(e.target.value)} InputLabelProps={{ shrink: true }} />
+        <Tooltip title="Incluye el comprobante de cierre del año (período 13): las cuentas de resultado quedan en cero">
+          <FormControlLabel label="Cierre anual" sx={{ ml: 0 }}
+                            control={<Switch size="small" checked={cierreAnual}
+                                             onChange={e => setCierreAnual(e.target.checked)} />} />
+        </Tooltip>
         <Box sx={{ flex: 1 }} />
         {balance && (
           <Chip

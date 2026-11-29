@@ -196,6 +196,7 @@ from app.infrastructure.models.gestion import (  # noqa: F401
 from app.infrastructure.models.erp_nucleo import (  # noqa: F401
     ERPTercero, ERPPeriodo, ERPReglaContable, ERPReglaImpuesto,
     ERPParametroFiscal, ERPEventoContable, ERPConsecutivo, ERPCuentaItem,
+    ERPTipoComprobanteCat, ERPNumeracionContable,
 )
 from app.infrastructure.models.erp_gestion import (  # noqa: F401
     ERPEscenario, ERPInductor, ERPDistribucionABC,

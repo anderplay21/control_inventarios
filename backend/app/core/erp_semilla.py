@@ -138,9 +138,14 @@ PUC: List[Tuple[str, str, TipoCuenta, NaturalezaCuenta, bool]] = [
     ("36", "RESULTADOS DEL EJERCICIO", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, False),
     ("3605", "UTILIDAD DEL EJERCICIO", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, False),
     ("360505", "Utilidad del ejercicio", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, True),
+    # El cierre anual lleva la pérdida acá (débito), no a la 360505 en negativo.
+    ("3610", "PÉRDIDA DEL EJERCICIO", TipoCuenta.PATRIMONIO, NaturalezaCuenta.DEBITO, False),
+    ("361005", "Pérdida del ejercicio", TipoCuenta.PATRIMONIO, NaturalezaCuenta.DEBITO, True),
     ("37", "RESULTADOS DE EJERCICIOS ANTERIORES", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, False),
     ("3705", "UTILIDADES ACUMULADAS", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, False),
     ("370505", "Utilidades acumuladas", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, True),
+    ("3710", "PÉRDIDAS ACUMULADAS", TipoCuenta.PATRIMONIO, NaturalezaCuenta.DEBITO, False),
+    ("371005", "Pérdidas acumuladas", TipoCuenta.PATRIMONIO, NaturalezaCuenta.DEBITO, True),
     # La contrapartida de la carga de saldos iniciales cuando no cuadra.
     ("370510", "Ajustes por saldos iniciales", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, True),
 
@@ -399,6 +404,16 @@ REGLAS: List[tuple] = [
     ("POS_DEVOLUCION", "inventario", "143505", "DEBITO"),
     # La diferencia de una carga de saldos iniciales descuadrada.
     ("SALDOS_INICIALES", "ajuste_saldos_iniciales", "370510", "CREDITO"),
+
+    # Cierre anual: las cuentas de resultado se cancelan con cuenta explícita;
+    # la diferencia va a la utilidad (crédito) o a la pérdida (débito) del
+    # ejercicio. El traslado las pasa a resultados de ejercicios anteriores.
+    ("CIERRE_ANUAL", "utilidad_ejercicio", "360505", "CREDITO"),
+    ("CIERRE_ANUAL", "perdida_ejercicio", "361005", "DEBITO"),
+    ("TRASLADO_RESULTADO", "utilidad_ejercicio", "360505", "DEBITO"),
+    ("TRASLADO_RESULTADO", "utilidades_acumuladas", "370505", "CREDITO"),
+    ("TRASLADO_RESULTADO", "perdidas_acumuladas", "371005", "DEBITO"),
+    ("TRASLADO_RESULTADO", "perdida_ejercicio", "361005", "CREDITO"),
 ]
 
 
@@ -619,6 +634,8 @@ async def sembrar_empresa(db: AsyncSession, empresa_id: int,
     revisar = await _corregir_2365(db, empresa_id, cuentas)
     impuestos = await _sembrar_retenciones(db, empresa_id, cuentas)
     catalogo = await _sembrar_catalogo_impuestos(db, empresa_id, cuentas)
+    from app.core import erp_tipos_comprobante
+    tipos = await erp_tipos_comprobante.sembrar(db, empresa_id)
 
     await db.flush()
     marcadas = await marcar_exige_tercero(db, empresa_id)
@@ -628,6 +645,7 @@ async def sembrar_empresa(db: AsyncSession, empresa_id: int,
 
     return {"cuentas": nuevas, "reglas": reglas, "impuestos": impuestos,
             "catalogo_impuestos": catalogo, "exige_tercero": marcadas,
+            "tipos_comprobante": tipos,
             # Cuentas 2365 con el nombre viejo de la semilla que no se
             # renombraron porque ya tienen movimientos: las decide el contador.
             "revisar_2365": revisar}
