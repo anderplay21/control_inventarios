@@ -104,6 +104,9 @@ ver_cartera = exigir("fin_cartera", "fin_contabilidad")
 registrar_pagos = exigir("fin_pagos")
 # Gastos · Pagos: ver los egresos vale con pagos o con tesorería.
 ver_pagos = exigir("fin_pagos", "fin_tesoreria")
+# Gastos · Facturas de compra y documento soporte.
+registrar_compras = exigir("fin_cxp")
+ver_compras = exigir("fin_cxp", "fin_contabilidad")
 ver_tesoreria = exigir("fin_tesoreria")
 conciliar = exigir("fin_conciliar")
 ver_impuestos = exigir("fin_impuestos", "fin_contabilidad")

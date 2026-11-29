@@ -1233,65 +1233,38 @@ async def resumen_por_pagar(
 
 @router.post("/cxp/facturas", response_model=FacturaProveedorResponse, status_code=201)
 async def crear_factura_proveedor(data: FacturaProveedorCreate, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    neto = data.total - data.retenciones
-    if data.fecha_vencimiento is None:
-        data.fecha_vencimiento = data.fecha + timedelta(days=(await _get_config(db)).dias_vencimiento_cxp)
-    rec = None
-    if data.recepcion_wms_id:
-        from app.infrastructure.models.wms import WMSRecepcion
-        rec = (await db.execute(select(WMSRecepcion).where(WMSRecepcion.id == data.recepcion_wms_id)
-                                .with_for_update())).scalar_one_or_none()
-        if rec is None or rec.estado != "COMPLETA":
-            raise HTTPException(422, "La recepción no existe o no está completa.")
-        if rec.factura_proveedor_id:
-            raise HTTPException(409, f"La recepción {rec.numero_recepcion} ya tiene su factura de proveedor.")
-    fp = ERPFacturaProveedor(**data.model_dump(exclude={"recepcion_wms_id"}), neto_pagar=neto, saldo=neto)
-    fp.empresa_id = await _empresa_de(db, fp.empresa_id)
-    # El proveedor queda como tercero: por id, o por NIT (creándolo si falta).
-    # Así la factura aparece en «Facturas por pagar» de Gastos · Pagos.
-    if data.tercero_id:
-        from app.infrastructure.models.erp_nucleo import ERPTercero
-        tercero = await db.get(ERPTercero, data.tercero_id)
-        if tercero is None or tercero.empresa_id != fp.empresa_id or not tercero.activo:
-            raise HTTPException(422, "Ese proveedor no existe en la empresa o está inactivo.")
-        fp.proveedor_nit = fp.proveedor_nit or tercero.numero_identificacion
-    else:
-        fp.tercero_id = await erp_terceros_lineas.tercero_proveedor(
-            db, fp.empresa_id, fp.proveedor_nit, fp.proveedor_nombre)
-    # Contabilizada al crearse: queda emitida, no en borrador.
-    fp.estado = EstadoFactura.EMITIDA
-    db.add(fp)
-    await db.flush()
-    # Asiento automático: Db Gasto+IVA / Cr Proveedores (neto) + Retenciones
-    subt = float(fp.subtotal or (float(fp.total) - float(fp.total_impuestos or 0)))
-    iva = float(fp.total_impuestos or 0)
-    # Mercancía recibida en la bodega: la factura salda lo que la recepción dejó
-    # por facturar, y solo la diferencia de precio (si la hay) va a gasto.
-    por_facturar = 0.0
-    if rec is not None:
-        from app.core import wms_contable
-        por_facturar = float(await wms_contable.valor_por_facturar(db, rec))
-        rec.factura_proveedor_id = fp.id
-    gasto = round(subt - por_facturar, 2)
-    await _asiento(
-        db, empresa_id=fp.empresa_id, evento="COMPRA_FACTURA",
-        tipo=TipoComprobante.DIARIO, fecha=fp.fecha,
-        concepto=f"Factura de compra {fp.numero_proveedor} - {fp.proveedor_nombre}",
-        referencia=fp.numero_proveedor, documento_tipo="factura_proveedor",
-        documento_id=fp.id,
-        # El IVA de una compra va al DÉBITO como descontable: es un derecho
-        # contra la DIAN, no un ingreso. La cuenta la pone la regla.
-        lineas=[("por_facturar", por_facturar, 0, fp.proveedor_nombre),
-                ("gasto", max(gasto, 0), max(-gasto, 0), fp.proveedor_nombre),
-                ("iva_descontable", iva, 0, fp.proveedor_nombre),
-                ("retefuente", 0, float(fp.retenciones or 0), fp.proveedor_nombre),
-                ("proveedor", 0, neto, fp.proveedor_nombre)],
-        usuario=current_user.nombre,
-        tercero_id=fp.tercero_id,
-    )
-    await db.commit()
+    """Ruta anterior de CxP. Delega en Gastos · Facturas de compra con una sola
+    línea (a la recepción si viene, o a la cuenta de la regla `gasto`), con las
+    mismas validaciones: número único por proveedor, asiento por línea y
+    retenciones separadas."""
+    from app.core import erp_compras
+    from app.infrastructure.models.erp_nucleo import ERPTercero
+
+    empresa_id = await _empresa_de(db, data.empresa_id)
+    try:
+        # El proveedor queda como tercero: por id, o por NIT (creándolo si falta).
+        if data.tercero_id:
+            tercero = await db.get(ERPTercero, data.tercero_id)
+            if tercero is None or tercero.empresa_id != empresa_id or not tercero.activo:
+                raise HTTPException(422, "Ese proveedor no existe en la empresa o está inactivo.")
+            tercero_id = tercero.id
+        else:
+            tercero_id = await erp_terceros_lineas.tercero_proveedor(
+                db, empresa_id, data.proveedor_nit, data.proveedor_nombre)
+        datos = await erp_compras.desde_cuerpo_anterior(
+            db, empresa_id, tercero_id, numero=data.numero_proveedor, fecha=data.fecha,
+            fecha_vencimiento=data.fecha_vencimiento, subtotal=data.subtotal,
+            total_impuestos=data.total_impuestos, retenciones=data.retenciones, total=data.total,
+            moneda=data.moneda, centro_costo_id=data.centro_costo_id,
+            orden_compra_id=data.orden_compra_id, concepto=data.concepto,
+            recepcion_ref=data.recepcion_wms_id)
+        fp = await erp_compras.crear_factura(db, datos, current_user.nombre)
+        await db.commit()
+    except HTTPException:
+        await db.rollback()
+        raise
     await db.refresh(fp)
-    fp.recepcion_wms_id = rec.id if rec else None
+    fp.recepcion_wms_id = data.recepcion_wms_id
     return fp
 
 

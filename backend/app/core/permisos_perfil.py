@@ -86,6 +86,7 @@ PERMISOS_PERFIL: List[Permiso] = [
     Permiso("fin_castigar",      "Castigar cartera (cerrar sin pago)", "Finanzas"),
     Permiso("fin_cartera",       "Ver cartera y CxC",           "Finanzas"),
     Permiso("fin_pagos",         "Registrar pagos y recaudos",  "Finanzas"),
+    Permiso("fin_cxp",           "Facturas de compra y documento soporte", "Finanzas"),
     Permiso("fin_tesoreria",     "Bancos y tesorería",          "Finanzas"),
     Permiso("fin_conciliar",     "Conciliación bancaria",       "Finanzas"),
     Permiso("fin_impuestos",     "Impuestos y retenciones",     "Finanzas"),

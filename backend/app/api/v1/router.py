@@ -32,6 +32,10 @@ RUTAS = (
     # proveedor con sus anticipos (/erp/cxp/facturas/{id}).
     ("erp_egresos", "router", "erp"),
     ("erp_egresos", "router_cxp", "erp"),
+    # Gastos · Facturas de compra, documento soporte e importación de XML.
+    ("erp_compras", "router", "erp"),
+    ("erp_compras", "router_ds", "erp"),
+    ("erp_compras", "router_xml", "erp"),
     ("auth", "router", None),
     ("movil", "router", "eam"),
     # Consola del operador: administra OTRAS empresas, no la propia.

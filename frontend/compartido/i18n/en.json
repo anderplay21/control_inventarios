@@ -188,7 +188,9 @@
       "rtmIndicadores": "KPIs",
       "facturaVenta": "Sales invoice",
       "pagosRecibidos": "Payments received",
-      "pagosEgresos": "Payments"
+      "pagosEgresos": "Payments",
+      "facturasCompra": "Purchase invoices",
+      "documentoSoporte": "Support document"
     },
     "section": {
       "principal": "Main",

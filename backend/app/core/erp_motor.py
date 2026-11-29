@@ -361,8 +361,9 @@ EVENTOS_RETENCION_SOPORTADA = ("VENTA_FACTURA", "VENTA_NOTA_CREDITO", "VENTA_NOT
                                "RECAUDO_CLIENTE", "ANTICIPO_CLIENTE", "OTRO_INGRESO",
                                "POS_VENTA", "SERVICIO_EJECUTADO")
 # Compras y pagos: la empresa retiene (practicada, pasivo).
-EVENTOS_RETENCION_PRACTICADA = ("COMPRA_FACTURA", "COMPRA_NOTA", "PAGO_PROVEEDOR",
-                                "OTRO_EGRESO", "ANTICIPO_PROVEEDOR", "DOCUMENTO_SOPORTE")
+EVENTOS_RETENCION_PRACTICADA = ("COMPRA_FACTURA", "COMPRA_NOTA_CREDITO", "COMPRA_NOTA_DEBITO",
+                                "COMPRA_DOCUMENTO_SOPORTE", "COMPRA_NOTA_AJUSTE_DS",
+                                "PAGO_PROVEEDOR", "OTRO_EGRESO", "ANTICIPO_PROVEEDOR")
 
 
 def _tabla_tributaria() -> Dict[str, Dict[str, str]]:
@@ -371,9 +372,10 @@ def _tabla_tributaria() -> Dict[str, Dict[str, str]]:
         t.setdefault(ev, {}).update({p: "cuenta_ventas_id" for p in _IMP_VENTA})
     for ev in ("VENTA_NOTA_CREDITO", "POS_DEVOLUCION"):
         t.setdefault(ev, {}).update({p: "cuenta_dev_ventas_id" for p in _IMP_VENTA})
-    for ev in ("COMPRA_FACTURA", "DOCUMENTO_SOPORTE", "OTRO_EGRESO"):
+    for ev in ("COMPRA_FACTURA", "COMPRA_NOTA_DEBITO", "COMPRA_DOCUMENTO_SOPORTE", "OTRO_EGRESO"):
         t.setdefault(ev, {}).update({p: "cuenta_compras_id" for p in _IMP_COMPRA})
-    t.setdefault("COMPRA_NOTA", {}).update({p: "cuenta_dev_compras_id" for p in _IMP_COMPRA})
+    for ev in ("COMPRA_NOTA_CREDITO", "COMPRA_NOTA_AJUSTE_DS"):
+        t.setdefault(ev, {}).update({p: "cuenta_dev_compras_id" for p in _IMP_COMPRA})
     for ev in EVENTOS_RETENCION_SOPORTADA:
         t.setdefault(ev, {}).update({p: "cuenta_soportada_id" for p in _RETENCIONES})
     for ev in EVENTOS_RETENCION_PRACTICADA:
@@ -917,6 +919,33 @@ NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
         "gasto": "D", "inventario": "D", "iva_descontable": "D", "impuesto_descontable": "D",
         "proveedor": "C", "retefuente": "C", "reteica": "C", "reteiva": "C",
         "retencion_asumida": "D", "por_facturar": "D",
+    }),
+    # Gastos · Facturas de compra. La nota débito y el documento soporte son una
+    # compra más; la nota crédito y la nota de ajuste del documento soporte, su
+    # contrario (incluidas las retenciones que se reversan).
+    "COMPRA_NOTA_DEBITO": (TipoComprobante.DIARIO, {
+        "gasto": "D", "inventario": "D", "iva_descontable": "D", "impuesto_descontable": "D",
+        "proveedor": "C", "retefuente": "C", "reteica": "C", "reteiva": "C",
+        "retencion_asumida": "D", "por_facturar": "D",
+    }),
+    "COMPRA_DOCUMENTO_SOPORTE": (TipoComprobante.DIARIO, {
+        "gasto": "D", "inventario": "D", "iva_descontable": "D", "impuesto_descontable": "D",
+        "proveedor": "C", "retefuente": "C", "reteica": "C", "reteiva": "C",
+        "retencion_asumida": "D", "por_facturar": "D",
+    }),
+    "COMPRA_NOTA_CREDITO": (TipoComprobante.DIARIO, {
+        # `anticipo`: lo que la nota excede del saldo de una factura ya pagada
+        # queda como saldo a favor del proveedor (133005).
+        "proveedor": "D", "anticipo": "D", "gasto": "C", "inventario": "C", "iva_descontable": "C",
+        "impuesto_descontable": "C", "por_facturar": "C",
+        "retefuente": "D", "reteica": "D", "reteiva": "D", "retencion_asumida": "C",
+    }),
+    "COMPRA_NOTA_AJUSTE_DS": (TipoComprobante.DIARIO, {
+        # `anticipo`: lo que la nota excede del saldo de una factura ya pagada
+        # queda como saldo a favor del proveedor (133005).
+        "proveedor": "D", "anticipo": "D", "gasto": "C", "inventario": "C", "iva_descontable": "C",
+        "impuesto_descontable": "C", "por_facturar": "C",
+        "retefuente": "D", "reteica": "D", "reteiva": "D", "retencion_asumida": "C",
     }),
     "RECAUDO_CLIENTE": (TipoComprobante.INGRESO, {
         "banco": "D", "caja": "D", "cartera": "C",

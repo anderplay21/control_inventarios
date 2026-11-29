@@ -90,7 +90,17 @@ async def _seed_roles_and_migrate(db: AsyncSession) -> None:
 
     # Construir mapa nombre → id
     roles_result = await db.execute(select(Rol))
-    roles_map = {r.nombre: r.id for r in roles_result.scalars().all()}
+    roles = roles_result.scalars().all()
+    roles_map = {r.nombre: r.id for r in roles}
+
+    # Permisos nuevos que heredan de uno existente, una sola vez: si la clave
+    # ya está (aunque sea en falso), alguien la decidió y no se pisa.
+    #   fin_cxp (facturas de compra) ← fin_pagos
+    for r in roles:
+        permisos = dict(r.permisos or {})
+        if permisos.get("fin_pagos") and "fin_cxp" not in permisos:
+            permisos["fin_cxp"] = True
+            r.permisos = permisos
 
     # Asignar rol_id a usuarios que aún no lo tienen
     users_result = await db.execute(
@@ -1308,6 +1318,28 @@ async def _migrar_esquema(esquema: str) -> None:
             # proveedor apunta a su tercero.
             ("erp_pagos", "egreso_id", "INTEGER REFERENCES erp_comprobantes_egreso(id)"),
             ("erp_facturas_proveedor", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
+            # ERP · Gastos · Facturas de compra: tipo, origen, CUFE/CUDS, asiento,
+            # numeración interna, documento soporte y anulación. Las líneas,
+            # retenciones, notas y el mapeo de XML los crea `create_all`.
+            ("erp_facturas_proveedor", "tipo_documento", "VARCHAR(20) DEFAULT 'FACTURA' NOT NULL"),
+            ("erp_facturas_proveedor", "origen", "VARCHAR(10) DEFAULT 'MANUAL' NOT NULL"),
+            ("erp_facturas_proveedor", "cufe", "VARCHAR(200)"),
+            ("erp_facturas_proveedor", "fecha_recepcion", "DATE"),
+            ("erp_facturas_proveedor", "comprobante_id", "INTEGER REFERENCES erp_comprobantes(id)"),
+            ("erp_facturas_proveedor", "notas", "TEXT"),
+            ("erp_facturas_proveedor", "numero_interno", "VARCHAR(50)"),
+            ("erp_facturas_proveedor", "resolucion_id", "INTEGER REFERENCES erp_resolucion_facturacion(id)"),
+            ("erp_facturas_proveedor", "estado_dian", "VARCHAR(30)"),
+            ("erp_facturas_proveedor", "forma_pago", "VARCHAR(100)"),
+            ("erp_facturas_proveedor", "medio_pago", "VARCHAR(100)"),
+            ("erp_facturas_proveedor", "no_obligado_confirmado_por", "VARCHAR(200)"),
+            ("erp_facturas_proveedor", "anulada_motivo", "TEXT"),
+            ("erp_facturas_proveedor", "anulada_por", "VARCHAR(200)"),
+            ("erp_facturas_proveedor", "anulada_en", "TIMESTAMPTZ"),
+            ("erp_ordenes_compra", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
+            ("erp_lineas_oc", "cantidad_facturada", "NUMERIC(12,4) DEFAULT 0 NOT NULL"),
+            ("erp_empresas", "agente_reteiva", "BOOLEAN DEFAULT false NOT NULL"),
+            ("erp_empresas", "agente_reteica", "BOOLEAN DEFAULT false NOT NULL"),
             # ERP · tercero en los asientos: la línea apunta al tercero y la
             # cuenta dice si lo exige. `tercero` (texto) queda como histórico.
             ("erp_comprobante_lineas", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
@@ -2575,6 +2607,32 @@ async def _migrar_esquema(esquema: str) -> None:
                 logging.getLogger("uvicorn.error").warning(
                     "No se pudo crear el índice %s en «%s»: %s", nombre, esquema, e)
 
+        # Facturas de compra: el número del proveedor es único por proveedor
+        # entre las vigentes, y el CUFE es único por empresa. Si ya hay
+        # duplicados no se crea el índice: se listan en el log para que alguien
+        # anule la repetida, y el índice se crea en el arranque siguiente.
+        if (await conn.execute(text(
+                "SELECT to_regclass('erp_facturas_proveedor')"))).scalar() is not None:
+            unicos = (
+                ("uq_efp_proveedor_numero", "(empresa_id, tercero_id, numero_proveedor)",
+                 "estado <> 'ANULADA' AND activo AND tercero_id IS NOT NULL"),
+                ("uq_efp_cufe", "(empresa_id, cufe)", "cufe IS NOT NULL AND estado <> 'ANULADA'"),
+            )
+            for nombre, columnas, condicion in unicos:
+                if (await conn.execute(text("SELECT to_regclass(:n)"), {"n": nombre})).scalar():
+                    continue
+                repetidos = (await conn.execute(text(
+                    f"SELECT {columnas[1:-1]}, count(*) FROM erp_facturas_proveedor "
+                    f"WHERE {condicion} GROUP BY {columnas[1:-1]} HAVING count(*) > 1 LIMIT 20"))).all()
+                if repetidos:
+                    logging.getLogger("uvicorn.error").warning(
+                        "Facturas de proveedor repetidas en «%s»: no se crea %s hasta anular las "
+                        "repetidas %s", esquema, nombre, [tuple(r) for r in repetidos])
+                    continue
+                await conn.execute(text(
+                    f"CREATE UNIQUE INDEX IF NOT EXISTS {nombre} ON erp_facturas_proveedor "
+                    f"{columnas} WHERE {condicion}"))
+
         # Los consecutivos dejan de deducirse del máximo de los comprobantes.
         # Para que la numeración siga donde iba, se siembra la tabla con lo que
         # ya está emitido. Sin esto el primer comprobante después de actualizar
@@ -2680,14 +2738,20 @@ async def _migrar_esquema(esquema: str) -> None:
         try:
             from app.core import erp_egresos
 
+            from app.core import erp_compras
+
             con_tercero = await erp_egresos.rellenar_terceros_facturas(db)
+            # Antes de corregir los borradores: la conversión llena el
+            # comprobante_id con que se reconocen las facturas contabilizadas.
+            convertidas = await erp_compras.convertir_existentes(db)
             corregidas = await erp_egresos.corregir_estados_borrador(db)
             hechos = await erp_egresos.agrupar_historicos(db)
             await db.commit()
-            if con_tercero or corregidas or hechos:
+            if con_tercero or convertidas or corregidas or hechos:
                 logging.getLogger("uvicorn.error").info(
-                    "Gastos · Pagos en «%s»: %d facturas con tercero, %d borradores corregidos, "
-                    "%d pagos anteriores con su egreso.", esquema, con_tercero, corregidas, hechos)
+                    "Gastos en «%s»: %d facturas con tercero, %d facturas con detalle por líneas, "
+                    "%d borradores corregidos, %d pagos anteriores con su egreso.",
+                    esquema, con_tercero, convertidas, corregidas, hechos)
         except Exception as e:   # noqa: BLE001
             await db.rollback()
             logging.getLogger("uvicorn.error").warning(
@@ -2724,6 +2788,10 @@ async def lifespan(app: FastAPI):
     if cargado("wms"):
         from app.core import wms_ciclo_tareas
         tareas.append(asyncio.create_task(wms_ciclo_tareas.ciclo()))
+        # La factura de compra del ERP salda la «mercancía recibida por
+        # facturar» de las recepciones a través de esta interfaz.
+        from app.core import wms_recepciones_erp
+        wms_recepciones_erp.registrar()
     # Reuniones del CRM: transcripción, extracción y retención del audio. La
     # cola se reparte entre los procesos con SKIP LOCKED (core/reuniones/cola.py).
     if cargado("crm"):

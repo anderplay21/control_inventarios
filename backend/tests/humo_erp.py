@@ -146,7 +146,8 @@ async def principal():
                     await c.get(API + "/erp/resoluciones", params={"empresa_id": eid}))
         vigentes = {x["tipo_documento"] for x in (r.json() if r.status_code == 200 else [])
                     if x.get("activa") and x.get("vigencia_hasta", "") >= hoy}
-        for tipo, prefijo in (("FACTURA_VENTA", "HFV"), ("NOTA_CREDITO", "HNC")):
+        for tipo, prefijo in (("FACTURA_VENTA", "HFV"), ("NOTA_CREDITO", "HNC"),
+                              ("DOCUMENTO_SOPORTE", "HDS"), ("NOTA_AJUSTE_DS", "HNA")):
             if tipo not in vigentes:
                 revisar("POST /erp/resoluciones (%s)" % tipo, await c.post(API + "/erp/resoluciones", json={
                     "empresa_id": eid, "tipo_documento": tipo, "numero_resolucion": "HUMO-" + prefijo,
@@ -392,6 +393,100 @@ async def principal():
                 "identificacion": "900777666", "estado": "ANULADO", "limite": 5}))
             if rl.status_code == 200 and not rl.json():
                 fallos.append("el filtro de egresos anulados no encontró el anulado")
+
+        # ── Gastos · Facturas de compra: importar XML → factura de compra →
+        #    nota crédito parcial → documento soporte → nota de ajuste ──
+        FC, DS = API + "/erp/gastos/facturas-compra", API + "/erp/gastos/documentos-soporte"
+        emp_nit = "".join(ch for ch in ((empresas[0]["nit"] if empresas else "900000001") or "") if ch.isdigit())
+        marca_humo = datetime.datetime.now().strftime("%H%M%S%f")
+        ns = ('xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" '
+              'xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"')
+        invoice = (f'<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" {ns}>'
+                   f'<cbc:ID>HUMO-XML-{marca_humo}</cbc:ID><cbc:UUID>cufe-humo-{marca_humo}</cbc:UUID>'
+                   f'<cbc:IssueDate>{hoy}</cbc:IssueDate><cbc:DocumentCurrencyCode>COP</cbc:DocumentCurrencyCode>'
+                   '<cac:AccountingSupplierParty><cac:Party><cac:PartyTaxScheme>'
+                   '<cbc:RegistrationName>Proveedor XML de humo</cbc:RegistrationName>'
+                   '<cbc:CompanyID schemeID="5">900888777</cbc:CompanyID></cac:PartyTaxScheme></cac:Party>'
+                   '</cac:AccountingSupplierParty><cac:AccountingCustomerParty><cac:Party><cac:PartyTaxScheme>'
+                   f'<cbc:CompanyID>{emp_nit}</cbc:CompanyID></cac:PartyTaxScheme></cac:Party>'
+                   '</cac:AccountingCustomerParty><cac:LegalMonetaryTotal>'
+                   '<cbc:TaxInclusiveAmount>2380000.00</cbc:TaxInclusiveAmount></cac:LegalMonetaryTotal>'
+                   '<cac:InvoiceLine><cbc:ID>1</cbc:ID><cbc:InvoicedQuantity>1</cbc:InvoicedQuantity>'
+                   '<cbc:LineExtensionAmount>2000000.00</cbc:LineExtensionAmount><cac:TaxTotal><cac:TaxSubtotal>'
+                   '<cbc:TaxAmount>380000.00</cbc:TaxAmount><cac:TaxCategory><cbc:Percent>19.00</cbc:Percent>'
+                   '<cac:TaxScheme><cbc:ID>01</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>'
+                   '</cac:TaxTotal><cac:Item><cbc:Description>Energía activa</cbc:Description></cac:Item>'
+                   '</cac:InvoiceLine></Invoice>')
+        adjunto = (f'<AttachedDocument xmlns="urn:oasis:names:specification:ubl:schema:xsd:AttachedDocument-2" {ns}>'
+                   '<cac:Attachment><cac:ExternalReference><cbc:Description><![CDATA['
+                   f'{invoice}]]></cbc:Description></cac:ExternalReference></cac:Attachment></AttachedDocument>')
+        rk = await c.get(FC + "/cuentas-contables", params={"buscar": "513530"})
+        cuenta_energia = rk.json()[0]["id"] if rk.status_code == 200 and rk.json() else None
+        proveedores_antes, iva_antes, rete_antes = (await saldo_cuenta("220505"), await saldo_cuenta("240810"),
+                                                    await saldo_cuenta("236525"))
+        rx = revisar("POST /gastos/importar-xml/previsualizar", await c.post(
+            API + "/erp/gastos/importar-xml/previsualizar",
+            files={"archivo": ("ad-humo.xml", adjunto.encode("utf-8"), "application/xml")}))
+        fcid = None
+        if rx.status_code == 200 and cuenta_energia:
+            previa = rx.json()
+            rf = revisar("POST /gastos/importar-xml/confirmar", await c.post(
+                API + "/erp/gastos/importar-xml/confirmar", json={
+                    "xml_base64": previa["xml_base64"], "nombre_archivo": "ad-humo.xml",
+                    "crear_proveedor": previa["proveedor"]["nuevo"],
+                    "lineas": [{"indice": l["indice"], "cuenta_id": cuenta_energia} for l in previa["lineas"]]}), (201,))
+            if rf.status_code == 201:
+                fcid = rf.json()["id"]
+                if rf.json()["origen"] != "XML" or float(rf.json()["saldo"]) != 2380000:
+                    fallos.append("la factura importada del XML no quedó con origen XML y saldo 2.380.000")
+                revisar("POST /gastos/importar-xml/previsualizar (CUFE repetido)", await c.post(
+                    API + "/erp/gastos/importar-xml/previsualizar",
+                    files={"archivo": ("ad-humo.xml", adjunto.encode("utf-8"), "application/xml")}), (409,))
+        if fcid:
+            det = revisar("GET  /gastos/facturas-compra/{id}", await c.get(FC + "/%s" % fcid)).json()
+            rn = revisar("POST /gastos/facturas-compra/{id}/notas (nota crédito parcial)", await c.post(
+                FC + "/%s/notas" % fcid, json={
+                    "tipo": "CREDITO", "numero_proveedor": "HUMO-NC-%s" % marca_humo, "concepto": "DESCUENTO",
+                    "fecha": hoy, "lineas": [{"linea_factura_id": det["lineas"][0]["id"], "precio_unitario": 500000}]}),
+                (201,))
+            if rn.status_code == 201 and float(rn.json()["saldo"]) != 1785000:
+                fallos.append("la nota crédito parcial no dejó la factura en 1.785.000")
+            revisar("GET  /gastos/facturas-compra/{id}/pdf", await c.get(FC + "/%s/pdf" % fcid))
+        revisar("POST /erp/terceros (no obligado a facturar)", await c.post(API + "/erp/terceros", json={
+            "empresa_id": eid, "numero_identificacion": "79555444", "razon_social": "Transportador de humo",
+            "es_proveedor": True, "es_persona_natural": True, "regimen": "NO_RESPONSABLE"}), (200, 201, 409))
+        rt = await c.get(FC + "/proveedores", params={"buscar": "79555444"})
+        transportador = rt.json()[0]["id"] if rt.status_code == 200 and rt.json() else None
+        rfl = await c.get(FC + "/cuentas-contables", params={"buscar": "539995"})
+        cuenta_fletes = rfl.json()[0]["id"] if rfl.status_code == 200 and rfl.json() else None
+        if transportador and cuenta_fletes:
+            rd = revisar("POST /gastos/documentos-soporte", await c.post(DS, json={
+                "tercero_id": transportador, "fecha": hoy, "confirmar_no_obligado": True,
+                "lineas": [{"tipo_linea": "CUENTA", "cuenta_id": cuenta_fletes, "descripcion": "Flete de humo",
+                            "precio_unitario": 800000, "concepto_retencion": "Transporte de carga"}],
+                "retenciones": [{"tipo": "RETEFUENTE", "concepto": "Transporte de carga", "porcentaje": 1}]}), (201,))
+            if rd.status_code == 201:
+                dsj = rd.json()
+                if dsj["estado_dian"] != "POR_TRANSMITIR" or not dsj["cufe"]:
+                    fallos.append("el documento soporte no quedó por transmitir con CUDS")
+                rna = revisar("POST /gastos/documentos-soporte/{id}/nota-ajuste", await c.post(
+                    DS + "/%s/nota-ajuste" % dsj["id"], json={
+                        "concepto": "AJUSTE_PRECIO", "motivo": "Ajuste de humo", "fecha": hoy,
+                        "lineas": [{"linea_factura_id": dsj["lineas"][0]["id"], "precio_unitario": 100000}]}), (201,))
+                if rna.status_code == 201 and float(rna.json()["saldo"]) != 693000:
+                    fallos.append("la nota de ajuste no dejó el documento soporte en 693.000")
+                revisar("GET  /gastos/documentos-soporte/{id}/pdf", await c.get(DS + "/%s/pdf" % dsj["id"]))
+        if fcid and transportador:
+            # 220505: +2.380.000 (XML) −595.000 (nota) +792.000 (DS) −99.000 (ajuste) = 2.478.000 al crédito.
+            if abs((proveedores_antes - await saldo_cuenta("220505")) - 2478000) > 0.005:
+                fallos.append("la 220505 no cuadra con las compras, la nota y el documento soporte")
+            if abs((await saldo_cuenta("240810") - iva_antes) - 380000) > 0.005:
+                fallos.append("la 240810 no subió por el IVA descontable del XML")
+            if abs((rete_antes - await saldo_cuenta("236525")) - 7000) > 0.005:
+                fallos.append("la 236525 no quedó con la retención del documento soporte menos su ajuste")
+        rl = revisar("GET  /gastos/facturas-compra (filtros)", await c.get(FC, params={"identificacion": "900888777"}))
+        if rl.status_code == 200 and fcid and fcid not in [x["id"] for x in rl.json()]:
+            fallos.append("el filtro de facturas de compra no encontró la importada")
 
         # ── Otros módulos siguen facturando: WMS 3PL por su endpoint, y las
         #    facturas de POS, WMS, 3PL y reencauche se ven en el listado nuevo ──

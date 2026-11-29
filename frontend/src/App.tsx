@@ -305,6 +305,8 @@ const ERPFacturacion = React.lazy(() => import('@/pages/ERPFacturacion'))
 const ERPFacturaVenta = React.lazy(() => import('@/pages/ERPFacturaVenta'))
 const ERPPagosRecibidos = React.lazy(() => import('@/pages/ERPPagosRecibidos'))
 const ERPPagosEgresos = React.lazy(() => import('@/pages/ERPPagosEgresos'))
+const ERPFacturasCompra = React.lazy(() => import('@/pages/ERPFacturasCompra'))
+const ERPDocumentoSoporte = React.lazy(() => import('@/pages/ERPDocumentoSoporte'))
 const ERPTributacion = React.lazy(() => import('@/pages/ERPTributacion'))
 const ERPPresupuestos = React.lazy(() => import('@/pages/ERPPresupuestos'))
 const ERPCosteo = React.lazy(() => import('@/pages/ERPCosteo'))
@@ -763,6 +765,8 @@ export default function App() {
             <Route path="/erp/ingresos/factura-venta" element={<ProtectedRoute><ERPFacturaVenta /></ProtectedRoute>} />
             <Route path="/erp/ingresos/pagos-recibidos" element={<ProtectedRoute><ERPPagosRecibidos /></ProtectedRoute>} />
             <Route path="/erp/gastos/pagos" element={<ProtectedRoute><ERPPagosEgresos /></ProtectedRoute>} />
+            <Route path="/erp/gastos/facturas-compra" element={<ProtectedRoute><ERPFacturasCompra /></ProtectedRoute>} />
+            <Route path="/erp/gastos/documentos-soporte" element={<ProtectedRoute><ERPDocumentoSoporte /></ProtectedRoute>} />
             <Route path="/erp/cxc" element={<ProtectedRoute><ERPCxC /></ProtectedRoute>} />
             <Route path="/erp/cxp" element={<ProtectedRoute><ERPCxP /></ProtectedRoute>} />
             <Route path="/erp/facturacion" element={<ProtectedRoute><ERPFacturacion /></ProtectedRoute>} />

@@ -298,3 +298,106 @@ def pdf_egreso(det, empresa) -> bytes:
     pdf.cell(20, 5, "")
     pdf.cell(80, 5, _t("Recibido (firma, nombre e identificación)"), new_x="LMARGIN", new_y="NEXT")
     return bytes(pdf.output())
+
+
+def pdf_documento_compra(det, empresa, nota=None) -> bytes:
+    """PDF de la factura de compra (de uso interno), del documento soporte o,
+    con `nota`, de su nota de ajuste. `det` es el FacturaDetalle.
+
+    En el documento soporte la empresa es el ADQUIRIENTE y quien emite el
+    documento; el proveedor es el vendedor no obligado a facturar. Lleva la
+    resolución, el número y el CUDS.
+    """
+    soporte = det.tipo_documento == "DOCUMENTO_SOPORTE"
+    mon = det.moneda or "COP"
+    pdf = FPDF(format="A4", unit="mm")
+    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.add_page()
+
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.cell(0, 7, _t(empresa.razon_social), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 9)
+    pdf.cell(0, 5, _t(f"NIT {empresa.nit}" + ("  ·  Adquiriente" if soporte else "")), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+    pdf.set_font("Helvetica", "B", 11)
+    if nota is not None:
+        titulo = f"NOTA DE AJUSTE AL DOCUMENTO SOPORTE N.º {nota.numero_proveedor}"
+    elif soporte:
+        titulo = (f"DOCUMENTO SOPORTE EN ADQUISICIONES EFECTUADAS A NO OBLIGADOS A FACTURAR "
+                  f"N.º {det.numero_proveedor}")
+    else:
+        titulo = f"FACTURA DE COMPRA {det.numero_proveedor} (registro interno {det.numero_interno or det.id})"
+    anulado = (nota.estado if nota is not None else det.estado) in ("ANULADA",)
+    pdf.multi_cell(0, 6, _t(titulo + ("  (ANULADO)" if anulado else "")), new_x="LMARGIN", new_y="NEXT")
+
+    pdf.set_font("Helvetica", "", 9)
+    datos = [("Fecha", (nota.fecha if nota is not None else det.fecha).isoformat()),
+             ("Vendedor" if soporte else "Proveedor", det.proveedor_nombre),
+             ("Identificación", det.proveedor_nit or "")]
+    if nota is not None:
+        datos += [("Documento soporte", det.numero_proveedor), ("Motivo", nota.motivo or "")]
+    else:
+        datos += [("Vence", det.fecha_vencimiento.isoformat()), ("Forma de pago", det.forma_pago or ""),
+                  ("Medio de pago", det.medio_pago or "")]
+    if soporte:
+        datos += [("Resolución", det.resolucion or ""),
+                  ("CUDS", (nota.cufe if nota is not None else det.cufe) or ""),
+                  ("Estado DIAN", "Por transmitir")]
+    elif det.cufe:
+        datos.append(("CUFE del proveedor", det.cufe))
+    datos.append(("Comprobante contable", (nota.comprobante_numero if nota is not None else det.comprobante_numero) or ""))
+    for etiqueta, valor in datos:
+        if valor:
+            pdf.cell(40, 5, _t(etiqueta + ":"))
+            pdf.multi_cell(0, 5, _t(valor), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(3)
+
+    def tabla(titulos, anchos, filas):
+        pdf.set_font("Helvetica", "B", 8)
+        for ancho, t in zip(anchos, titulos):
+            pdf.cell(ancho, 6, _t(t), border=1)
+        pdf.ln()
+        pdf.set_font("Helvetica", "", 8)
+        for fila in filas:
+            for ancho, v in zip(anchos, fila):
+                pdf.cell(ancho, 6, _t(v), border=1)
+            pdf.ln()
+        pdf.ln(2)
+
+    if nota is not None:
+        tabla(("Descripción", "Cant.", "Valor unit.", "Subtotal", "Impuesto"), (75, 15, 35, 35, 30),
+              [(str(l["descripcion"])[:45], f"{Decimal(l['cantidad']):g}", _plata(l["precio_unitario"], ""),
+                _plata(l["subtotal"], ""), _plata(l["valor_impuesto"], "")) for l in nota.lineas])
+        retenciones, sub, imp, ret, total = (nota.retenciones, nota.subtotal, nota.total_impuestos,
+                                             nota.total_retenciones, nota.valor_neto)
+    else:
+        tabla(("Descripción", "Cant.", "Valor unit.", "Desc.%", "Subtotal", "Impuesto"), (65, 15, 30, 15, 35, 30),
+              [((l.descripcion or "")[:40], f"{Decimal(l.cantidad):g}", _plata(l.precio_unitario, ""),
+                f"{Decimal(l.descuento_pct):g}", _plata(l.subtotal, ""), _plata(l.valor_impuesto, ""))
+               for l in det.lineas])
+        retenciones, sub, imp, ret, total = (det.retenciones, det.subtotal, det.total_impuestos,
+                                             det.retenciones_total, det.neto_pagar)
+    if retenciones:
+        tabla(("Retención", "Concepto", "Base", "%", "Valor"), (45, 55, 35, 20, 35),
+              [(r.nombre + (" (asumida)" if r.asumida else ""), (r.concepto or "")[:32], _plata(r.base, ""),
+                f"{Decimal(r.porcentaje):g}", _plata(r.valor, mon)) for r in retenciones])
+
+    pdf.set_font("Helvetica", "", 9)
+    for etiqueta, valor in (("Subtotal", sub), ("Impuestos", imp), ("Retenciones", ret),
+                            ("Neto" if nota is not None else "Neto a pagar", total)):
+        if etiqueta in ("Impuestos", "Retenciones") and not Decimal(valor or 0):
+            continue
+        pdf.cell(150, 5, _t(etiqueta), align="R")
+        pdf.cell(40, 5, _t(_plata(valor, mon)), align="R", new_x="LMARGIN", new_y="NEXT")
+    if nota is None and det.notas:
+        pdf.ln(3)
+        pdf.set_font("Helvetica", "B", 9)
+        pdf.cell(0, 5, "Notas", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 9)
+        pdf.multi_cell(0, 5, _t(det.notas), new_x="LMARGIN", new_y="NEXT")
+    if soporte:
+        pdf.ln(3)
+        pdf.set_font("Helvetica", "", 7)
+        pdf.multi_cell(0, 4, _t("Documento soporte (Resolución DIAN 000167 de 2021). Pendiente de transmisión a la "
+                                "DIAN por el proveedor tecnológico."), new_x="LMARGIN", new_y="NEXT")
+    return bytes(pdf.output())

@@ -160,6 +160,10 @@ class ERPEmpresa(Base, TimestampMixin, SoftDeleteMixin):
     # Desde qué fecha el motor usa las cuentas propias del ítem y del tercero
     # antes que la parametrización general. Vacío = solo la parametrización.
     jerarquia_cuentas_desde = Column(Date, nullable=True)
+    # La empresa es agente de retención de IVA o de ICA: solo así la factura
+    # de compra sugiere ReteIVA y ReteICA (siempre se pueden agregar a mano).
+    agente_reteiva  = Column(Boolean, nullable=False, default=False, server_default="false")
+    agente_reteica  = Column(Boolean, nullable=False, default=False, server_default="false")
 
     filiales = relationship("ERPEmpresa", foreign_keys=[holding_id])
 
@@ -504,6 +508,27 @@ class ERPFacturaProveedor(Base, TimestampMixin, SoftDeleteMixin):
     centro_costo_id = Column(Integer, ForeignKey("erp_centros_costo.id"), nullable=True)
     concepto        = Column(String(500), nullable=True)
     observaciones   = Column(Text, nullable=True)
+    # Gastos · Facturas de compra (líneas en erp_compras.py). Texto y no enum
+    # nativo: FACTURA o DOCUMENTO_SOPORTE; MANUAL, XML o API.
+    tipo_documento  = Column(String(20), nullable=False, default="FACTURA", server_default="FACTURA")
+    origen          = Column(String(10), nullable=False, default="MANUAL", server_default="MANUAL")
+    # CUFE de la factura electrónica del proveedor (único por empresa, índice
+    # uq_efp_cufe en main.py) o CUDS del documento soporte.
+    cufe            = Column(String(200), nullable=True)
+    fecha_recepcion = Column(Date, nullable=True)
+    comprobante_id  = Column(Integer, ForeignKey("erp_comprobantes.id"), nullable=True)
+    notas           = Column(Text, nullable=True)
+    numero_interno  = Column(String(50), nullable=True)      # FC-AAAA-NNNNNN
+    # Documento soporte: resolución, estado ante la DIAN, forma y medio de pago,
+    # y quién confirmó que el proveedor no está obligado a facturar.
+    resolucion_id   = Column(Integer, ForeignKey("erp_resolucion_facturacion.id"), nullable=True)
+    estado_dian     = Column(String(30), nullable=True)
+    forma_pago      = Column(String(100), nullable=True)
+    medio_pago      = Column(String(100), nullable=True)
+    no_obligado_confirmado_por = Column(String(200), nullable=True)
+    anulada_motivo  = Column(Text, nullable=True)
+    anulada_por     = Column(String(200), nullable=True)
+    anulada_en      = Column(DateTime(timezone=True), nullable=True)
 
     pagos           = relationship("ERPPago", back_populates="factura_proveedor")
 
@@ -683,6 +708,8 @@ class ERPOrdenCompra(Base, TimestampMixin, SoftDeleteMixin):
     lugar_entrega   = Column(String(300), nullable=True)
     centro_costo_id = Column(Integer, ForeignKey("erp_centros_costo.id"), nullable=True)
     requisicion_id  = Column(Integer, ForeignKey("erp_requisiciones.id"), nullable=True)
+    # El proveedor en el maestro de terceros (la factura de compra lo exige).
+    tercero_id      = Column(Integer, ForeignKey("erp_terceros.id"), nullable=True)
     aprobado_por    = Column(String(200), nullable=True)
     fecha_aprobacion= Column(Date, nullable=True)
     observaciones   = Column(Text, nullable=True)
@@ -706,6 +733,8 @@ class ERPLineaOrdenCompra(Base):
     total_impuesto  = Column(Numeric(18, 2), nullable=False, default=0)
     total           = Column(Numeric(18, 2), nullable=False, default=0)
     cantidad_recibida = Column(Numeric(12, 4), nullable=False, default=0)
+    # Lo ya facturado por el proveedor (facturas de compra vigentes).
+    cantidad_facturada = Column(Numeric(12, 4), nullable=False, default=0, server_default="0")
     cuenta_id       = Column(Integer, ForeignKey("erp_plan_cuentas.id"), nullable=True)
 
     orden           = relationship("ERPOrdenCompra", back_populates="lineas")

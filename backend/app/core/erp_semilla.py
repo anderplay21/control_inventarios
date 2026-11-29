@@ -328,6 +328,25 @@ REGLAS: List[tuple] = [
     ("APLICACION_ANTICIPO_PROVEEDOR", "proveedor", "220505", "DEBITO"),
     ("APLICACION_ANTICIPO_PROVEEDOR", "anticipo", "133005", "CREDITO"),
 
+    # Gastos · Facturas de compra: la nota débito y el documento soporte son
+    # una compra más; la nota crédito y la nota de ajuste, su contrario. El IVA
+    # de una devolución va a «IVA por devoluciones en compras».
+    *[(ev, papel, cta, nat) for ev in ("COMPRA_NOTA_DEBITO", "COMPRA_DOCUMENTO_SOPORTE")
+      for papel, cta, nat in (
+          ("proveedor", "220505", "CREDITO"), ("gasto", "539995", "DEBITO"),
+          ("inventario", "143505", "DEBITO"), ("iva_descontable", "240810", "DEBITO"),
+          ("retefuente", "236540", "CREDITO"), ("reteica", "236801", "CREDITO"),
+          ("reteiva", "236701", "CREDITO"), ("retencion_asumida", "531520", "DEBITO"),
+          ("por_facturar", "220510", "DEBITO"))],
+    *[(ev, papel, cta, nat) for ev in ("COMPRA_NOTA_CREDITO", "COMPRA_NOTA_AJUSTE_DS")
+      for papel, cta, nat in (
+          ("proveedor", "220505", "DEBITO"), ("anticipo", "133005", "DEBITO"),
+          ("gasto", "539995", "CREDITO"),
+          ("inventario", "143505", "CREDITO"), ("iva_descontable", "240820", "CREDITO"),
+          ("retefuente", "236540", "DEBITO"), ("reteica", "236801", "DEBITO"),
+          ("reteiva", "236701", "DEBITO"), ("retencion_asumida", "531520", "CREDITO"),
+          ("por_facturar", "220510", "CREDITO"))],
+
     ("INVENTARIO_SALIDA", "costo_venta", "613500", "DEBITO"),
     ("INVENTARIO_SALIDA", "inventario", "143505", "CREDITO"),
     ("INVENTARIO_ENTRADA", "inventario", "143505", "DEBITO"),

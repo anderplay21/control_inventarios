@@ -102,6 +102,8 @@ def _asiento_de_compra(fp_numero, fp_empresa):
 
 
 async def _contabilizada(db: AsyncSession, fp: ERPFacturaProveedor) -> bool:
+    if fp.comprobante_id:
+        return True
     return bool((await db.execute(select(
         _asiento_de_compra(fp.numero_proveedor, fp.empresa_id)))).scalar())
 
@@ -113,15 +115,24 @@ async def _pagable(db: AsyncSession, fp: ERPFacturaProveedor) -> bool:
 
 
 async def saldo_proveedor(db: AsyncSession, fp: ERPFacturaProveedor) -> Decimal:
-    """Neto a pagar menos los pagos vigentes (de egresos y de anticipos).
+    """Neto a pagar − pagos vigentes (de egresos y de anticipos) − notas
+    crédito y de ajuste vigentes + notas débito vigentes.
 
-    Se calcula desde los pagos y no se lee de `saldo`: la ruta anterior truncaba
-    un sobrepago a cero y la columna dejó de coincidir con lo pagado. Cuando
-    existan las notas de compra, también entran aquí.
+    Se calcula desde los pagos y las notas, no se lee de `saldo`: la ruta
+    anterior truncaba un sobrepago a cero y la columna dejó de coincidir con lo
+    pagado. De cada nota cuenta la parte aplicada a la factura (`valor_aplicado`);
+    lo que una nota crédito excede queda como saldo a favor del proveedor.
     """
+    from sqlalchemy import case
+    from app.infrastructure.models.erp_compras import ERPNotaCompra
+
     pagado = (await db.execute(select(func.coalesce(func.sum(ERPPago.monto), 0)).where(
         ERPPago.factura_proveedor_id == fp.id, ERPPago.estado == EstadoPago.PROCESADO))).scalar()
-    return r2(fp.neto_pagar) - r2(pagado)
+    notas = (await db.execute(select(func.coalesce(func.sum(case(
+        (ERPNotaCompra.tipo == "DEBITO", ERPNotaCompra.valor_aplicado),
+        else_=-ERPNotaCompra.valor_aplicado)), 0)).where(
+        ERPNotaCompra.factura_id == fp.id, ERPNotaCompra.estado == "VIGENTE"))).scalar()
+    return r2(fp.neto_pagar) - r2(pagado) + r2(notas)
 
 
 def _texto_estado(fp: ERPFacturaProveedor) -> str:
@@ -763,8 +774,9 @@ async def retenciones_anticipo(db: AsyncSession, factura_id: int) -> List[dict]:
 def _condicion_pagable():
     return or_(ERPFacturaProveedor.estado.in_(PAGABLES),
                and_(ERPFacturaProveedor.estado == EstadoFactura.BORRADOR,
-                    _asiento_de_compra(ERPFacturaProveedor.numero_proveedor,
-                                       ERPFacturaProveedor.empresa_id)))
+                    or_(ERPFacturaProveedor.comprobante_id.is_not(None),
+                        _asiento_de_compra(ERPFacturaProveedor.numero_proveedor,
+                                           ERPFacturaProveedor.empresa_id))))
 
 
 async def facturas_por_pagar(db: AsyncSession, empresa_id: int, tercero: ERPTercero,

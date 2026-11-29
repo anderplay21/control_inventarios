@@ -139,7 +139,7 @@ function Resoluciones() {
   const [dlg, setDlg] = useState<{ abierto: boolean; r: any }>({ abierto: false, r: null })
   const campos: Campo[] = [
     { clave: 'tipo_documento', etiqueta: 'Documento', tipo: 'seleccion', obligatorio: true, ancho: 6,
-      opciones: [['POS', 'Documento equivalente POS electrónico'], ['FACTURA_VENTA', 'Factura electrónica de venta'], ['NOTA_CREDITO', 'Notas crédito']] },
+      opciones: [['POS', 'Documento equivalente POS electrónico'], ['FACTURA_VENTA', 'Factura electrónica de venta'], ['NOTA_CREDITO', 'Notas crédito'], ['DOCUMENTO_SOPORTE', 'Documento soporte (compras a no obligados)'], ['NOTA_AJUSTE_DS', 'Nota de ajuste al documento soporte']] },
     { clave: 'numero_resolucion', etiqueta: 'Número de la resolución DIAN', obligatorio: true, ancho: 6 },
     { clave: 'fecha_resolucion', etiqueta: 'Fecha de la resolución', tipo: 'fecha', obligatorio: true, ancho: 4 },
     { clave: 'prefijo', etiqueta: 'Prefijo', obligatorio: true, ancho: 4 },

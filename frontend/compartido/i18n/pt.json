@@ -162,7 +162,9 @@
       "catalogos": "Catálogos",
       "facturaVenta": "Fatura de venda",
       "pagosRecibidos": "Pagamentos recebidos",
-      "pagosEgresos": "Pagamentos"
+      "pagosEgresos": "Pagamentos",
+      "facturasCompra": "Faturas de compra",
+      "documentoSoporte": "Documento de suporte"
     },
     "section": {
       "principal": "Principal",

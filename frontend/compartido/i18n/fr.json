@@ -163,7 +163,9 @@
       "terminalPlanta": "Terminal d'atelier",
       "facturaVenta": "Facture de vente",
       "pagosRecibidos": "Paiements reçus",
-      "pagosEgresos": "Paiements"
+      "pagosEgresos": "Paiements",
+      "facturasCompra": "Factures d'achat",
+      "documentoSoporte": "Document justificatif"
     },
     "section": {
       "principal": "Principal",
