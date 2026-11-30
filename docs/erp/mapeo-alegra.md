@@ -453,6 +453,8 @@ Descubre más soluciones: Nómina · POS · Portal de clientes · CRM · Alegra 
 
 ## 10. Comparación con lo que ya existe en `control_inventarios`
 
+> **Desactualizada.** Esta sección refleja el código antes de las siete prioridades. El estado vigente (al 30 de noviembre de 2026: las siete implementadas, incluidos el Formulario 350, la exógena y los certificados) está en [comparativo-alegra.md](comparativo-alegra.md).
+
 Se revisaron solo los nombres de modelos y endpoints (`backend/app/infrastructure/models/erp*.py`, `backend/app/api/v1/endpoints/erp*.py`, `plataforma_contable.py`). El estado indica si la pieza existe, no si está completa o probada.
 
 | Capacidad Alegra | Estado en el repo | Observación |
