@@ -9,7 +9,7 @@ server {
     listen 80;
     # Todos los nombres por los que se llega, separados por espacio. ${DOMINIO}
     # sigue siendo uno solo porque da el nombre de la carpeta del certificado.
-    server_name ${DOMINIOS};
+    server_name ${DOMINIOS} demos.tittanware.com;
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -69,5 +69,26 @@ server {
         # El contenedor del frontend reparte entre el portal y la consola del
         # operador según este encabezado, así que tiene que llegar intacto.
         proxy_set_header Host $host;
+    }
+}
+
+# Las demos comerciales y las landings por negocio (demos.tittanware.com/p/<negocio>/):
+# solo archivos estáticos, sin portal ni API. Los sube el usuario «demos» del
+# servidor a /var/www/demos; el certificado es el mismo, ampliado con este nombre.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name demos.tittanware.com;
+
+    ssl_certificate     /etc/letsencrypt/live/${DOMINIO}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMINIO}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    root /var/www/demos;
+    index index.html;
+    location / {
+        try_files $uri $uri/ =404;
     }
 }

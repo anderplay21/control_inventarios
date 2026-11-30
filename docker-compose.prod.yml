@@ -131,6 +131,8 @@ services:
       - ./deploy/nginx-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./deploy/certbot/conf:/etc/letsencrypt:ro
       - ./deploy/certbot/www:/var/www/certbot:ro
+      # demos.tittanware.com: estáticos que se suben directo al servidor.
+      - /var/www/demos:/var/www/demos:ro
     depends_on:
       - backend
       - frontend
