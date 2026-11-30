@@ -1340,6 +1340,8 @@ async def _migrar_esquema(esquema: str) -> None:
             ("erp_lineas_oc", "cantidad_facturada", "NUMERIC(12,4) DEFAULT 0 NOT NULL"),
             ("erp_empresas", "agente_reteiva", "BOOLEAN DEFAULT false NOT NULL"),
             ("erp_empresas", "agente_reteica", "BOOLEAN DEFAULT false NOT NULL"),
+            # ERP · formularios 300 y 350: periodicidad del IVA (BIMESTRAL, CUATRIMESTRAL, ANUAL).
+            ("erp_empresas", "periodicidad_iva", "VARCHAR(15) DEFAULT 'BIMESTRAL' NOT NULL"),
             # ERP · tipos de comprobante y numeraciones contables (las tablas las
             # crea `create_all`); el enum `tipo` queda deprecado.
             ("erp_comprobantes", "tipo_comprobante_id", "INTEGER REFERENCES erp_tipos_comprobante(id)"),

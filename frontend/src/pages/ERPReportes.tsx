@@ -8,6 +8,7 @@ import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import { COLOR_MODULO } from '@/config/marca'
 import { PanelLibros, SelectorEmpresa, useEmpresaERP } from './erp/nucleo'
+import { ReporteFormulario, ReporteImpuestos } from './erp/fiscal'
 import {
   ReporteAuxiliarTercero, ReporteBalanceTercero, ReporteEstadoResultados, ReporteFlujo,
   ReporteMovimientosTercero, ReportePendiente, ReporteSituacion,
@@ -74,8 +75,10 @@ const CATEGORIAS: { titulo: string; reportes: Reporte[] }[] = [
     { clave: 'kpis', titulo: 'Indicadores', ver: () => <KPIs /> },
   ] },
   { titulo: 'Fiscales', reportes: [
-    { clave: 'fiscales', titulo: 'Impuestos, retenciones y formularios 300/350',
-      ver: () => <ReportePendiente titulo="Reportes fiscales" detalle="Llegan en la fase D: impuestos y retenciones por período y borradores de los formularios 300 y 350." /> },
+    { clave: 'impuestos', titulo: 'Impuestos y retenciones', ver: e => <ReporteImpuestos empresaId={e} /> },
+    { clave: 'f300', titulo: 'Formulario 300 · IVA (borrador)', ver: e => <ReporteFormulario empresaId={e} formulario="300" /> },
+    { clave: 'f350', titulo: 'Formulario 350 · Retención en la fuente (borrador)',
+      ver: e => <ReporteFormulario empresaId={e} formulario="350" /> },
   ] },
   { titulo: 'Exógena', reportes: [
     { clave: 'exogena', titulo: 'Información exógena y certificados',

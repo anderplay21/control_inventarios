@@ -31,10 +31,10 @@
 
 ## 6. Fase D — Fiscales (requiere `erp-impuestos-y-retenciones`)
 
-- [ ] 6.1 Confirmar que P3 (`erp-impuestos-y-retenciones`, tarea 1.1) dejó `base`, `impuesto_id` y `retencion_id` en `ERPComprobanteLinea` y que el motor los escribe. Verificar con una prueba que el asiento de una factura con IVA guarda base e impuesto en la línea de 2408.
-- [ ] 6.2 Reporte de impuestos y retenciones con pestañas, devoluciones y diferencia contra la contabilidad (design §8) en `GET /erp/fiscal/impuestos-retenciones`. Verificar con los escenarios «IVA generado con devolución» y «Diferencia contra la contabilidad».
-- [ ] 6.3 Modelo `ERPFormularioRenglon`, tabla, CRUD de renglones por año y semilla del 300 y el 350 del año vigente validada contra la resolución DIAN (design §9). Verificar con el escenario «Renglón sin configurar».
-- [ ] 6.4 Cálculo del 300 (periodicidad, redondeo a miles, detalle sin redondear) y del 350, más instantáneas `erp_formulario_borradores`. Verificar con los escenarios «Saldo a pagar», «Periodicidad cuatrimestral», «Honorarios y compras» y «Comparar con lo presentado».
+- [x] 6.1 Confirmar que P3 (`erp-impuestos-y-retenciones`, tarea 1.1) dejó `base`, `impuesto_id` y `retencion_id` en `ERPComprobanteLinea` y que el motor los escribe. Verificar con una prueba que el asiento de una factura con IVA guarda base e impuesto en la línea de 2408.
+- [x] 6.2 Reporte de impuestos y retenciones con pestañas, devoluciones y diferencia contra la contabilidad (design §8) en `GET /erp/fiscal/impuestos-retenciones`. Verificar con los escenarios «IVA generado con devolución» y «Diferencia contra la contabilidad».
+- [x] 6.3 Modelo `ERPFormularioRenglon`, tabla, CRUD de renglones por año y semilla del 300 y el 350 del año vigente validada contra la resolución DIAN (design §9). Verificar con el escenario «Renglón sin configurar».
+- [x] 6.4 Cálculo del 300 (periodicidad, redondeo a miles, detalle sin redondear) y del 350, más instantáneas `erp_formulario_borradores`. Verificar con los escenarios «Saldo a pagar», «Periodicidad cuatrimestral», «Honorarios y compras» y «Comparar con lo presentado».
 - [ ] 6.5 Pantallas de reportes fiscales y de configuración de renglones. Verificar en el navegador un 350 mensual y su descarga en PDF.
 
 ## 7. Fase E — Exógena y certificados (requiere P1 y P3)

@@ -110,12 +110,12 @@ function useCentros() {
   })
 }
 
-function Fecha({ label, valor, cambiar }: { label: string; valor: string; cambiar: (v: string) => void }) {
+export function Fecha({ label, valor, cambiar }: { label: string; valor: string; cambiar: (v: string) => void }) {
   return <TextField size="small" type="date" label={label} value={valor} InputLabelProps={{ shrink: true }}
                     onChange={e => cambiar(e.target.value)} sx={{ width: 160 }} />
 }
 
-function Opciones<T extends string | number>({ label, valor, cambiar, opciones, ancho = 190 }: {
+export function Opciones<T extends string | number>({ label, valor, cambiar, opciones, ancho = 190 }: {
   label: string; valor: T; cambiar: (v: T) => void; opciones: [T, string][]; ancho?: number
 }) {
   return (
@@ -148,7 +148,7 @@ const COMPARAR: ['anio_anterior' | 'periodo_anterior' | 'ninguno', string][] = [
 const NIVELES: [number, string][] = [[1, 'Clase'], [2, 'Grupo'], [4, 'Cuenta (4 dígitos)'], [6, 'Subcuenta (6 dígitos)'],
   [0, 'Detallado']]
 
-function Barra({ children, url, params, listo }: {
+export function Barra({ children, url, params, listo }: {
   children: React.ReactNode; url: string; params: Record<string, unknown>; listo: boolean
 }) {
   return (
@@ -160,7 +160,7 @@ function Barra({ children, url, params, listo }: {
   )
 }
 
-function Cargando() {
+export function Cargando() {
   return <Skeleton variant="rounded" height={320} />
 }
 

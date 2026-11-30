@@ -798,6 +798,38 @@ async def principal():
                         params={"empresa_id": eid, "hasta": hoy, "formato": "pdf"})
         revisar("GET  /erp/contabilidad/balance-comprobacion (PDF)", r)
 
+        # ── Reportes fiscales: impuestos y retenciones, borradores 300 y 350 ──
+        anio_n, mes_n = int(hoy[:4]), int(hoy[5:7])
+        ri = revisar("GET  /erp/fiscal/impuestos-retenciones", await c.get(
+            API + "/erp/fiscal/impuestos-retenciones",
+            params={"empresa_id": eid, "desde": anio_hoy + "-01-01", "hasta": hoy}))
+        if ri.status_code == 200:
+            d = ri.json()
+            print("      impuestos: %d filas de ventas, %d de compras · diferencia contra la contabilidad %s"
+                  % (len(d["ventas"]), len(d["compras"]), d["diferencia_total"]))
+        revisar("GET  /erp/fiscal/configuracion", await c.get(API + "/erp/fiscal/configuracion",
+                                                             params={"empresa_id": eid}))
+        r350 = revisar("GET  /erp/fiscal/formularios/350", await c.get(
+            API + "/erp/fiscal/formularios/350", params={"empresa_id": eid, "anio": anio_n, "periodo": mes_n}))
+        if r350.status_code == 200:
+            ren = {x["renglon"]: x for x in r350.json()["renglones"]}
+            if any(x["valor"] % 1000 for x in ren.values()):
+                fallos.append("el 350 tiene renglones sin redondear a miles")
+            print("      350 de %s-%02d: total retenciones %s" % (anio_n, mes_n, ren[136]["valor"]))
+        r300 = revisar("GET  /erp/fiscal/formularios/300 (por fecha)", await c.get(
+            API + "/erp/fiscal/formularios/300", params={"empresa_id": eid, "fecha": hoy}))
+        if r300.status_code == 200:
+            ren = {x["renglon"]: x for x in r300.json()["renglones"]}
+            if ren[82]["valor"] and ren[83]["valor"]:
+                fallos.append("el 300 tiene saldo a pagar y saldo a favor a la vez")
+        r = await c.get(API + "/erp/fiscal/formularios/350",
+                        params={"empresa_id": eid, "anio": anio_n, "periodo": mes_n, "formato": "pdf"})
+        revisar("GET  /erp/fiscal/formularios/350 (PDF)", r)
+        if r.status_code == 200 and not r.content.startswith(b"%PDF"):
+            fallos.append("el PDF del 350 no es un PDF")
+        revisar("GET  /erp/fiscal/formularios/350 (año sin estructura)", await c.get(
+            API + "/erp/fiscal/formularios/350", params={"empresa_id": eid, "anio": 2001, "periodo": 1}), (422,))
+
         # ── Libros ──
         revisar("GET  /erp/contabilidad/balance-comprobacion",
                 await c.get(API + "/erp/contabilidad/balance-comprobacion",

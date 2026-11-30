@@ -27,6 +27,7 @@ RUTAS = (
     ("erp_contable_cierre", "router", "erp"),
     # Flujo de efectivo indirecto y su estructura de conceptos.
     ("erp_contable_reportes", "router", "erp"),
+    ("erp_fiscal", "router", "erp"),
     ("erp_gestion", "router", "erp"),
     # Ingresos · Factura de venta (/erp/ingresos/facturas).
     ("erp_ventas", "router", "erp"),

@@ -164,6 +164,8 @@ class ERPEmpresa(Base, TimestampMixin, SoftDeleteMixin):
     # de compra sugiere ReteIVA y ReteICA (siempre se pueden agregar a mano).
     agente_reteiva  = Column(Boolean, nullable=False, default=False, server_default="false")
     agente_reteica  = Column(Boolean, nullable=False, default=False, server_default="false")
+    # Periodicidad de la declaración de IVA (casilla 24 del 300): BIMESTRAL, CUATRIMESTRAL o ANUAL.
+    periodicidad_iva = Column(String(15), nullable=False, default="BIMESTRAL", server_default="BIMESTRAL")
 
     filiales = relationship("ERPEmpresa", foreign_keys=[holding_id])
 
