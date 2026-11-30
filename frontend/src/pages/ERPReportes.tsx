@@ -9,9 +9,10 @@ import { Layout } from '@/components/layout/Layout'
 import { COLOR_MODULO } from '@/config/marca'
 import { PanelLibros, SelectorEmpresa, useEmpresaERP } from './erp/nucleo'
 import { ReporteFormulario, ReporteImpuestos } from './erp/fiscal'
+import { ReporteCertificados, ReporteExogena } from './erp/exogena'
 import {
   ReporteAuxiliarTercero, ReporteBalanceTercero, ReporteEstadoResultados, ReporteFlujo,
-  ReporteMovimientosTercero, ReportePendiente, ReporteSituacion,
+  ReporteMovimientosTercero, ReporteSituacion,
 } from './erp/reportes'
 
 const ERP_COLOR = COLOR_MODULO
@@ -81,8 +82,8 @@ const CATEGORIAS: { titulo: string; reportes: Reporte[] }[] = [
       ver: e => <ReporteFormulario empresaId={e} formulario="350" /> },
   ] },
   { titulo: 'Exógena', reportes: [
-    { clave: 'exogena', titulo: 'Información exógena y certificados',
-      ver: () => <ReportePendiente titulo="Exógena y certificados de retención" detalle="Llegan en la fase E: formatos 1001 a 2276 y certificados en PDF con envío por correo." /> },
+    { clave: 'exogena', titulo: 'Información exógena (1001 a 2276)', ver: e => <ReporteExogena empresaId={e} /> },
+    { clave: 'certificados', titulo: 'Certificados de retención', ver: e => <ReporteCertificados empresaId={e} /> },
   ] },
 ]
 

@@ -39,18 +39,18 @@
 
 ## 7. Fase E — Exógena y certificados (requiere P1 y P3)
 
-- [ ] 7.1 Modelos y tablas de exógena (conceptos, formatos con tope y plantilla, envíos), CRUD por formato y año y «Copiar al año siguiente» (design §10). Verificar con los escenarios «Honorarios en el 1001» y «Copiar al año siguiente».
-- [ ] 7.2 Generación por tercero y concepto con cuantías menores. Verificar con los escenarios «Retención en el 1001» y «Pago pequeño».
-- [ ] 7.3 Validaciones de fila (códigos DIAN de documento, DV, nombres, ubicación) y error de movimiento sin tercero. Verificar con los escenarios «Persona natural sin apellido» y «Movimiento sin tercero».
-- [ ] 7.4 Exportación Excel y XML por plantilla versionada, con consecutivo de envío. Verificar el escenario «Segundo envío» y que el XML valida contra el XSD del formato cargado para el año.
-- [ ] 7.5 Fuente del 2276 desde nómina si existe, o desde 5105 de terceros empleados con advertencia. Verificar con una prueba sin módulo de nómina que el formato se genera con la advertencia.
-- [ ] 7.6 Certificado de retención en PDF por tercero, período y tipo (design §11). Verificar con los escenarios «Certificado anual de retención en la fuente» y «Retención de ICA por municipio».
-- [ ] 7.7 Generación masiva en ZIP, envío por correo con el servicio existente y registro `erp_certificado_envios`. Verificar con los escenarios «Tercero sin correo» y «Reenvío» usando un correo de prueba.
+- [x] 7.1 Modelos y tablas de exógena (conceptos, formatos con tope y plantilla, envíos), CRUD por formato y año y «Copiar al año siguiente» (design §10). Verificar con los escenarios «Honorarios en el 1001» y «Copiar al año siguiente».
+- [x] 7.2 Generación por tercero y concepto con cuantías menores. Verificar con los escenarios «Retención en el 1001» y «Pago pequeño».
+- [x] 7.3 Validaciones de fila (códigos DIAN de documento, DV, nombres, ubicación) y error de movimiento sin tercero. Verificar con los escenarios «Persona natural sin apellido» y «Movimiento sin tercero».
+- [x] 7.4 Exportación Excel y XML por plantilla versionada, con consecutivo de envío. Verificar el escenario «Segundo envío» y que el XML valida contra el XSD del formato cargado para el año.
+- [x] 7.5 Fuente del 2276 desde nómina si existe, o desde 5105 de terceros empleados con advertencia. Verificar con una prueba sin módulo de nómina que el formato se genera con la advertencia.
+- [x] 7.6 Certificado de retención en PDF por tercero, período y tipo (design §11). Verificar con los escenarios «Certificado anual de retención en la fuente» y «Retención de ICA por municipio».
+- [x] 7.7 Generación masiva en ZIP, envío por correo con el servicio existente y registro `erp_certificado_envios`. Verificar con los escenarios «Tercero sin correo» y «Reenvío» usando un correo de prueba.
 - [ ] 7.8 Pantallas de exógena (configuración, generación con errores, descarga) y de certificados (selección y envío). Verificar en el navegador un 1001 completo y un envío masivo de prueba.
 
 ## 8. Integración
 
-- [ ] 8.1 Extender `backend/tests/humo_erp.py` con ER comparativo, flujo indirecto cuadrado y su descarga en Excel; y, cuando estén P1 y P3, auxiliar por tercero, 350 y 1001. Verificar que el humo termina en verde.
+- [x] 8.1 Extender `backend/tests/humo_erp.py` con ER comparativo, flujo indirecto cuadrado y su descarga en Excel; y, cuando estén P1 y P3, auxiliar por tercero, 350 y 1001. Verificar que el humo termina en verde.
 
 ## Workflow follow-up
 

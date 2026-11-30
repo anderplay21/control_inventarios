@@ -75,3 +75,85 @@ class ERPFormularioBorrador(Base, TimestampMixin):
     valores = sa.Column(sa.JSON, nullable=False)                  # {"58": 9120000, …} redondeados
     usuario = sa.Column(sa.String(200), nullable=True)
     nota = sa.Column(sa.String(300), nullable=True)
+
+
+# ─── Información exógena ──────────────────────────────────────────────────────
+
+FORMATOS_EXOGENA = ("1001", "1003", "1005", "1006", "1007", "1008", "1009", "2276")
+FUENTES_EXOGENA = ("DEBITOS", "CREDITOS", "MOVIMIENTO_NETO", "SALDO_FINAL")
+
+
+class ERPExogenaFormato(Base, TimestampMixin):
+    """Un formato de exógena en un año: sus columnas, el tope de cuantías
+    menores y la plantilla XML de la versión que prescriba la DIAN.
+
+    `columnas`: `[{"clave": "pago_deducible", "titulo": "Pago o abono…"}]`.
+    `plantilla`: `{"raiz", "cabecera": {etiqueta: "{variable}"}, "elemento",
+    "atributos": {atributo: campo|"col:<clave>"}, "nombre_archivo"}`. `xsd` es
+    el esquema del formato y versión; si está, el XML se valida contra él.
+    """
+    __tablename__ = "erp_exogena_formatos"
+    __table_args__ = (sa.UniqueConstraint("empresa_id", "anio", "formato", name="uq_erp_exogena_formato"),)
+
+    id = sa.Column(sa.Integer, primary_key=True, index=True)
+    empresa_id = sa.Column(sa.Integer, sa.ForeignKey("erp_empresas.id"), nullable=False, index=True)
+    anio = sa.Column(sa.Integer, nullable=False)
+    formato = sa.Column(sa.String(5), nullable=False)             # FORMATOS_EXOGENA
+    nombre = sa.Column(sa.String(200), nullable=False)
+    version = sa.Column(sa.Integer, nullable=True)
+    concepto_envio = sa.Column(sa.Integer, nullable=False, default=1)   # 1 inserción, 2 reemplazo
+    tope_cuantia_menor = sa.Column(sa.Numeric(18, 2), nullable=False, default=0)
+    columnas = sa.Column(sa.JSON, nullable=False, default=list)
+    plantilla = sa.Column(sa.JSON, nullable=True)
+    xsd = sa.Column(sa.Text, nullable=True)
+
+
+class ERPExogenaConcepto(Base, TimestampMixin):
+    """Un concepto DIAN de un formato y año: qué cuentas lo alimentan, en qué
+    columna y con qué fuente del valor."""
+    __tablename__ = "erp_exogena_conceptos"
+
+    id = sa.Column(sa.Integer, primary_key=True, index=True)
+    empresa_id = sa.Column(sa.Integer, sa.ForeignKey("erp_empresas.id"), nullable=False, index=True)
+    anio = sa.Column(sa.Integer, nullable=False)
+    formato = sa.Column(sa.String(5), nullable=False)
+    concepto = sa.Column(sa.String(10), nullable=False)           # código DIAN (5002…); vacío si el formato no lleva
+    columna = sa.Column(sa.String(60), nullable=False)
+    prefijos = sa.Column(sa.JSON, nullable=False, default=list)
+    fuente = sa.Column(sa.String(20), nullable=False)             # FUENTES_EXOGENA
+    activo = sa.Column(sa.Boolean, nullable=False, default=True, server_default=sa.true())
+
+
+class ERPExogenaEnvio(Base, TimestampMixin):
+    """Un XML generado. `numero_envio` es consecutivo por empresa y año."""
+    __tablename__ = "erp_exogena_envios"
+
+    id = sa.Column(sa.Integer, primary_key=True, index=True)
+    empresa_id = sa.Column(sa.Integer, sa.ForeignKey("erp_empresas.id"), nullable=False, index=True)
+    anio = sa.Column(sa.Integer, nullable=False)
+    formato = sa.Column(sa.String(5), nullable=False)
+    numero_envio = sa.Column(sa.Integer, nullable=False)
+    nombre_archivo = sa.Column(sa.String(120), nullable=False)
+    contenido = sa.Column(sa.Text, nullable=False)
+    cantidad = sa.Column(sa.Integer, nullable=False, default=0)
+    valor_total = sa.Column(sa.Numeric(20, 2), nullable=False, default=0)
+    usuario = sa.Column(sa.String(200), nullable=True)
+
+
+# ─── Certificados de retención ────────────────────────────────────────────────
+
+class ERPCertificadoEnvio(Base, TimestampMixin):
+    """Constancia de cada envío de un certificado por correo (o de que no se
+    pudo enviar). Un reenvío es otra fila."""
+    __tablename__ = "erp_certificado_envios"
+
+    id = sa.Column(sa.Integer, primary_key=True, index=True)
+    empresa_id = sa.Column(sa.Integer, sa.ForeignKey("erp_empresas.id"), nullable=False, index=True)
+    tercero_id = sa.Column(sa.Integer, sa.ForeignKey("erp_terceros.id"), nullable=False, index=True)
+    tipo = sa.Column(sa.String(15), nullable=False)               # RETEFUENTE, RETEIVA, RETEICA
+    desde = sa.Column(sa.Date, nullable=False)
+    hasta = sa.Column(sa.Date, nullable=False)
+    email = sa.Column(sa.String(200), nullable=True)
+    estado = sa.Column(sa.String(15), nullable=False)             # ENVIADO, SIN_CORREO, ERROR
+    error = sa.Column(sa.String(500), nullable=True)
+    usuario = sa.Column(sa.String(200), nullable=True)

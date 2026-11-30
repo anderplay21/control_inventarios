@@ -33,5 +33,7 @@ pytesseract==0.3.13
 pdfplumber==0.11.4
 pdf2image==1.17.0
 fpdf2==2.8.4
+# Validación de los XML de exógena contra el XSD que publica la DIAN por formato y versión.
+xmlschema==3.4.3
 openai==3.38.0
 anthropic==2.8.0

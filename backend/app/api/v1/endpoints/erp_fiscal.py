@@ -44,7 +44,7 @@ class ConfigFiscal(BaseModel):
 
 @router.get("/configuracion")
 async def ver_configuracion(empresa_id: Optional[int] = None, db: AsyncSession = Depends(get_db),
-                            usuario: Usuario = Depends(erp_permisos.ver_reportes)):
+                            usuario: Usuario = Depends(erp_permisos.ver_impuestos)):
     emp = await db.get(ERPEmpresa, await _empresa(db, empresa_id))
     return {"empresa_id": emp.id, "periodicidad_iva": emp.periodicidad_iva or "BIMESTRAL"}
 
@@ -65,7 +65,7 @@ async def impuestos_retenciones(empresa_id: int, desde: date, hasta: date,
                                 formato: Formato = "json",
                                 parte: Literal["impuestos", "conciliacion"] = "impuestos",
                                 db: AsyncSession = Depends(get_db),
-                                usuario: Usuario = Depends(erp_permisos.ver_reportes)):
+                                usuario: Usuario = Depends(erp_permisos.ver_impuestos)):
     """Pestañas de ventas y compras con base, impuesto, devoluciones y saldo
     por impuesto o retención, y la diferencia de cada cuenta tributaria contra
     su movimiento contable (asientos manuales sin base, por ejemplo)."""
@@ -161,7 +161,7 @@ def _validar_tipo(tipo, origen, formula):
 @router.get("/formularios/{formulario}/renglones", response_model=List[RenglonResp])
 async def listar_renglones(formulario: Formulario, anio: int, empresa_id: Optional[int] = None,
                            db: AsyncSession = Depends(get_db),
-                           usuario: Usuario = Depends(erp_permisos.ver_reportes)):
+                           usuario: Usuario = Depends(erp_permisos.ver_impuestos)):
     eid = await _empresa(db, empresa_id)
     if await erp_fiscal.sembrar_formulario(db, eid, formulario, anio):
         await db.commit()
@@ -262,7 +262,7 @@ def _periodo(formulario, periodicidad, anio, periodo, fecha) -> tuple:
 async def borrador(formulario: Formulario, empresa_id: int, anio: Optional[int] = None,
                    periodo: Optional[int] = None, fecha: Optional[date] = None,
                    formato: Formato = "json", db: AsyncSession = Depends(get_db),
-                   usuario: Usuario = Depends(erp_permisos.ver_reportes)):
+                   usuario: Usuario = Depends(erp_permisos.ver_impuestos)):
     """El borrador del formulario para un período: renglones redondeados a
     miles, el valor sin redondear de cada uno y, si hay una instantánea
     guardada del mismo período, la diferencia contra ella. Con `fecha` se toma
@@ -305,7 +305,7 @@ class BorradorResp(BaseModel):
 
 @router.post("/formularios/{formulario}/borradores", response_model=BorradorResp, status_code=201)
 async def guardar_borrador(formulario: Formulario, datos: BorradorEntrada, db: AsyncSession = Depends(get_db),
-                           usuario: Usuario = Depends(erp_permisos.ver_reportes)):
+                           usuario: Usuario = Depends(erp_permisos.ver_impuestos)):
     """Guarda una instantánea del borrador calculado ahora. No presenta nada."""
     try:
         b = await erp_fiscal.guardar_borrador(db, datos.empresa_id, formulario, datos.anio, datos.periodo,
@@ -320,7 +320,7 @@ async def guardar_borrador(formulario: Formulario, datos: BorradorEntrada, db: A
 @router.get("/formularios/{formulario}/borradores", response_model=List[BorradorResp])
 async def listar_borradores(formulario: Formulario, empresa_id: int, anio: Optional[int] = None,
                             db: AsyncSession = Depends(get_db),
-                            usuario: Usuario = Depends(erp_permisos.ver_reportes)):
+                            usuario: Usuario = Depends(erp_permisos.ver_impuestos)):
     q = select(ERPFormularioBorrador).where(ERPFormularioBorrador.empresa_id == empresa_id,
                                             ERPFormularioBorrador.formulario == formulario)
     if anio:

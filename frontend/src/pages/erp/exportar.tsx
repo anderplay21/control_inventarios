@@ -29,6 +29,24 @@ export async function descargarReporte(url: string, params: Record<string, unkno
   }
 }
 
+/** Descarga cualquier respuesta binaria (GET o POST con `responseType: 'blob'`). */
+export async function descargarArchivo(peticion: () => Promise<{ data: Blob; headers: Record<string, unknown> }>,
+                                       porDefecto: string) {
+  try {
+    const r = await peticion()
+    const disp = String(r.headers['content-disposition'] ?? '')
+    const enlace = document.createElement('a')
+    enlace.href = URL.createObjectURL(r.data)
+    enlace.download = /filename="?([^"]+)"?/.exec(disp)?.[1] ?? porDefecto
+    enlace.click()
+    URL.revokeObjectURL(enlace.href)
+  } catch (e: any) {
+    let mensaje = 'No se pudo descargar el archivo'
+    try { mensaje = JSON.parse(await e?.response?.data?.text())?.detail ?? mensaje } catch { /* sin detalle */ }
+    toast.error(mensaje)
+  }
+}
+
 export function BotonesExportar({ url, params, deshabilitado }: {
   url: string; params: Record<string, unknown>; deshabilitado?: boolean
 }) {

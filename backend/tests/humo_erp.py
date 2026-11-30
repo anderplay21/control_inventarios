@@ -830,6 +830,39 @@ async def principal():
         revisar("GET  /erp/fiscal/formularios/350 (año sin estructura)", await c.get(
             API + "/erp/fiscal/formularios/350", params={"empresa_id": eid, "anio": 2001, "periodo": 1}), (422,))
 
+        # ── Exógena y certificados de retención ──
+        rf = revisar("GET  /erp/fiscal/exogena/formatos", await c.get(
+            API + "/erp/fiscal/exogena/formatos", params={"empresa_id": eid, "anio": anio_n}))
+        if rf.status_code == 200 and len(rf.json()) != 8:
+            fallos.append("la exógena no lista los 8 formatos")
+        rex = revisar("GET  /erp/fiscal/exogena/generar/1001", await c.get(
+            API + "/erp/fiscal/exogena/generar/1001", params={"empresa_id": eid, "anio": anio_n}))
+        if rex.status_code == 200:
+            d = rex.json()
+            print("      1001 de %s: %d filas · %d con error · %d movimientos sin tercero · XML %s"
+                  % (anio_n, len(d["filas"]), d["filas_con_error"], len(d["errores"]),
+                     "posible" if d["puede_xml"] else "bloqueado"))
+        r = await c.get(API + "/erp/fiscal/exogena/generar/1001",
+                        params={"empresa_id": eid, "anio": anio_n, "formato": "xlsx"})
+        revisar("GET  /erp/fiscal/exogena/generar/1001 (Excel)", r)
+        revisar("GET  /erp/fiscal/exogena/generar/2276", await c.get(
+            API + "/erp/fiscal/exogena/generar/2276", params={"empresa_id": eid, "anio": anio_n}))
+        revisar("POST /erp/fiscal/exogena/generar/1001/xml (sin plantilla)", await c.post(
+            API + "/erp/fiscal/exogena/generar/1001/xml", json={"empresa_id": eid, "anio": anio_n}), (422,))
+        rc = revisar("GET  /erp/fiscal/certificados/terceros", await c.get(
+            API + "/erp/fiscal/certificados/terceros", params={
+                "empresa_id": eid, "tipo": "RETEFUENTE", "desde": anio_hoy + "-01-01", "hasta": hoy}))
+        if rc.status_code == 200:
+            certificables = rc.json()
+            print("      certificados de retención en la fuente: %d terceros" % len(certificables))
+            if certificables:
+                r = await c.get(API + "/erp/fiscal/certificados/pdf", params={
+                    "empresa_id": eid, "tipo": "RETEFUENTE", "desde": anio_hoy + "-01-01", "hasta": hoy,
+                    "tercero_id": certificables[0]["tercero_id"]})
+                revisar("GET  /erp/fiscal/certificados/pdf", r)
+                if r.status_code == 200 and not r.content.startswith(b"%PDF"):
+                    fallos.append("el certificado no es un PDF")
+
         # ── Libros ──
         revisar("GET  /erp/contabilidad/balance-comprobacion",
                 await c.get(API + "/erp/contabilidad/balance-comprobacion",
