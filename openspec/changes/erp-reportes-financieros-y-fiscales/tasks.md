@@ -2,21 +2,21 @@
 
 ## 1. Fase A — Base común y exportación
 
-- [ ] 1.1 Crear `core/erp_reportes.py` con `TablaReporte` (design §1) y `saldos(…, por_tercero, incluir_cierre)` (design §3); hacer que `erp_contable._saldos` delegue en él. Verificar con las pruebas existentes de balance, ER y ESF sin cambios de cifras.
-- [ ] 1.2 Crear `core/erp_exportar.py` con `a_xlsx` y `a_pdf` (design §2), incluido el rechazo de PDF por encima de 20.000 filas. Verificar con una prueba que el Excel tiene celdas numéricas y que el PDF abre y contiene el NIT de la empresa.
-- [ ] 1.3 Agregar `formato=json|xlsx|pdf` a balance de comprobación, libro mayor y libro diario. Verificar con pruebas HTTP que cada formato responde con su `Content-Type` y que el JSON conserva sus campos actuales.
+- [x] 1.1 Crear `core/erp_reportes.py` con `TablaReporte` (design §1) y `saldos(…, por_tercero, incluir_cierre)` (design §3); hacer que `erp_contable._saldos` delegue en él. Verificar con las pruebas existentes de balance, ER y ESF sin cambios de cifras.
+- [x] 1.2 Crear `core/erp_exportar.py` con `a_xlsx` y `a_pdf` (design §2), incluido el rechazo de PDF por encima de 20.000 filas. Verificar con una prueba que el Excel tiene celdas numéricas y que el PDF abre y contiene el NIT de la empresa.
+- [x] 1.3 Agregar `formato=json|xlsx|pdf` a balance de comprobación, libro mayor y libro diario. Verificar con pruebas HTTP que cada formato responde con su `Content-Type` y que el JSON conserva sus campos actuales.
 
 ## 2. Fase A — Estados comparativos
 
-- [ ] 2.1 Agrupación por niveles por prefijo con respaldo por `cuenta_padre_id` (design §4). Verificar con una prueba que la vista resumida a 4 dígitos y la detallada dan los mismos subtotales.
-- [ ] 2.2 Reestructurar el estado de resultados en las secciones de design §5 y agregar `comparar`, `nivel`, % vertical y variaciones. Verificar con los escenarios «Gasto financiero fuera de la operación», «Mismo período del año anterior» y «Cuenta nueva».
-- [ ] 2.3 Agregar al ESF el % vertical sobre activo total, variaciones y `nivel`, reutilizando `comparar_con`. Verificar con una prueba de dos cortes y el % de una cuenta de activo.
-- [ ] 2.4 Exportación de ER y ESF. Verificar con el escenario «Excel del ER».
+- [x] 2.1 Agrupación por niveles por prefijo con respaldo por `cuenta_padre_id` (design §4). Verificar con una prueba que la vista resumida a 4 dígitos y la detallada dan los mismos subtotales.
+- [x] 2.2 Reestructurar el estado de resultados en las secciones de design §5 y agregar `comparar`, `nivel`, % vertical y variaciones. Verificar con los escenarios «Gasto financiero fuera de la operación», «Mismo período del año anterior» y «Cuenta nueva».
+- [x] 2.3 Agregar al ESF el % vertical sobre activo total, variaciones y `nivel`, reutilizando `comparar_con`. Verificar con una prueba de dos cortes y el % de una cuenta de activo.
+- [x] 2.4 Exportación de ER y ESF. Verificar con el escenario «Excel del ER».
 
 ## 3. Fase B — Flujo de efectivo indirecto
 
-- [ ] 3.1 Modelo `ERPFlujoConcepto`, tabla en `main.py`, semilla estándar (design §6) y CRUD `/erp/contabilidad/flujo-conceptos` con el rechazo de prefijos repetidos; permiso `fin_parametrizar`. Verificar con pruebas de prefijo repetido y siembra idempotente.
-- [ ] 3.2 Servicio y ruta `GET /erp/contabilidad/flujo-efectivo` con utilidad neta, variaciones por concepto (prefijo más largo), secciones, verificación contra la clase 11, cuentas sin mapear y comparativo. Verificar con los escenarios «Flujo del año», «Cuenta sin mapear» y «Flujo cuadrado».
+- [x] 3.1 Modelo `ERPFlujoConcepto`, tabla en `main.py`, semilla estándar (design §6) y CRUD `/erp/contabilidad/flujo-conceptos` con el rechazo de prefijos repetidos; permiso `fin_parametrizar`. Verificar con pruebas de prefijo repetido y siembra idempotente.
+- [x] 3.2 Servicio y ruta `GET /erp/contabilidad/flujo-efectivo` con utilidad neta, variaciones por concepto (prefijo más largo), secciones, verificación contra la clase 11, cuentas sin mapear y comparativo. Verificar con los escenarios «Flujo del año», «Cuenta sin mapear» y «Flujo cuadrado».
 
 ## 4. Fase A/B — Pantalla
 
@@ -25,8 +25,8 @@
 
 ## 5. Fase C — Reportes por tercero (requiere `erp-tercero-en-asientos`)
 
-- [ ] 5.1 Auxiliar por tercero paginado con arrastre (design §7) en `GET /erp/contabilidad/auxiliar-tercero`. Verificar con los escenarios «Cartera de un cliente» y «Sin tercero».
-- [ ] 5.2 Balance de prueba por tercero y movimientos por cuenta agrupados por tercero, con la fila «Sin tercero». Verificar con el escenario «Movimientos sin tercero» y que los subtotales igualan el balance general.
+- [x] 5.1 Auxiliar por tercero paginado con arrastre (design §7) en `GET /erp/contabilidad/auxiliar-tercero`. Verificar con los escenarios «Cartera de un cliente» y «Sin tercero».
+- [x] 5.2 Balance de prueba por tercero y movimientos por cuenta agrupados por tercero, con la fila «Sin tercero». Verificar con el escenario «Movimientos sin tercero» y que los subtotales igualan el balance general.
 - [ ] 5.3 Pantallas y exportación de los tres reportes. Verificar en el navegador que no se generan sin el filtro obligatorio.
 
 ## 6. Fase D — Fiscales (requiere `erp-impuestos-y-retenciones`)

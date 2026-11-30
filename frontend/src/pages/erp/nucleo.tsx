@@ -21,6 +21,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { apiClient } from '@/api/client'
+import { BotonesExportar } from './exportar'
 import { COLOR_MODULO } from '@/config/marca'
 
 export const ERP_COLOR = COLOR_MODULO
@@ -723,6 +724,8 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
                                              onChange={e => setCierreAnual(e.target.checked)} />} />
         </Tooltip>
         <Box sx={{ flex: 1 }} />
+        <BotonesExportar url="/erp/contabilidad/balance-comprobacion" deshabilitado={!balance}
+                         params={{ empresa_id: empresaId, desde, hasta, cierre_anual: cierreAnual || undefined }} />
         {balance && (
           <Chip
             icon={balance.cuadra ? <CheckCircle /> : <WarningAmber />}
@@ -811,7 +814,12 @@ export function PanelLibros({ empresaId }: { empresaId: number | null }) {
         <DialogTitle sx={{ fontWeight: 700 }}>
           <Stack direction="row" spacing={1} alignItems="center">
             <MenuBook fontSize="small" sx={{ color: ERP_COLOR }} />
-            <span>Libro mayor · {cuenta?.codigo} {cuenta?.nombre}</span>
+            <span style={{ flex: 1 }}>Libro mayor · {cuenta?.codigo} {cuenta?.nombre}</span>
+            {cuenta && (
+              <BotonesExportar url="/erp/contabilidad/libro-mayor" deshabilitado={!mayor}
+                               params={{ empresa_id: empresaId, cuenta_id: cuenta.cuenta_id, desde, hasta,
+                                         tercero_id: tercero?.id }} />
+            )}
           </Stack>
         </DialogTitle>
         <DialogContent>

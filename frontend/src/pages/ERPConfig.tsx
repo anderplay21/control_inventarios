@@ -16,6 +16,7 @@ import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import { mensajeDeError } from '@/utils/errorApi'
 import { SelectorEmpresa, useEmpresaERP } from './erp/nucleo'
 import { PanelNumeracionesContables, PanelTiposComprobante } from './erp/cierre'
+import { PanelConceptosFlujo } from './erp/reportes'
 const ERP_COLOR = COLOR_MODULO
 
 interface ConfigGeneral {
@@ -138,13 +139,16 @@ export default function ERPConfig() {
             <Tab label="Numeración" />
             <Tab label="Catálogos" />
             <Tab label="Tipos de comprobante" />
+            <Tab label="Flujo de efectivo" />
         </Tabs>
 
         {tab === 4 && <AdminCatalogos modulo="ERP" color={COLOR_MODULO} />}
-        {(tab === 3 || tab === 5) && (
+        {(tab === 3 || tab === 5 || tab === 6) && (
           <Box sx={{ p: 2, pb: 0 }}>
             <Box sx={{ mb: 2 }}><SelectorEmpresa empresas={empresas} empresaId={empresaId} elegir={elegir} /></Box>
-            {tab === 5 ? <PanelTiposComprobante empresaId={empresaId} /> : <PanelNumeracionesContables empresaId={empresaId} />}
+            {tab === 5 ? <PanelTiposComprobante empresaId={empresaId} />
+              : tab === 6 ? <PanelConceptosFlujo empresaId={empresaId} />
+                : <PanelNumeracionesContables empresaId={empresaId} />}
           </Box>
         )}
         </Box>

@@ -103,3 +103,14 @@ Tabla `erp_exogena_conceptos`: `empresa_id`, `anio`, `formato`, `concepto` (cód
 ## Migration Plan
 
 Solo tablas nuevas (creadas en `main.py`) y semillas por empresa y año. Las respuestas JSON existentes conservan sus campos; los nuevos se agregan. Rollback: ignorar las tablas nuevas.
+
+## Notas de implementación (fases A, B y C)
+
+- **Parámetros planos y no `Query(...)`.** `formato`, `comparar` y `nivel` se declaran con `Literal` y valor por omisión simple, para que las rutas se puedan llamar directamente desde Python (las pruebas lo hacen) sin recibir un objeto `Query`.
+- **`nivel=0` es la vista detallada.** Por omisión, los dos estados salen resumidos a 4 dígitos, también en el JSON. Las listas `ingresos`, `costos`, `gastos` del ER y `activo`, `pasivo`, `patrimonio` del ESF conservan su nombre y su forma, pero ahora traen las filas del nivel pedido. `utilidad_operacional` excluye las clases 42, 53 y 54, como pide §5. Antes las incluía.
+- **ESF con comparativo por omisión.** El ESF acepta `comparar` (`anio_anterior` por omisión, `periodo_anterior` = fin del mes anterior, `ninguno`); `comparar_con` explícito tiene prioridad.
+- **El flujo no cuenta el traslado del resultado.** `saldos(..., excluir_eventos=("TRASLADO_RESULTADO",))` deja por fuera el traslado de la 3605 a la 3705, que mueve patrimonio sin mover efectivo. El cierre anual queda por fuera con `incluir_cierre=False`. Si se anula un traslado, su reverso lleva el evento `REVERSION` y sí entra al flujo. Es un caso raro y queda documentado.
+- **La estructura del flujo se siembra una sola vez.** `sembrar_flujo` solo actúa si la empresa no tiene ningún concepto: así no revive los conceptos que la empresa borró. Los prefijos 11 y 36 se rechazan al guardar.
+- **Rutas nuevas en archivo aparte.** El flujo, sus conceptos y los tres reportes por tercero están en `api/v1/endpoints/erp_contable_reportes.py`, bajo `/erp/contabilidad`. Los reportes por tercero devuelven la `tabla` en el JSON, igual que el ER, el ESF y el flujo, para que la pantalla los pinte con un solo componente (`VistaTabla`).
+- **Exportación desde el mismo servicio.** El mayor y el diario exportan el rango completo sin paginar. El PDF se rechaza por encima de 20.000 filas. El PDF usa Helvetica con texto en latin-1, como `erp_ventas_pdf.py`.
+- **Pantalla.** `ERPReportes.tsx` queda organizada en Contables, Financieros, Fiscales y Exógena. Fiscales y Exógena muestran un aviso hasta que lleguen las fases D y E. Los indicadores siguen leyendo la ruta antigua `/erp/reportes/kpis`. Las tres rutas viejas de `erp.py` quedan con `deprecated=True`; `ERPConsolidacion.tsx` todavía usa `/erp/reportes/estado-resultados`.

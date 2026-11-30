@@ -20,7 +20,7 @@ dos miente.
 import json
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
@@ -28,7 +28,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import erp_catalogo, erp_impuestos, erp_motor, erp_semilla, erp_terceros_lineas
+from app.core import (erp_catalogo, erp_exportar, erp_impuestos, erp_motor, erp_reportes, erp_semilla,
+                      erp_terceros_lineas)
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core import erp_permisos
@@ -827,35 +828,20 @@ async def _saldos(db: AsyncSession, empresa_id: int, hasta: date,
                   desde: Optional[date] = None,
                   centro_costo_id: Optional[int] = None,
                   incluir_cierre: bool = True) -> Dict[int, Dict[str, Decimal]]:
-    """Débitos y créditos por cuenta en un rango, de una sola consulta.
+    """Débitos y créditos por cuenta en un rango (ver `erp_reportes.saldos`)."""
+    return await erp_reportes.saldos(db, empresa_id, hasta, desde, centro_costo_id,
+                                     incluir_cierre=incluir_cierre)
 
-    `incluir_cierre=False` deja por fuera los comprobantes del período 13 (el
-    cierre anual y su reverso): sin eso el resultado de un año ya cerrado
-    saldría en cero.
-    """
-    condiciones = [
-        ERPComprobante.empresa_id == empresa_id,
-        ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS),
-        ERPComprobante.fecha <= hasta,
-    ]
-    if not incluir_cierre:
-        condiciones.append(func.coalesce(ERPComprobante.periodo, "").notlike("%-13"))
-    if desde:
-        condiciones.append(ERPComprobante.fecha >= desde)
-    if centro_costo_id:
-        condiciones.append(ERPComprobanteLinea.centro_costo_id == centro_costo_id)
 
-    r = await db.execute(
-        select(ERPComprobanteLinea.cuenta_id,
-               func.coalesce(func.sum(ERPComprobanteLinea.debito), 0),
-               func.coalesce(func.sum(ERPComprobanteLinea.credito), 0))
-        .join(ERPComprobante, ERPComprobante.id == ERPComprobanteLinea.comprobante_id)
-        .where(and_(*condiciones))
-        .group_by(ERPComprobanteLinea.cuenta_id))
-    return {
-        cid: {"debito": Decimal(str(d)), "credito": Decimal(str(c))}
-        for cid, d, c in r.all()
-    }
+Formato = Literal["json", "xlsx", "pdf"]
+
+
+async def _nombre_centro(db: AsyncSession, centro_costo_id: Optional[int]) -> Optional[str]:
+    if not centro_costo_id:
+        return None
+    from app.infrastructure.models.erp import ERPCentroCosto
+    cc = await db.get(ERPCentroCosto, centro_costo_id)
+    return f"{cc.codigo} {cc.nombre}" if cc else str(centro_costo_id)
 
 
 @router.get("/contabilidad/balance-comprobacion")
@@ -865,10 +851,12 @@ async def balance_comprobacion(
     centro_costo_id: Optional[int] = None,
     solo_con_movimiento: bool = True,
     cierre_anual: bool = False,
+    formato: Formato = "json",
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
     """Saldo inicial, movimiento del período y saldo final, por cuenta.
+    `formato=xlsx|pdf` descarga el mismo reporte.
 
     `cierre_anual` incluye el asiento de cierre del rango (período 13): con él,
     las clases 4 a 7 terminan en cero y el resultado queda en la 3605/3610. Sin
@@ -927,6 +915,27 @@ async def balance_comprobacion(
         total["final_d"] += max(saldo_fin, Decimal(0))
         total["final_c"] += max(-saldo_fin, Decimal(0))
 
+    if formato != "json":
+        R = erp_reportes
+        filtros = [f"Período: {inicio_periodo.isoformat()} a {hasta.isoformat()}"]
+        if centro_costo_id:
+            filtros.append(f"Centro de costo: {await _nombre_centro(db, centro_costo_id)}")
+        if cierre_anual:
+            filtros.append("Incluye el cierre anual")
+        tabla = R.TablaReporte("Balance de prueba", await R.encabezado(db, empresa_id), filtros, [
+            R.Columna("saldo_inicial", "Saldo inicial"), R.Columna("debitos", "Débitos"),
+            R.Columna("creditos", "Créditos"), R.Columna("saldo_final", "Saldo final")])
+        for f in filas:
+            tabla.filas.append(R.Fila(f["nombre"], {
+                "saldo_inicial": f["saldo_inicial_debito"] - f["saldo_inicial_credito"],
+                "debitos": f["debitos"], "creditos": f["creditos"],
+                "saldo_final": f["saldo_final_debito"] - f["saldo_final_credito"]},
+                codigo=f["codigo"], es_total=not f["acepta_movimientos"], cuenta_id=f["cuenta_id"]))
+        tabla.filas.append(R.Fila("Totales", {
+            "saldo_inicial": total["inicial_d"] - total["inicial_c"], "debitos": total["mov_d"],
+            "creditos": total["mov_c"], "saldo_final": total["final_d"] - total["final_c"]}, es_total=True))
+        return erp_exportar.respuesta(tabla, formato, f"balance_prueba_{inicio_periodo}_{hasta}")
+
     return {
         "desde": inicio_periodo, "hasta": hasta,
         "filas": filas,
@@ -978,10 +987,12 @@ async def libro_mayor(
     tercero_id: Optional[int] = None,
     limite: int = Query(500, ge=1, le=5000),
     desplazamiento: int = Query(0, ge=0),
+    formato: Formato = "json",
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
     """El movimiento de una cuenta, con su saldo corriente, por páginas.
+    Con `formato=xlsx|pdf` descarga el rango completo, sin paginar.
 
     Cada línea trae el comprobante que la produjo, que es el eslabón que permite
     ir de una cifra del balance al documento que la originó.
@@ -1022,6 +1033,8 @@ async def libro_mayor(
         .select_from(ERPComprobanteLinea)
         .join(ERPComprobante, ERPComprobante.id == ERPComprobanteLinea.comprobante_id)
         .where(*filtro))).scalar() or 0
+    if formato != "json":
+        desplazamiento, limite = 0, max(total, 1)
 
     # El arrastre: lo que suman las líneas que quedaron antes de esta página.
     arrastre = Decimal(0)
@@ -1074,6 +1087,25 @@ async def libro_mayor(
         c = cierre.get(cuenta_id, {"debito": Decimal(0), "credito": Decimal(0)})
         saldo_final = c["debito"] - c["credito"]
 
+    if formato != "json":
+        R = erp_reportes
+        filtros = [f"Cuenta: {cuenta.codigo} {cuenta.nombre}" if cuenta else f"Cuenta {cuenta_id}",
+                   f"Período: {desde.isoformat()} a {hasta.isoformat()}"]
+        if tercero_id:
+            t = await db.get(ERPTercero, tercero_id)
+            filtros.append(f"Tercero: {t.razon_social if t else tercero_id}")
+        tabla = R.TablaReporte("Libro mayor", await R.encabezado(db, empresa_id), filtros, [
+            R.Columna("fecha", "Fecha", "texto"), R.Columna("tercero", "Tercero", "texto"),
+            R.Columna("debito", "Débito"), R.Columna("credito", "Crédito"), R.Columna("saldo", "Saldo")],
+            titulo_concepto="Comprobante")
+        tabla.filas.append(R.Fila("Saldo inicial", {"saldo": saldo_inicial}, es_total=True))
+        for ln in lineas:
+            tabla.filas.append(R.Fila(f"{ln['comprobante']} · {ln['concepto'] or ''}", {
+                "fecha": ln["fecha"], "tercero": ln["tercero"], "debito": ln["debito"],
+                "credito": ln["credito"], "saldo": ln["saldo"]}))
+        tabla.filas.append(R.Fila("Saldo final", {"saldo": saldo_final}, es_total=True))
+        return erp_exportar.respuesta(tabla, formato, f"libro_mayor_{cuenta.codigo if cuenta else cuenta_id}")
+
     return {
         "cuenta": {"id": cuenta_id,
                    "codigo": cuenta.codigo if cuenta else None,
@@ -1093,10 +1125,12 @@ async def libro_diario(
     empresa_id: int, desde: date, hasta: date,
     tercero_id: Optional[int] = None,
     limite: int = Query(500, ge=1, le=5000),
+    formato: Formato = "json",
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
     """Los comprobantes del período, en orden cronológico, con sus líneas.
+    Con `formato=xlsx|pdf` descarga todos los comprobantes del rango.
 
     Con `tercero_id`, solo los comprobantes que tienen alguna línea de ese
     tercero; se muestran completos para que cada asiento siga cuadrando."""
@@ -1107,6 +1141,8 @@ async def libro_diario(
         filtro.append(ERPComprobante.id.in_(
             select(ERPComprobanteLinea.comprobante_id).where(
                 ERPComprobanteLinea.tercero_id == tercero_id)))
+    if formato != "json":
+        limite = None
     comps = list((await db.execute(select(ERPComprobante).where(*filtro)
         .order_by(ERPComprobante.fecha, ERPComprobante.id).limit(limite))).scalars().all())
 
@@ -1133,6 +1169,22 @@ async def libro_diario(
     terceros = await _terceros_de(
         db, {ln.tercero_id for lns in por_comp.values() for ln in lns})
 
+    if formato != "json":
+        R = erp_reportes
+        tabla = R.TablaReporte("Libro diario", await R.encabezado(db, empresa_id),
+                               [f"Período: {desde.isoformat()} a {hasta.isoformat()}"], [
+            R.Columna("tercero", "Tercero", "texto"), R.Columna("debito", "Débito"),
+            R.Columna("credito", "Crédito")], titulo_concepto="Comprobante / cuenta")
+        for c in comps:
+            tabla.filas.append(R.Fila(f"{c.numero} · {c.fecha.isoformat()} · {c.concepto or ''}", {
+                "debito": c.total_debito, "credito": c.total_credito}, es_titulo=True))
+            for ln in por_comp.get(c.id, []):
+                cta = cuentas.get(ln.cuenta_id)
+                tabla.filas.append(R.Fila(cta.nombre if cta else "", {
+                    "tercero": _tercero_de_linea(ln, terceros)["tercero"], "debito": ln.debito,
+                    "credito": ln.credito}, codigo=cta.codigo if cta else None, nivel=1))
+        return erp_exportar.respuesta(tabla, formato, f"libro_diario_{desde}_{hasta}")
+
     return {
         "desde": desde, "hasta": hasta,
         "total_comprobantes": total, "limite": limite,
@@ -1157,134 +1209,81 @@ async def libro_diario(
     }
 
 
+Comparar = Literal["anio_anterior", "periodo_anterior", "ninguno"]
+
+
+def _nivel(nivel: int) -> int:
+    if nivel not in (0, *erp_reportes.NIVELES):
+        raise HTTPException(422, "El nivel debe ser 0 (detallado), 1, 2, 4 o 6.")
+    return nivel
+
+
 @router.get("/contabilidad/estado-situacion")
 async def estado_situacion_financiera(
     empresa_id: int, hasta: date,
     comparar_con: Optional[date] = None,
+    comparar: Comparar = "anio_anterior",
     centro_costo_id: Optional[int] = None,
+    nivel: int = 4,
+    formato: Formato = "json",
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
-    """El balance, calculado desde los movimientos.
+    """El balance, calculado desde los movimientos, con su corte comparativo
+    (`comparar_con` explícito, o un año antes / fin del mes anterior según
+    `comparar`), % vertical sobre el activo total y vista resumida o detallada.
 
     Incluye el resultado del ejercicio dentro del patrimonio aunque todavía no se
     haya hecho el asiento de cierre: sin eso, el balance de cualquier mes que no
     sea diciembre no cuadra, y parece un error del sistema cuando es lo normal.
     """
-    async def armar(corte: date) -> dict:
-        saldos = await _saldos(db, empresa_id, corte, centro_costo_id=centro_costo_id)
-        cuentas = {
-            c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
-                ERPPlanCuenta.empresa_id == empresa_id))).scalars().all()
-        }
-        grupos: Dict[str, List[dict]] = {"ACTIVO": [], "PASIVO": [], "PATRIMONIO": []}
-        totales = {"ACTIVO": Decimal(0), "PASIVO": Decimal(0), "PATRIMONIO": Decimal(0)}
-        resultado = Decimal(0)
-
-        for cid, mov in saldos.items():
-            cuenta = cuentas.get(cid)
-            if cuenta is None:
-                continue
-            tipo = cuenta.tipo.value if hasattr(cuenta.tipo, "value") else str(cuenta.tipo)
-            saldo = mov["debito"] - mov["credito"]
-
-            if tipo == "INGRESO":
-                resultado += -saldo
-                continue
-            if tipo == "EGRESO":
-                # El enum del ERP usa EGRESO para gastos y costos por igual.
-                resultado -= saldo
-                continue
-            if tipo not in grupos:
-                continue
-
-            # Pasivo y patrimonio se muestran en positivo aunque su saldo sea
-            # crédito: un pasivo en negativo se lee como un error.
-            valor = saldo if tipo == "ACTIVO" else -saldo
-            grupos[tipo].append({
-                "cuenta_id": cid, "codigo": cuenta.codigo, "nombre": cuenta.nombre,
-                "valor": float(valor)})
-            totales[tipo] += valor
-
-        for g in grupos.values():
-            g.sort(key=lambda x: x["codigo"])
-
-        patrimonio_total = totales["PATRIMONIO"] + resultado
-        return {
-            "corte": corte,
-            "activo": grupos["ACTIVO"], "total_activo": float(totales["ACTIVO"]),
-            "pasivo": grupos["PASIVO"], "total_pasivo": float(totales["PASIVO"]),
-            "patrimonio": grupos["PATRIMONIO"],
-            "resultado_ejercicio": float(resultado),
-            "total_patrimonio": float(patrimonio_total),
-            "cuadra": abs(totales["ACTIVO"] - totales["PASIVO"] - patrimonio_total)
-                      < Decimal("0.01"),
-            "diferencia": float(totales["ACTIVO"] - totales["PASIVO"] - patrimonio_total),
-        }
-
-    actual = await armar(hasta)
-    return {"actual": actual,
-            "comparativo": await armar(comparar_con) if comparar_con else None}
+    corte_comp = comparar_con or erp_reportes.corte_comparativo(hasta, comparar)
+    datos = await erp_reportes.estado_situacion(
+        db, empresa_id, hasta, corte_comp, centro_costo_id, _nivel(nivel),
+        await _nombre_centro(db, centro_costo_id))
+    if formato != "json":
+        return erp_exportar.respuesta(datos["tabla"], formato, f"estado_situacion_{hasta}")
+    return {**datos, "tabla": datos["tabla"].dict()}
 
 
 @router.get("/contabilidad/estado-resultados")
 async def estado_resultados(
     empresa_id: int, desde: date, hasta: date,
     centro_costo_id: Optional[int] = None,
+    comparar: Comparar = "anio_anterior",
+    nivel: int = 4,
+    formato: Formato = "json",
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
-    """Ingresos, costos, gastos y utilidad del período, desde los movimientos.
+    """Ingresos, costos, gastos y utilidades del período por secciones del PUC
+    (41, 6-7, 51, 52, 42, 53, 54), con comparativo, % vertical sobre los
+    ingresos operacionales y vista resumida o detallada.
 
     Nunca incluye el asiento de cierre anual: si no, el resultado de un año
-    cerrado sería cero."""
-    saldos = await _saldos(db, empresa_id, hasta, desde, centro_costo_id, incluir_cierre=False)
-    cuentas = {
-        c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
-            ERPPlanCuenta.empresa_id == empresa_id))).scalars().all()
-    }
-
-    grupos: Dict[str, List[dict]] = {"INGRESO": [], "COSTO": [], "GASTO": []}
-    totales = {"INGRESO": Decimal(0), "COSTO": Decimal(0), "GASTO": Decimal(0)}
-
-    for cid, mov in saldos.items():
-        cuenta = cuentas.get(cid)
-        if cuenta is None:
-            continue
-        tipo = cuenta.tipo.value if hasattr(cuenta.tipo, "value") else str(cuenta.tipo)
-        if tipo == "INGRESO":
-            grupo = "INGRESO"
-        elif tipo == "EGRESO":
-            # El enum del ERP no distingue gasto de costo: los dos son EGRESO.
-            # La separacion sale de la clase del PUC —6 es costo de ventas, 5 es
-            # gasto—, que es la convencion colombiana. Sin separarlos no hay
-            # margen bruto, que es la cifra que mas se mira de este reporte.
-            grupo = "COSTO" if cuenta.codigo.startswith("6") else "GASTO"
-        else:
-            continue
-        saldo = mov["debito"] - mov["credito"]
-        valor = -saldo if grupo == "INGRESO" else saldo
-        grupos[grupo].append({"cuenta_id": cid, "codigo": cuenta.codigo,
-                              "nombre": cuenta.nombre, "valor": float(valor)})
-        totales[grupo] += valor
-
-    for g in grupos.values():
-        g.sort(key=lambda x: x["codigo"])
-
-    bruta = totales["INGRESO"] - totales["COSTO"]
-    operacional = bruta - totales["GASTO"]
-
+    cerrado sería cero. Conserva los campos de antes (`ingresos`, `costos`,
+    `gastos`, sus totales y márgenes)."""
+    if desde > hasta:
+        raise HTTPException(422, "La fecha inicial es posterior a la final.")
+    datos = await erp_reportes.estado_resultados(
+        db, empresa_id, desde, hasta, centro_costo_id, comparar, _nivel(nivel),
+        await _nombre_centro(db, centro_costo_id))
+    if formato != "json":
+        return erp_exportar.respuesta(datos["tabla"], formato, f"estado_resultados_{desde}_{hasta}")
+    sec = {x["clave"]: x for x in datos["secciones"]}
+    ingresos = sec["ingresos_operacionales"]["cuentas"] + sec["ingresos_no_operacionales"]["cuentas"]
+    gastos = [c for k in ("gastos_administracion", "gastos_ventas", "gastos_no_operacionales", "impuesto_renta")
+              for c in sec[k]["cuentas"]]
+    total_ing = sum(c["valor"] for c in ingresos)
+    total_costos = sec["costos"]["total"]
+    ing_op = sec["ingresos_operacionales"]["total"]
     return {
-        "desde": desde, "hasta": hasta,
-        "ingresos": grupos["INGRESO"], "total_ingresos": float(totales["INGRESO"]),
-        "costos": grupos["COSTO"], "total_costos": float(totales["COSTO"]),
-        "utilidad_bruta": float(bruta),
-        "gastos": grupos["GASTO"], "total_gastos": float(totales["GASTO"]),
-        "utilidad_operacional": float(operacional),
-        "margen_bruto": float(bruta / totales["INGRESO"] * 100)
-                        if totales["INGRESO"] else 0.0,
-        "margen_operacional": float(operacional / totales["INGRESO"] * 100)
-                              if totales["INGRESO"] else 0.0,
+        **datos, "tabla": datos["tabla"].dict(),
+        "ingresos": ingresos, "total_ingresos": total_ing,
+        "costos": sec["costos"]["cuentas"], "total_costos": total_costos,
+        "gastos": gastos, "total_gastos": sum(c["valor"] for c in gastos),
+        "margen_bruto": datos["utilidad_bruta"] / ing_op * 100 if ing_op else 0.0,
+        "margen_operacional": datos["utilidad_operacional"] / ing_op * 100 if ing_op else 0.0,
     }
 
 

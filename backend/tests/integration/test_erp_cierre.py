@@ -289,7 +289,7 @@ async def test_cierre_de_un_anio_con_utilidad(db, empresa_sembrada):
 
     er = await erp_contable.estado_resultados(empresa_sembrada.id, date(ANIO, 1, 1), date(ANIO, 12, 31),
                                               db=db, usuario=_Admin())
-    assert er["utilidad_operacional"] == 70_000_000
+    assert er["utilidad_neta"] == 70_000_000
     bal = await erp_contable.balance_comprobacion(empresa_sembrada.id, date(ANIO, 12, 31), date(ANIO, 1, 1),
                                                   cierre_anual=True, db=db, usuario=_Admin())
     final = {f["codigo"]: f["saldo_final_debito"] - f["saldo_final_credito"] for f in bal["filas"]}

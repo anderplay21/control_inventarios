@@ -744,6 +744,60 @@ async def principal():
                     await c.get(CI + "/terceros", params={"empresa_id": eid}))
             print("      cierre de prueba en %d: %s" % (anio, rc_.json().get("numero") if rc_.status_code == 200 else "—"))
 
+        # ── Reportes financieros: ER comparativo, ESF, flujo indirecto y por tercero ──
+        anio_hoy = hoy[:4]
+        rr = revisar("GET  /erp/contabilidad/estado-resultados (comparativo)", await c.get(
+            API + "/erp/contabilidad/estado-resultados", params={
+                "empresa_id": eid, "desde": anio_hoy + "-01-01", "hasta": hoy, "comparar": "anio_anterior"}))
+        if rr.status_code == 200:
+            d = rr.json()
+            if not d.get("tabla", {}).get("filas") or "utilidad_neta" not in d or d.get("comparativo") is None:
+                fallos.append("el ER comparativo no trae tabla, utilidad neta o período comparativo")
+        r = await c.get(API + "/erp/contabilidad/estado-resultados", params={
+            "empresa_id": eid, "desde": anio_hoy + "-01-01", "hasta": hoy, "formato": "xlsx"})
+        revisar("GET  /erp/contabilidad/estado-resultados (Excel)", r)
+        if r.status_code == 200 and not r.content.startswith(b"PK"):
+            fallos.append("el Excel del ER no es un .xlsx")
+        re_ = revisar("GET  /erp/contabilidad/estado-situacion (comparativo)", await c.get(
+            API + "/erp/contabilidad/estado-situacion", params={"empresa_id": eid, "hasta": hoy}))
+        if re_.status_code == 200 and not re_.json()["actual"].get("cuadra"):
+            fallos.append("el ESF de hoy no cuadra")
+        revisar("GET  /erp/contabilidad/flujo-conceptos", await c.get(
+            API + "/erp/contabilidad/flujo-conceptos", params={"empresa_id": eid}))
+        rf = revisar("GET  /erp/contabilidad/flujo-efectivo", await c.get(
+            API + "/erp/contabilidad/flujo-efectivo", params={
+                "empresa_id": eid, "desde": anio_hoy + "-01-01", "hasta": hoy, "comparar": "periodo_anterior"}))
+        if rf.status_code == 200:
+            f = rf.json()
+            print("      flujo neto %s · variación del disponible %s · sin explicar %s · %d cuentas sin concepto"
+                  % (f["neto"], f["variacion_efectivo"], f["diferencia"], len(f["sin_mapear"])))
+            if abs(f["neto"] - f["variacion_efectivo"] - f["diferencia"]) > 0.01:
+                fallos.append("el flujo no cierra: neto − variación del disponible ≠ diferencia sin explicar")
+            if abs(f["diferencia"]) > 0.01 and not f["sin_mapear"]:
+                fallos.append("el flujo tiene diferencia sin explicar pero no lista cuentas sin concepto")
+        r = await c.get(API + "/erp/contabilidad/flujo-efectivo", params={
+            "empresa_id": eid, "desde": anio_hoy + "-01-01", "hasta": hoy, "formato": "xlsx"})
+        revisar("GET  /erp/contabilidad/flujo-efectivo (Excel)", r)
+        if tid:
+            ra = revisar("GET  /erp/contabilidad/auxiliar-tercero", await c.get(
+                API + "/erp/contabilidad/auxiliar-tercero", params={
+                    "empresa_id": eid, "tercero_id": tid, "desde": anio_hoy + "-01-01", "hasta": hoy}))
+            if ra.status_code == 200 and not ra.json()["cuentas"]:
+                fallos.append("el auxiliar del tercero de humo salió vacío")
+        revisar("GET  /erp/contabilidad/auxiliar-tercero (sin tercero)", await c.get(
+            API + "/erp/contabilidad/auxiliar-tercero", params={
+                "empresa_id": eid, "desde": anio_hoy + "-01-01", "hasta": hoy}), (422,))
+        rbt = revisar("GET  /erp/contabilidad/balance-tercero", await c.get(
+            API + "/erp/contabilidad/balance-tercero", params={"empresa_id": eid, "hasta": hoy}))
+        rbg = await c.get(API + "/erp/contabilidad/balance-comprobacion",
+                          params={"empresa_id": eid, "hasta": hoy})
+        if rbt.status_code == 200 and rbg.status_code == 200:
+            if abs(rbt.json()["totales"]["debitos"] - rbg.json()["totales"]["mov_d"]) > 0.01:
+                fallos.append("el balance por tercero no suma lo mismo que el balance de prueba")
+        r = await c.get(API + "/erp/contabilidad/balance-comprobacion",
+                        params={"empresa_id": eid, "hasta": hoy, "formato": "pdf"})
+        revisar("GET  /erp/contabilidad/balance-comprobacion (PDF)", r)
+
         # ── Libros ──
         revisar("GET  /erp/contabilidad/balance-comprobacion",
                 await c.get(API + "/erp/contabilidad/balance-comprobacion",

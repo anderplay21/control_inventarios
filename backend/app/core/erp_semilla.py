@@ -636,6 +636,8 @@ async def sembrar_empresa(db: AsyncSession, empresa_id: int,
     catalogo = await _sembrar_catalogo_impuestos(db, empresa_id, cuentas)
     from app.core import erp_tipos_comprobante
     tipos = await erp_tipos_comprobante.sembrar(db, empresa_id)
+    from app.core import erp_reportes
+    flujo = await erp_reportes.sembrar_flujo(db, empresa_id)
 
     await db.flush()
     marcadas = await marcar_exige_tercero(db, empresa_id)
@@ -645,7 +647,7 @@ async def sembrar_empresa(db: AsyncSession, empresa_id: int,
 
     return {"cuentas": nuevas, "reglas": reglas, "impuestos": impuestos,
             "catalogo_impuestos": catalogo, "exige_tercero": marcadas,
-            "tipos_comprobante": tipos,
+            "tipos_comprobante": tipos, "flujo_conceptos": flujo,
             # Cuentas 2365 con el nombre viejo de la semilla que no se
             # renombraron porque ya tienen movimientos: las decide el contador.
             "revisar_2365": revisar}

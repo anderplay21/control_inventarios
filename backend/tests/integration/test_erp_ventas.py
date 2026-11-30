@@ -333,7 +333,7 @@ async def test_siembra_completa_empresa_vieja_sin_pisar_reglas_editadas(db, empr
     # Y una segunda vuelta no agrega nada.
     assert (await erp_semilla.sembrar_empresa(db, eid)) == {
         "cuentas": 0, "reglas": 0, "impuestos": 0, "catalogo_impuestos": 0,
-        "exige_tercero": 0, "revisar_2365": [], "tipos_comprobante": 0}
+        "exige_tercero": 0, "revisar_2365": [], "tipos_comprobante": 0, "flujo_conceptos": 0}
 
 
 # ─── Grupo 2: permiso de castigo ──────────────────────────────────────────────

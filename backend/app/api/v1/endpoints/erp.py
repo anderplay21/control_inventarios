@@ -1822,7 +1822,7 @@ async def _sum_lineas(db, anio, *, tipo=None, cod_like=None, signo=1, acumulado=
     return float((await db.execute(q)).scalar() or 0)
 
 
-@router.get("/reportes/estado-resultados")
+@router.get("/reportes/estado-resultados", deprecated=True)  # Reemplazada por /erp/contabilidad/...
 async def estado_resultados(
     anio: Optional[int] = Query(None),
     mes: Optional[int] = Query(None),
@@ -1870,7 +1870,7 @@ async def estado_resultados(
     }
 
 
-@router.get("/reportes/balance-general")
+@router.get("/reportes/balance-general", deprecated=True)  # Reemplazada por /erp/contabilidad/...
 async def balance_general(
     anio: Optional[int] = Query(None),
     db: AsyncSession = Depends(get_db),
@@ -1904,7 +1904,7 @@ async def balance_general(
     }
 
 
-@router.get("/reportes/flujo-caja")
+@router.get("/reportes/flujo-caja", deprecated=True)  # Reemplazada por /erp/contabilidad/...
 async def flujo_caja(
     anio: Optional[int] = Query(None),
     db: AsyncSession = Depends(get_db),
