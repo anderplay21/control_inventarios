@@ -195,13 +195,29 @@ from app.infrastructure.models.gestion import (  # noqa: F401
 # de `erp` porque ese archivo ya cubre los documentos, pero es el mismo modulo.
 from app.infrastructure.models.erp_nucleo import (  # noqa: F401
     ERPTercero, ERPPeriodo, ERPReglaContable, ERPReglaImpuesto,
-    ERPParametroFiscal, ERPEventoContable, ERPConsecutivo,
+    ERPParametroFiscal, ERPEventoContable, ERPConsecutivo, ERPCuentaItem,
+    ERPTipoComprobanteCat, ERPNumeracionContable,
 )
 from app.infrastructure.models.erp_gestion import (  # noqa: F401
     ERPEscenario, ERPInductor, ERPDistribucionABC,
 )
 from app.infrastructure.models.erp_facturacion import (  # noqa: F401
     ERPResolucionFacturacion, ERPNotaCreditoCliente, ERPLineaNotaCredito,
+    ERPNotaDebitoCliente, ERPFacturaClienteEvento, ERPFacturaClienteAdjunto,
+)
+from app.infrastructure.models.erp_recibos import (  # noqa: F401
+    ERPReciboCaja, ERPReciboLineaOtro, ERPReciboRetencion, ERPReciboComentario,
+)
+from app.infrastructure.models.erp_egresos import (  # noqa: F401
+    ERPComprobanteEgreso, ERPEgresoLinea, ERPEgresoRetencion, ERPEgresoComentario,
+)
+from app.infrastructure.models.erp_compras import (  # noqa: F401
+    ERPLineaFacturaProveedor, ERPRetencionFacturaProveedor, ERPNotaCompra, ERPLineaNotaCompra,
+    ERPRetencionNotaCompra, ERPComprasMapeo, ERPFacturaProveedorAdjunto,
+)
+from app.infrastructure.models.erp_reportes import (  # noqa: F401
+    ERPCertificadoEnvio, ERPExogenaConcepto, ERPExogenaEnvio, ERPExogenaFormato,
+    ERPFlujoConcepto, ERPFormularioBorrador, ERPFormularioRenglon,
 )
 from app.infrastructure.models.pos import (  # noqa: F401
     POSListaPrecio, POSPrecio, POSCaja, POSTurno, POSMovimientoCaja, POSVenta,

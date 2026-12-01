@@ -36,7 +36,7 @@ from typing import Dict, List, Optional, Tuple
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import erp_motor, erp_semilla
+from app.core import erp_motor, erp_semilla, erp_terceros_lineas
 from app.core.erp_motor import Linea
 from app.infrastructure.models.erp import (
     EstadoFactura, ERPActivoFijo, ERPBanco, ERPCentroCosto, ERPCuentaBancaria,
@@ -409,6 +409,8 @@ async def sembrar_volumen(
               "movimientos_banco": 0}
     pendientes: List[Tuple[ERPFacturaCliente, date]] = []
     por_pagar: List[Tuple[ERPFacturaProveedor, date]] = []
+    # La factura de proveedor no guarda su tercero; el pago lo necesita.
+    proveedor_de: Dict[int, int] = {}
     consecutivo_fc = consecutivo_fp = consecutivo_pago = 0
     crecimiento_anual = 1.18
 
@@ -457,7 +459,7 @@ async def sembrar_volumen(
             fc = ERPFacturaCliente(
                 empresa_id=empresa_id, numero=f"FV-{dia.year}-{consecutivo_fc:06d}",
                 cliente_nombre=cli.razon_social, cliente_nit=cli.numero_identificacion,
-                fecha=dia, fecha_vencimiento=vence,
+                tercero_id=cli.id, fecha=dia, fecha_vencimiento=vence,
                 subtotal=subtotal, total_impuestos=iva, total=total, saldo=total,
                 estado=EstadoFactura.EMITIDA,
                 centro_costo_id=az.choice(centros).id,
@@ -540,6 +542,7 @@ async def sembrar_volumen(
 
                 if az.random() < 0.94:
                     por_pagar.append((fp, vence + timedelta(days=az.randint(0, 20))))
+                    proveedor_de[fp.id] = prov.id
 
         # ── Recaudos y pagos que vencen hoy ──
         cobrar_hoy = [x for x in pendientes if x[1] <= dia]
@@ -565,8 +568,8 @@ async def sembrar_volumen(
                 db, empresa_id=empresa_id, evento="RECAUDO_CLIENTE",
                 tipo=TipoComprobante.INGRESO, fecha=dia,
                 concepto=f"Recaudo de {fc.numero} · {fc.cliente_nombre}",
-                lineas=[Linea("banco", debito=monto),
-                        Linea("cartera", credito=monto)],
+                lineas=[Linea("banco", debito=monto, tercero_id=fc.tercero_id),
+                        Linea("cartera", credito=monto, tercero_id=fc.tercero_id)],
                 usuario=usuario, documento_tipo="pago", documento_id=pago.id,
                 documento_numero=pago.numero)
             conteo["pagos"] += 1
@@ -593,8 +596,8 @@ async def sembrar_volumen(
                 db, empresa_id=empresa_id, evento="PAGO_PROVEEDOR",
                 tipo=TipoComprobante.EGRESO, fecha=dia,
                 concepto=f"Pago de {fp.numero_proveedor} · {fp.proveedor_nombre}",
-                lineas=[Linea("proveedor", debito=monto),
-                        Linea("banco", credito=monto)],
+                lineas=[Linea("proveedor", debito=monto, tercero_id=proveedor_de.get(fp.id)),
+                        Linea("banco", credito=monto, tercero_id=proveedor_de.get(fp.id))],
                 usuario=usuario, documento_tipo="pago", documento_id=pago.id,
                 documento_numero=pago.numero)
             conteo["pagos"] += 1
@@ -647,6 +650,17 @@ async def sembrar_volumen(
     return {"empresa_id": empresa_id, "conteo": conteo, "tiempos": p.resumen()}
 
 
+NIT_DIAN = "800197268"
+
+
+async def _un_proveedor(db, empresa_id: int, az: random.Random) -> Optional[int]:
+    """Un proveedor cualquiera de la empresa, para las causaciones del mes."""
+    ids = (await db.execute(select(ERPTercero.id).where(
+        ERPTercero.empresa_id == empresa_id, ERPTercero.es_proveedor.is_(True))
+        .order_by(ERPTercero.id))).scalars().all()
+    return az.choice(ids) if ids else None
+
+
 async def _cierre_de_mes(db, empresa_id, dia, az, centros, activos, usuario,
                          conteo, crecimiento, desde) -> None:
     """Nómina y depreciación del mes, que es lo que da cuerpo a los gastos.
@@ -671,7 +685,10 @@ async def _cierre_de_mes(db, empresa_id, dia, az, centros, activos, usuario,
             Linea("gasto_nomina", debito=base + prestaciones + parafiscales),
             Linea("salud", credito=salud),
             Linea("pension", credito=pension),
-            Linea("retefuente", credito=retefuente),
+            # La retención por salarios se le debe a la DIAN.
+            Linea("retefuente", credito=retefuente,
+                  tercero_id=await erp_terceros_lineas.tercero_proveedor(
+                      db, empresa_id, NIT_DIAN, "DIRECCION DE IMPUESTOS Y ADUANAS NACIONALES")),
             Linea("prestaciones", credito=prestaciones),
             Linea("parafiscales", credito=parafiscales),
             Linea("neto_pagar", credito=neto),
@@ -695,7 +712,7 @@ async def _cierre_de_mes(db, empresa_id, dia, az, centros, activos, usuario,
         FROM erp_comprobante_lineas l
         JOIN erp_comprobantes c ON c.id = l.comprobante_id
         JOIN erp_plan_cuentas pc ON pc.id = l.cuenta_id
-        WHERE c.empresa_id = :e AND c.estado = 'CONTABILIZADO'
+        WHERE c.empresa_id = :e AND c.estado IN ('CONTABILIZADO', 'ANULADO')
           AND left(pc.codigo, 1) = '4'
           AND date_trunc('month', c.fecha) = date_trunc('month', CAST(:f AS date))
     """), {"e": empresa_id, "f": dia})).scalar()
@@ -709,7 +726,8 @@ async def _cierre_de_mes(db, empresa_id, dia, az, centros, activos, usuario,
             concepto=f"Costo de operación de {dia.year}-{dia.month:02d}",
             lineas=[Linea("costo", debito=directo,
                           centro_costo_id=az.choice(centros).id),
-                    Linea("costo_por_pagar", credito=directo)],
+                    Linea("costo_por_pagar", credito=directo,
+                          tercero_id=await _un_proveedor(db, empresa_id, az))],
             usuario=usuario, documento_tipo="costo_operacion", documento_id=0,
             documento_numero=f"COP-{dia.year}{dia.month:02d}")
         conteo["comprobantes"] += 1
@@ -777,7 +795,7 @@ async def _presupuestos(db, empresa_id, az, cuentas, centros, desde, hasta,
                 FROM erp_comprobante_lineas l
                 JOIN erp_comprobantes c ON c.id = l.comprobante_id
                 JOIN erp_plan_cuentas pc ON pc.id = l.cuenta_id
-                WHERE c.empresa_id = :e AND c.estado = 'CONTABILIZADO'
+                WHERE c.empresa_id = :e AND c.estado IN ('CONTABILIZADO', 'ANULADO')
                   AND extract(year from c.fecha) = :a
                   AND left(pc.codigo, 1) IN ('5', '6')
                 GROUP BY 1, 2
@@ -879,7 +897,7 @@ async def _extracto(db, empresa_id, az, cuenta_banco, cuentas, conteo) -> None:
         FROM erp_comprobante_lineas l
         JOIN erp_comprobantes c ON c.id = l.comprobante_id
         WHERE c.empresa_id = :e AND l.cuenta_id = :cta
-          AND c.estado = 'CONTABILIZADO'
+          AND c.estado IN ('CONTABILIZADO', 'ANULADO')
         ORDER BY c.fecha DESC
         LIMIT 400
     """), {"e": empresa_id, "cta": cuentas["111005"].id})).all()

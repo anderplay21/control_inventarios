@@ -233,7 +233,7 @@ async def vender(db: AsyncSession, yo: Usuario, caja_id: int, lineas: List[dict]
         comp = await erp_motor.asentar(db, empresa_id=empresa.id, evento="POS_VENTA", tipo=TipoComprobante.INGRESO,
                                        fecha=momento.date(), concepto=f"Venta POS {numero}", lineas=asiento,
                                        usuario=yo.username, documento_tipo="POS_VENTA", documento_id=venta.id,
-                                       documento_numero=numero)
+                                       documento_numero=numero, permitir_generico=True)
     except erp_motor.ErrorContable as e:
         raise HTTPException(422, f"No se pudo contabilizar la venta: {e}")
     venta.comprobante_id = comp.id
@@ -327,7 +327,7 @@ async def devolver(db: AsyncSession, yo: Usuario, venta_id: int, lineas: List[di
         comp = await erp_motor.asentar(db, empresa_id=empresa.id, evento="POS_DEVOLUCION", tipo=TipoComprobante.EGRESO,
                                        fecha=momento.date(), concepto=f"Devolución POS {numero_nc}", lineas=asiento,
                                        usuario=yo.username, documento_tipo="POS_DEVOLUCION", documento_id=dev.id,
-                                       documento_numero=numero_nc)
+                                       documento_numero=numero_nc, permitir_generico=True)
     except erp_motor.ErrorContable as e:
         raise HTTPException(422, f"No se pudo contabilizar la devolución: {e}")
     dev.comprobante_id = nota.comprobante_id = comp.id

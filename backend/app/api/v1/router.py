@@ -23,7 +23,25 @@ RUTAS = (
     ("erp", "router", "erp"),
     # El núcleo contable cuelga del mismo prefijo /erp: desde fuera es el mismo módulo.
     ("erp_contable", "router", "erp"),
+    # Tipos de comprobante, numeraciones, comprobante manual y cierre del año.
+    ("erp_contable_cierre", "router", "erp"),
+    # Flujo de efectivo indirecto y su estructura de conceptos.
+    ("erp_contable_reportes", "router", "erp"),
+    ("erp_fiscal", "router", "erp"),
+    ("erp_exogena", "router", "erp"),
     ("erp_gestion", "router", "erp"),
+    # Ingresos · Factura de venta (/erp/ingresos/facturas).
+    ("erp_ventas", "router", "erp"),
+    # Ingresos · Pagos recibidos (/erp/ingresos/pagos-recibidos).
+    ("erp_recibos", "router", "erp"),
+    # Gastos · Pagos (/erp/gastos/pagos) y el detalle de la factura de
+    # proveedor con sus anticipos (/erp/cxp/facturas/{id}).
+    ("erp_egresos", "router", "erp"),
+    ("erp_egresos", "router_cxp", "erp"),
+    # Gastos · Facturas de compra, documento soporte e importación de XML.
+    ("erp_compras", "router", "erp"),
+    ("erp_compras", "router_ds", "erp"),
+    ("erp_compras", "router_xml", "erp"),
     ("auth", "router", None),
     ("movil", "router", "eam"),
     # Consola del operador: administra OTRAS empresas, no la propia.
@@ -95,6 +113,8 @@ RUTAS = (
     # Tareas dirigidas: frentes de picking, reabastecimiento y asignación.
     ("wms_operacion_tareas", "router", "wms"),
     ("wms_portal", "router", "wms"),
+    # Facturación del servicio logístico a cada depositante (/wms/3pl).
+    ("wms_3pl", "router", "wms"),
     ("hcm", "router", "gh"),
     ("tms", "router", "tms"),
     ("dms", "router", "dms"),

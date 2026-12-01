@@ -90,7 +90,17 @@ async def _seed_roles_and_migrate(db: AsyncSession) -> None:
 
     # Construir mapa nombre → id
     roles_result = await db.execute(select(Rol))
-    roles_map = {r.nombre: r.id for r in roles_result.scalars().all()}
+    roles = roles_result.scalars().all()
+    roles_map = {r.nombre: r.id for r in roles}
+
+    # Permisos nuevos que heredan de uno existente, una sola vez: si la clave
+    # ya está (aunque sea en falso), alguien la decidió y no se pisa.
+    #   fin_cxp (facturas de compra) ← fin_pagos
+    for r in roles:
+        permisos = dict(r.permisos or {})
+        if permisos.get("fin_pagos") and "fin_cxp" not in permisos:
+            permisos["fin_cxp"] = True
+            r.permisos = permisos
 
     # Asignar rol_id a usuarios que aún no lo tienen
     users_result = await db.execute(
@@ -1277,6 +1287,99 @@ async def _migrar_esquema(esquema: str) -> None:
             ("erp_facturas_cliente", "resolucion_id", "INTEGER REFERENCES erp_resolucion_facturacion(id)"),
             ("erp_facturas_cliente", "origen", "VARCHAR(20)"),
             ("erp_facturas_cliente", "estado_dian", "VARCHAR(20)"),
+            # ERP · Ingresos · Factura de venta. Todo opcional o con valor por
+            # omisión: las facturas existentes quedan como FACTURA_VENTA, sin
+            # vendedor y sin retenciones.
+            ("erp_facturas_cliente", "tipo_documento", "VARCHAR(20) DEFAULT 'FACTURA_VENTA' NOT NULL"),
+            ("erp_facturas_cliente", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
+            ("erp_facturas_cliente", "vendedor_id", "INTEGER REFERENCES erp_terceros(id)"),
+            ("erp_facturas_cliente", "forma_pago", "VARCHAR(100)"),
+            ("erp_facturas_cliente", "medio_pago", "VARCHAR(100)"),
+            ("erp_facturas_cliente", "remision", "VARCHAR(100)"),
+            ("erp_facturas_cliente", "notas_adicionales", "TEXT"),
+            ("erp_facturas_cliente", "firma", "VARCHAR(500)"),
+            ("erp_facturas_cliente", "retencion_fuente", "NUMERIC(18,2) DEFAULT 0 NOT NULL"),
+            ("erp_facturas_cliente", "retencion_ica", "NUMERIC(18,2) DEFAULT 0 NOT NULL"),
+            ("erp_facturas_cliente", "retencion_iva", "NUMERIC(18,2) DEFAULT 0 NOT NULL"),
+            ("erp_facturas_cliente", "retenciones_editadas", "BOOLEAN DEFAULT false NOT NULL"),
+            ("erp_facturas_cliente", "cerrada_motivo", "TEXT"),
+            ("erp_facturas_cliente", "cerrada_por", "VARCHAR(200)"),
+            ("erp_facturas_cliente", "cerrada_en", "TIMESTAMPTZ"),
+            ("erp_facturas_cliente", "comprobante_id", "INTEGER REFERENCES erp_comprobantes(id)"),
+            ("erp_lineas_factura_cliente", "referencia", "VARCHAR(100)"),
+            ("erp_lineas_factura_cliente", "item_id", "INTEGER"),
+            ("erp_terceros", "es_vendedor", "BOOLEAN DEFAULT false NOT NULL"),
+            # ERP · Ingresos · Pagos recibidos: cada cobro pertenece a un recibo
+            # de caja; las tablas del recibo las crea `create_all` (ya corrió).
+            ("erp_pagos", "recibo_id", "INTEGER REFERENCES erp_recibos_caja(id)"),
+            ("erp_pagos", "origen", "VARCHAR(20) DEFAULT 'RECIBO' NOT NULL"),
+            # ERP · Gastos · Pagos: cada pago a proveedor pertenece a un
+            # comprobante de egreso (tablas por `create_all`), y la factura de
+            # proveedor apunta a su tercero.
+            ("erp_pagos", "egreso_id", "INTEGER REFERENCES erp_comprobantes_egreso(id)"),
+            ("erp_facturas_proveedor", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
+            # ERP · Gastos · Facturas de compra: tipo, origen, CUFE/CUDS, asiento,
+            # numeración interna, documento soporte y anulación. Las líneas,
+            # retenciones, notas y el mapeo de XML los crea `create_all`.
+            ("erp_facturas_proveedor", "tipo_documento", "VARCHAR(20) DEFAULT 'FACTURA' NOT NULL"),
+            ("erp_facturas_proveedor", "origen", "VARCHAR(10) DEFAULT 'MANUAL' NOT NULL"),
+            ("erp_facturas_proveedor", "cufe", "VARCHAR(200)"),
+            ("erp_facturas_proveedor", "fecha_recepcion", "DATE"),
+            ("erp_facturas_proveedor", "comprobante_id", "INTEGER REFERENCES erp_comprobantes(id)"),
+            ("erp_facturas_proveedor", "notas", "TEXT"),
+            ("erp_facturas_proveedor", "numero_interno", "VARCHAR(50)"),
+            ("erp_facturas_proveedor", "resolucion_id", "INTEGER REFERENCES erp_resolucion_facturacion(id)"),
+            ("erp_facturas_proveedor", "estado_dian", "VARCHAR(30)"),
+            ("erp_facturas_proveedor", "forma_pago", "VARCHAR(100)"),
+            ("erp_facturas_proveedor", "medio_pago", "VARCHAR(100)"),
+            ("erp_facturas_proveedor", "no_obligado_confirmado_por", "VARCHAR(200)"),
+            ("erp_facturas_proveedor", "anulada_motivo", "TEXT"),
+            ("erp_facturas_proveedor", "anulada_por", "VARCHAR(200)"),
+            ("erp_facturas_proveedor", "anulada_en", "TIMESTAMPTZ"),
+            ("erp_ordenes_compra", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
+            ("erp_lineas_oc", "cantidad_facturada", "NUMERIC(12,4) DEFAULT 0 NOT NULL"),
+            ("erp_empresas", "agente_reteiva", "BOOLEAN DEFAULT false NOT NULL"),
+            ("erp_empresas", "agente_reteica", "BOOLEAN DEFAULT false NOT NULL"),
+            # ERP · formularios 300 y 350: periodicidad del IVA (BIMESTRAL, CUATRIMESTRAL, ANUAL).
+            ("erp_empresas", "periodicidad_iva", "VARCHAR(15) DEFAULT 'BIMESTRAL' NOT NULL"),
+            # ERP · tipos de comprobante y numeraciones contables (las tablas las
+            # crea `create_all`); el enum `tipo` queda deprecado.
+            ("erp_comprobantes", "tipo_comprobante_id", "INTEGER REFERENCES erp_tipos_comprobante(id)"),
+            ("erp_comprobantes", "numeracion_id", "INTEGER REFERENCES erp_numeraciones_contables(id)"),
+            # ERP · tercero en los asientos: la línea apunta al tercero y la
+            # cuenta dice si lo exige. `tercero` (texto) queda como histórico.
+            ("erp_comprobante_lineas", "tercero_id", "INTEGER REFERENCES erp_terceros(id)"),
+            ("erp_plan_cuentas", "exige_tercero", "BOOLEAN DEFAULT false NOT NULL"),
+            # ERP · cuentas por defecto: de dónde salió cada cuenta, para poder
+            # recontabilizar, y desde cuándo mandan las cuentas propias.
+            ("erp_comprobantes", "evento", "VARCHAR(60)"),
+            ("erp_comprobante_lineas", "papel", "VARCHAR(60)"),
+            ("erp_comprobante_lineas", "condicion", "VARCHAR(60)"),
+            ("erp_comprobante_lineas", "item_ref", "VARCHAR(120)"),
+            ("erp_comprobante_lineas", "cuenta_fija", "BOOLEAN DEFAULT false NOT NULL"),
+            ("erp_comprobante_lineas", "cuenta_origen", "VARCHAR(20)"),
+            ("erp_empresas", "jerarquia_cuentas_desde", "DATE"),
+            # ERP · impuestos y retenciones: catálogo de impuestos por empresa
+            # con cuatro cuentas, retenciones con cuenta practicada, soportada
+            # y asumida, y la base y el impuesto de cada línea contable.
+            ("erp_tipos_impuesto", "empresa_id", "INTEGER REFERENCES erp_empresas(id)"),
+            ("erp_tipos_impuesto", "tipo_texto", "VARCHAR(10)"),
+            ("erp_tipos_impuesto", "descontable", "BOOLEAN DEFAULT true NOT NULL"),
+            ("erp_tipos_impuesto", "cuenta_ventas_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_tipos_impuesto", "cuenta_compras_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_tipos_impuesto", "cuenta_dev_ventas_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_tipos_impuesto", "cuenta_dev_compras_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_tipos_impuesto", "codigo_dian", "VARCHAR(5)"),
+            ("erp_reglas_impuesto", "cuenta_practicada_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_reglas_impuesto", "cuenta_soportada_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_reglas_impuesto", "cuenta_asumida_id", "INTEGER REFERENCES erp_plan_cuentas(id)"),
+            ("erp_reglas_impuesto", "por_mil", "BOOLEAN DEFAULT false NOT NULL"),
+            ("erp_comprobante_lineas", "base", "NUMERIC(18,2)"),
+            ("erp_comprobante_lineas", "impuesto_id", "INTEGER REFERENCES erp_tipos_impuesto(id)"),
+            ("erp_comprobante_lineas", "retencion_id", "INTEGER REFERENCES erp_reglas_impuesto(id)"),
+            ("erp_config_general", "tributacion_multiples_impuestos", "BOOLEAN DEFAULT false NOT NULL"),
+            ("erp_config_general", "tributacion_retenciones_asumidas", "BOOLEAN DEFAULT false NOT NULL"),
+            ("erp_config_general", "migracion_impuestos_v2", "BOOLEAN DEFAULT false NOT NULL"),
             # Lubricación: el intervalo con que se programó cada cambio de
             # aceite, y con qué lubricante se hizo cada adición.
             ("eam_lube_carga", "intervalo_cambio", "DOUBLE PRECISION"),
@@ -1305,6 +1408,29 @@ async def _migrar_esquema(esquema: str) -> None:
             await conn.execute(text(
                 "ALTER TABLE %s ADD COLUMN IF NOT EXISTS %s %s" % (tabla, columna, tipo)
             ))
+
+        # «Cerrar sin pago» deja la factura CASTIGADA. `estado` es un enum nativo
+        # y hay uno por esquema: `create_all` lo crea completo en una base nueva,
+        # pero en las existentes el valor se agrega acá. PostgreSQL 12+ lo admite
+        # dentro de la transacción, siempre que el valor no se use en ella.
+        await conn.execute(text(
+            "ALTER TYPE estadofactura ADD VALUE IF NOT EXISTS 'CASTIGADA'"))
+
+        # El código de un impuesto pasa a ser único por empresa: dos empresas
+        # pueden tener cada una su «IVA19». En una base nueva `create_all` ya
+        # creó la restricción nueva; en las existentes se cambia acá.
+        await conn.execute(text(
+            "ALTER TABLE erp_tipos_impuesto DROP CONSTRAINT IF EXISTS uq_erp_tipos_impuesto_codigo"))
+        await conn.execute(text("""
+            DO $$ BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                               WHERE conname = 'uq_erp_tipo_impuesto_empresa_codigo'
+                                 AND connamespace = current_schema()::regnamespace) THEN
+                    ALTER TABLE erp_tipos_impuesto ADD CONSTRAINT
+                        uq_erp_tipo_impuesto_empresa_codigo UNIQUE (empresa_id, codigo);
+                END IF;
+            END $$
+        """))
 
         # Catálogos organizativos y contables. Se siembran las sedes y áreas
         # típicas y se rescata lo que ya esté escrito a mano en los activos.
@@ -1801,6 +1927,9 @@ async def _migrar_esquema(esquema: str) -> None:
                 ('ERP','FORMA_PAGO','Crédito 30 días',2),
                 ('ERP','FORMA_PAGO','Crédito 60 días',3),
                 ('ERP','FORMA_PAGO','Transferencia',4),
+                ('ERP','MEDIO_PAGO','Efectivo',1),
+                ('ERP','MEDIO_PAGO','Transferencia',2),
+                ('ERP','MEDIO_PAGO','Tarjeta',3),
                 ('ERP','TIPO_IMPUESTO','IVA 19%',1),
                 ('ERP','TIPO_IMPUESTO','IVA 5%',2),
                 ('ERP','TIPO_IMPUESTO','Excluido',3),
@@ -2439,6 +2568,8 @@ async def _migrar_esquema(esquema: str) -> None:
             # El libro mayor filtra por cuenta antes de unir.
             ("ix_ecl_cuenta", "erp_comprobante_lineas", "(cuenta_id)"),
             ("ix_ecl_centro", "erp_comprobante_lineas", "(centro_costo_id)"),
+            # Libro mayor y auxiliares por tercero.
+            ("ix_ecl_tercero", "erp_comprobante_lineas", "(tercero_id, cuenta_id)"),
             # El filtro de `_saldos`: empresa, estado y rango de fechas.
             ("ix_ec_empresa_estado_fecha", "erp_comprobantes",
              "(empresa_id, estado, fecha)"),
@@ -2449,6 +2580,9 @@ async def _migrar_esquema(esquema: str) -> None:
             ("ix_efp_empresa_estado", "erp_facturas_proveedor",
              "(empresa_id, estado, fecha_vencimiento)"),
             ("ix_epagos_empresa_fecha", "erp_pagos", "(empresa_id, fecha)"),
+            ("ix_epagos_recibo", "erp_pagos", "(recibo_id)"),
+            ("ix_epagos_egreso", "erp_pagos", "(egreso_id)"),
+            ("ix_efp_tercero", "erp_facturas_proveedor", "(tercero_id)"),
             # La auditoría se consulta por documento.
             ("ix_eaud_entidad", "erp_auditoria", "(empresa_id, entidad, entidad_id)"),
             # CMMS · llantas. La historia de una llanta (inspecciones,
@@ -2478,6 +2612,53 @@ async def _migrar_esquema(esquema: str) -> None:
                 # que el servidor arranque; se pierde el índice, no el servicio.
                 logging.getLogger("uvicorn.error").warning(
                     "No se pudo crear el índice %s en «%s»: %s", nombre, esquema, e)
+
+        # Facturas de compra: el número del proveedor es único por proveedor
+        # entre las vigentes, y el CUFE es único por empresa. Si ya hay
+        # duplicados no se crea el índice: se listan en el log para que alguien
+        # anule la repetida, y el índice se crea en el arranque siguiente.
+        if (await conn.execute(text(
+                "SELECT to_regclass('erp_facturas_proveedor')"))).scalar() is not None:
+            unicos = (
+                ("uq_efp_proveedor_numero", "(empresa_id, tercero_id, numero_proveedor)",
+                 "estado <> 'ANULADA' AND activo AND tercero_id IS NOT NULL"),
+                ("uq_efp_cufe", "(empresa_id, cufe)", "cufe IS NOT NULL AND estado <> 'ANULADA'"),
+            )
+            for nombre, columnas, condicion in unicos:
+                if (await conn.execute(text("SELECT to_regclass(:n)"), {"n": nombre})).scalar():
+                    continue
+                repetidos = (await conn.execute(text(
+                    f"SELECT {columnas[1:-1]}, count(*) FROM erp_facturas_proveedor "
+                    f"WHERE {condicion} GROUP BY {columnas[1:-1]} HAVING count(*) > 1 LIMIT 20"))).all()
+                if repetidos:
+                    logging.getLogger("uvicorn.error").warning(
+                        "Facturas de proveedor repetidas en «%s»: no se crea %s hasta anular las "
+                        "repetidas %s", esquema, nombre, [tuple(r) for r in repetidos])
+                    continue
+                await conn.execute(text(
+                    f"CREATE UNIQUE INDEX IF NOT EXISTS {nombre} ON erp_facturas_proveedor "
+                    f"{columnas} WHERE {condicion}"))
+
+        # Tipos de comprobante: una sola numeración preferida por tipo, y el
+        # número del comprobante único por empresa (además de `uq_comprobante`,
+        # que incluye el tipo). Con duplicados no se crea: se avisa y no se
+        # renumera nada.
+        if (await conn.execute(text("SELECT to_regclass('erp_numeraciones_contables')"))).scalar():
+            await conn.execute(text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS ux_numeracion_preferida "
+                "ON erp_numeraciones_contables (tipo_comprobante_id) WHERE preferida"))
+        if not (await conn.execute(text("SELECT to_regclass('uq_comprobante_numero')"))).scalar():
+            repetidos = (await conn.execute(text(
+                "SELECT empresa_id, numero, count(*) FROM erp_comprobantes "
+                "GROUP BY empresa_id, numero HAVING count(*) > 1 LIMIT 20"))).all()
+            if repetidos:
+                logging.getLogger("uvicorn.error").warning(
+                    "Comprobantes con número repetido en «%s»: no se crea uq_comprobante_numero %s",
+                    esquema, [tuple(r) for r in repetidos])
+            else:
+                await conn.execute(text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_comprobante_numero "
+                    "ON erp_comprobantes (empresa_id, numero)"))
 
         # Los consecutivos dejan de deducirse del máximo de los comprobantes.
         # Para que la numeración siga donde iba, se siembra la tabla con lo que
@@ -2514,13 +2695,20 @@ async def _migrar_esquema(esquema: str) -> None:
     async with AsyncSession(engine) as db:
         await db.execute(text(f'SET search_path TO "{esquema}"'))
         try:
-            from app.core import erp_semilla
+            from app.core import erp_impuestos_migracion, erp_semilla
 
             await erp_semilla.sembrar_parametros(db)
+            # Antes de sembrar: la siembra agrega los impuestos que falten por
+            # código, y primero cada empresa debe tener su copia de los viejos.
+            await erp_impuestos_migracion.migrar(db)
             empresas = (await db.execute(text(
                 "SELECT id FROM erp_empresas WHERE activo = true"))).all()
             for (empresa_id,) in empresas:
                 await erp_semilla.sembrar_empresa(db, empresa_id)
+            # Los comprobantes anteriores al catálogo de tipos quedan con su
+            # tipo y su numeración, sin cambiar ningún número.
+            from app.core import erp_tipos_comprobante
+            await erp_tipos_comprobante.rellenar_comprobantes(db)
             await db.commit()
         except Exception as e:   # noqa: BLE001
             # Igual que arriba: es parametrización conveniente, no algo sin lo
@@ -2528,6 +2716,77 @@ async def _migrar_esquema(esquema: str) -> None:
             await db.rollback()
             logging.getLogger("uvicorn.error").warning(
                 "No se pudo sembrar el núcleo contable en «%s»: %s", esquema, e)
+
+    # ── Tercero en los asientos ──
+    #
+    # Las líneas antiguas guardaban el tercero como texto (el id escrito por el
+    # motor, o un nombre libre). Se asocian al maestro cuando no hay ambigüedad;
+    # lo demás conserva su texto y queda en «terceros pendientes». Idempotente.
+    async with AsyncSession(engine) as db:
+        await db.execute(text(f'SET search_path TO "{esquema}"'))
+        try:
+            from app.core import erp_terceros_lineas
+
+            resueltas = await erp_terceros_lineas.resolver_lineas(db)
+            await db.commit()
+            if any(resueltas.values()):
+                logging.getLogger("uvicorn.error").info(
+                    "Terceros en asientos de «%s»: %s", esquema, resueltas)
+        except Exception as e:   # noqa: BLE001
+            await db.rollback()
+            logging.getLogger("uvicorn.error").warning(
+                "No se pudieron asociar los terceros de las líneas en «%s»: %s", esquema, e)
+
+    # ── Pagos recibidos ──
+    #
+    # Los cobros registrados antes de existir los recibos de caja reciben uno,
+    # con su número original, para que el listado de Pagos recibidos los muestre.
+    # Idempotente: solo toma los cobros que todavía no tienen recibo.
+    async with AsyncSession(engine) as db:
+        await db.execute(text(f'SET search_path TO "{esquema}"'))
+        try:
+            from app.core import erp_recibos
+
+            hechos = await erp_recibos.agrupar_historicos(db)
+            await db.commit()
+            if hechos:
+                logging.getLogger("uvicorn.error").info(
+                    "Pagos recibidos en «%s»: %d cobros anteriores quedaron con su recibo.",
+                    esquema, hechos)
+        except Exception as e:   # noqa: BLE001
+            await db.rollback()
+            logging.getLogger("uvicorn.error").warning(
+                "No se pudieron agrupar los cobros anteriores en «%s»: %s", esquema, e)
+
+    # ── Gastos · Pagos ──
+    #
+    # Las facturas de proveedor ganan su tercero por NIT, las que quedaron en
+    # BORRADOR con asiento pasan a su estado de pago, y los pagos a proveedor
+    # anteriores a los egresos reciben uno con su número original (sin consumir
+    # consecutivo ni crear asiento). Idempotente.
+    async with AsyncSession(engine) as db:
+        await db.execute(text(f'SET search_path TO "{esquema}"'))
+        try:
+            from app.core import erp_egresos
+
+            from app.core import erp_compras
+
+            con_tercero = await erp_egresos.rellenar_terceros_facturas(db)
+            # Antes de corregir los borradores: la conversión llena el
+            # comprobante_id con que se reconocen las facturas contabilizadas.
+            convertidas = await erp_compras.convertir_existentes(db)
+            corregidas = await erp_egresos.corregir_estados_borrador(db)
+            hechos = await erp_egresos.agrupar_historicos(db)
+            await db.commit()
+            if con_tercero or convertidas or corregidas or hechos:
+                logging.getLogger("uvicorn.error").info(
+                    "Gastos en «%s»: %d facturas con tercero, %d facturas con detalle por líneas, "
+                    "%d borradores corregidos, %d pagos anteriores con su egreso.",
+                    esquema, con_tercero, convertidas, corregidas, hechos)
+        except Exception as e:   # noqa: BLE001
+            await db.rollback()
+            logging.getLogger("uvicorn.error").warning(
+                "No se pudieron preparar los pagos a proveedor anteriores en «%s»: %s", esquema, e)
 
 
 # Número arbitrario pero fijo: identifica este candado y nada más.
@@ -2560,6 +2819,10 @@ async def lifespan(app: FastAPI):
     if cargado("wms"):
         from app.core import wms_ciclo_tareas
         tareas.append(asyncio.create_task(wms_ciclo_tareas.ciclo()))
+        # La factura de compra del ERP salda la «mercancía recibida por
+        # facturar» de las recepciones a través de esta interfaz.
+        from app.core import wms_recepciones_erp
+        wms_recepciones_erp.registrar()
     # Reuniones del CRM: transcripción, extracción y retención del audio. La
     # cola se reparte entre los procesos con SKIP LOCKED (core/reuniones/cola.py).
     if cargado("crm"):
@@ -2658,6 +2921,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Sin esto el navegador no deja leer el nombre del archivo de las
+    # descargas (Excel, PDF, XML) cuando el frontend está en otro origen.
+    expose_headers=["Content-Disposition"],
 )
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 

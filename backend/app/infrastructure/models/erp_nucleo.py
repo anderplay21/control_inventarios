@@ -123,6 +123,9 @@ class ERPTercero(Base, TimestampMixin, SoftDeleteMixin):
     es_proveedor = sa.Column(sa.Boolean, default=False, nullable=False)
     es_empleado = sa.Column(sa.Boolean, default=False, nullable=False)
     es_socio = sa.Column(sa.Boolean, default=False, nullable=False)
+    # Puede aparecer como vendedor en una factura de venta. Es independiente de
+    # `es_empleado`: un vendedor puede ser un agente externo.
+    es_vendedor = sa.Column(sa.Boolean, default=False, server_default="false", nullable=False)
 
     # ── Contacto ──
     direccion = sa.Column(sa.String(300))
@@ -308,7 +311,17 @@ class ERPReglaImpuesto(Base, TimestampMixin):
     excluye_autorretenedor = sa.Column(sa.Boolean, default=True, nullable=False)
     excluye_gran_contribuyente = sa.Column(sa.Boolean, default=False, nullable=False)
 
+    # Solo para mostrar la ReteICA en ‰; el cálculo sigue usando `tarifa` en %.
+    por_mil = sa.Column(sa.Boolean, default=False, nullable=False, server_default="false")
+
     # ── Contabilización ──
+    # Cuando la empresa retiene (compras y pagos): pasivo, 2365/2367/2368.
+    cuenta_practicada_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    # Cuando a la empresa le retienen (ventas y recaudos): activo, 1355.
+    cuenta_soportada_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    # El gasto de una retención asumida: la empresa la paga sin descontarla.
+    cuenta_asumida_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    # Obsoleta: se migró a `cuenta_practicada_id` y no se escribe más.
     cuenta_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
     # El papel con el que entra al asiento: iva_generado, iva_descontable,
     # retefuente_practicada, retefuente_soportada…
@@ -425,3 +438,74 @@ class ERPConsecutivo(Base, TimestampMixin):
     prefijo = sa.Column(sa.String(8), nullable=False)
     anio = sa.Column(sa.Integer, nullable=False)
     ultimo = sa.Column(sa.Integer, nullable=False, default=0)
+
+
+# ─── Cuentas por ítem ─────────────────────────────────────────────────────────
+
+class ERPCuentaItem(Base, TimestampMixin):
+    """Las cuentas propias de un ítem, por módulo de origen y referencia.
+
+    El ERP no conoce los catálogos de otros módulos: el WMS manda la línea con
+    `item_ref = "WMS:<sku>"` y acá se dice qué cuentas usa esa referencia. Así
+    el ítem de inventario lleva su cuenta de inventario y de costo sin que el
+    motor importe nada del WMS. Las cuatro cuentas son opcionales: la que falta
+    cae a la del tercero o a la parametrización general.
+    """
+
+    __tablename__ = "erp_cuentas_item"
+    __table_args__ = (
+        sa.UniqueConstraint("empresa_id", "modulo", "referencia", name="uq_erp_cuenta_item"),
+    )
+
+    id = sa.Column(sa.Integer, primary_key=True, index=True)
+    empresa_id = sa.Column(sa.Integer, sa.ForeignKey("erp_empresas.id"), nullable=False)
+    modulo = sa.Column(sa.String(20), nullable=False)        # ERP, WMS, POS…
+    referencia = sa.Column(sa.String(100), nullable=False)
+    descripcion = sa.Column(sa.String(300))
+    cuenta_ingreso_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    cuenta_inventario_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    cuenta_costo_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+    cuenta_devolucion_id = sa.Column(sa.Integer, sa.ForeignKey("erp_plan_cuentas.id"))
+
+
+# ── Tipos de comprobante y numeraciones contables ────────────────────────────
+
+class ERPTipoComprobanteCat(Base, TimestampMixin):
+    """Catálogo editable de tipos de comprobante por empresa (AC, CA, SI…).
+
+    Reemplaza al enum nativo `tipocomprobante`, que exige `ALTER TYPE` para
+    cada tipo nuevo. `tipo_base` es el valor del enum viejo que se sigue
+    escribiendo en `erp_comprobantes.tipo` mientras esa columna exista.
+    """
+
+    __tablename__ = "erp_tipos_comprobante"
+    __table_args__ = (sa.UniqueConstraint("empresa_id", "codigo", name="uq_erp_tipo_comprobante"),)
+
+    id = sa.Column(sa.Integer, primary_key=True, index=True)
+    empresa_id = sa.Column(sa.Integer, sa.ForeignKey("erp_empresas.id"), nullable=False)
+    codigo = sa.Column(sa.String(8), nullable=False)
+    nombre = sa.Column(sa.String(150), nullable=False)
+    tipo_base = sa.Column(sa.String(20), nullable=False, default="DIARIO")
+    # Los de sistema no se borran ni cambian de código (sí de nombre).
+    es_sistema = sa.Column(sa.Boolean, nullable=False, default=False)
+    activo = sa.Column(sa.Boolean, nullable=False, default=True)
+    descripcion = sa.Column(sa.String(300))
+
+
+class ERPNumeracionContable(Base, TimestampMixin):
+    """Una numeración de un tipo de comprobante. El contador vive en
+    `erp_consecutivos (empresa_id, prefijo, anio)`: la numeración solo dice qué
+    prefijo usa el tipo y cuál es la preferida (índice único parcial
+    `ux_numeracion_preferida`, main.py)."""
+
+    __tablename__ = "erp_numeraciones_contables"
+    __table_args__ = (sa.UniqueConstraint("empresa_id", "prefijo", name="uq_erp_numeracion_prefijo"),)
+
+    id = sa.Column(sa.Integer, primary_key=True, index=True)
+    empresa_id = sa.Column(sa.Integer, sa.ForeignKey("erp_empresas.id"), nullable=False)
+    tipo_comprobante_id = sa.Column(sa.Integer, sa.ForeignKey("erp_tipos_comprobante.id"), nullable=False,
+                                    index=True)
+    nombre = sa.Column(sa.String(150), nullable=False)
+    prefijo = sa.Column(sa.String(8), nullable=False)
+    preferida = sa.Column(sa.Boolean, nullable=False, default=False)
+    activa = sa.Column(sa.Boolean, nullable=False, default=True)

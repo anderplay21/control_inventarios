@@ -24,7 +24,7 @@ cuentas por REGLA en vez de tenerlas escritas en el código, y deja constancia e
 la auditoría.
 """
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -69,7 +69,8 @@ class Linea:
     """
 
     __slots__ = ("papel", "debito", "credito", "tercero_id", "centro_costo_id",
-                 "concepto", "condicion", "base", "cuenta_id")
+                 "concepto", "condicion", "base", "cuenta_id", "tercero_texto",
+                 "item_ref", "impuesto_id", "retencion_id")
 
     def __init__(self, papel: str, debito: Any = 0, credito: Any = 0, *,
                  tercero_id: Optional[int] = None,
@@ -77,7 +78,11 @@ class Linea:
                  concepto: Optional[str] = None,
                  condicion: str = "",
                  base: Any = None,
-                 cuenta_id: Optional[int] = None):
+                 cuenta_id: Optional[int] = None,
+                 tercero_texto: Optional[str] = None,
+                 item_ref: Optional[str] = None,
+                 impuesto_id: Optional[int] = None,
+                 retencion_id: Optional[int] = None):
         self.papel = papel
         self.debito = _redondear(debito)
         self.credito = _redondear(credito)
@@ -89,6 +94,17 @@ class Linea:
         # Cuando quien llama ya sabe la cuenta —un pago que sale de una cuenta
         # bancaria concreta— se pasa directa y no se busca regla.
         self.cuenta_id = cuenta_id
+        # Solo para reversar líneas antiguas cuyo tercero quedó como texto sin
+        # asociar: el contrario conserva ese texto en vez de quedar sin tercero.
+        self.tercero_texto = tercero_texto
+        # «MODULO:REFERENCIA» del ítem, para buscar sus cuentas propias
+        # (erp_cuentas_item): «ERP:SERV-TRANSP», «WMS:LLANTA-295».
+        self.item_ref = item_ref
+        # El impuesto (erp_tipos_impuesto) o la retención (erp_reglas_impuesto)
+        # de la línea: su cuenta manda sobre la regla general (nivel TRIBUTARIA)
+        # y quedan en la línea contable, con `base`, para el F300 y el F350.
+        self.impuesto_id = impuesto_id
+        self.retencion_id = retencion_id
 
 
 class ErrorContable(HTTPException):
@@ -106,19 +122,25 @@ class ErrorContable(HTTPException):
 
 # ─── Períodos ─────────────────────────────────────────────────────────────────
 
-async def periodo_de(db: AsyncSession, empresa_id: int, fecha: date) -> ERPPeriodo:
+async def periodo_de(db: AsyncSession, empresa_id: int, fecha: date,
+                     mes: Optional[int] = None) -> ERPPeriodo:
     """El período de esa fecha, creándolo abierto si es el primero.
 
     Se crea al vuelo en vez de exigir que alguien abra cada mes a mano: obligar a
     abrir el período antes de poder facturar el día 1 es fricción que no protege
     de nada. Lo que sí protege es que no se pueda contabilizar en uno CERRADO, y
     eso es una decisión explícita de alguien.
+
+    `mes` explícito solo para el 0 (apertura) y el 13 (cierre anual); por
+    omisión, el mes de la fecha.
     """
+    mes = fecha.month if mes is None else mes
+
     def _buscar():
         return db.execute(select(ERPPeriodo).where(
             ERPPeriodo.empresa_id == empresa_id,
             ERPPeriodo.anio == fecha.year,
-            ERPPeriodo.mes == fecha.month))
+            ERPPeriodo.mes == mes))
 
     periodo = (await _buscar()).scalar_one_or_none()
     if periodo is not None:
@@ -133,26 +155,44 @@ async def periodo_de(db: AsyncSession, empresa_id: int, fecha: date) -> ERPPerio
         "INSERT INTO erp_periodos (empresa_id, anio, mes, estado, created_at, updated_at) "
         "VALUES (:e, :a, :m, 'ABIERTO', now(), now()) "
         "ON CONFLICT (empresa_id, anio, mes) DO NOTHING"),
-        {"e": empresa_id, "a": fecha.year, "m": fecha.month})
+        {"e": empresa_id, "a": fecha.year, "m": mes})
 
     # Se relee en vez de confiar en lo insertado: si ganó la otra transacción, el
     # período existente es el que manda —y podría estar CERRADO—.
     periodo = (await _buscar()).scalar_one_or_none()
     if periodo is None:
         raise ErrorContable(
-            f"No se pudo abrir el período {fecha.year}-{fecha.month:02d}.")
+            f"No se pudo abrir el período {fecha.year}-{mes:02d}.")
     return periodo
 
 
 async def exigir_periodo_abierto(db: AsyncSession, empresa_id: int,
-                                 fecha: date) -> ERPPeriodo:
-    periodo = await periodo_de(db, empresa_id, fecha)
+                                 fecha: date, mes: Optional[int] = None) -> ERPPeriodo:
+    periodo = await periodo_de(db, empresa_id, fecha, mes)
     if periodo.estado != "ABIERTO":
         raise ErrorContable(
-            f"El período {fecha.year}-{fecha.month:02d} está "
+            f"El período {fecha.year}-{periodo.mes:02d} está "
             f"{periodo.estado.lower()}. Reábralo si de verdad hay que registrar "
             f"algo ahí; quedará constancia de quién lo hizo y por qué.")
     return periodo
+
+
+def hoy_colombia() -> date:
+    """Fecha de Bogotá (UTC-5, sin horario de verano).
+
+    La fecha UTC ya es «mañana» desde las 7 p. m.: una anulación hecha esa
+    noche quedaba con fecha del día siguiente y, el último día del mes, en el
+    período siguiente.
+    """
+    return (datetime.now(timezone.utc) - timedelta(hours=5)).date()
+
+
+# ─── Qué cuenta en los libros ─────────────────────────────────────────────────
+# Un comprobante ANULADO sigue en los libros: `reversar` lo deja con ese estado
+# y asienta su contrario, CONTABILIZADO. Los dos juntos suman cero. Si un saldo
+# contara solo los CONTABILIZADOS, tomaría la reversión sin el original y cada
+# anulación quedaría contada dos veces. Solo el BORRADOR queda por fuera.
+ESTADOS_EN_LIBROS = (EstadoComprobante.CONTABILIZADO, EstadoComprobante.ANULADO)
 
 
 # ─── Consecutivos ─────────────────────────────────────────────────────────────
@@ -165,7 +205,8 @@ PREFIJOS = {
 
 
 async def siguiente_numero(db: AsyncSession, empresa_id: int,
-                           tipo: TipoComprobante, anio: int) -> str:
+                           tipo: Optional[TipoComprobante], anio: int,
+                           prefijo: Optional[str] = None) -> str:
     """El consecutivo del comprobante, sin carreras y en tiempo constante.
 
     El número lleva el año porque los consecutivos contables se reinician cada
@@ -182,7 +223,9 @@ async def siguiente_numero(db: AsyncSession, empresa_id: int,
     O(1) y el propio bloqueo de fila serializa a quienes numeran el mismo
     talonario, sin cerrojo aparte y sin estorbar a los demás.
     """
-    prefijo = PREFIJOS.get(tipo, "CD")
+    # Un talonario que no es de comprobantes (el de recibos de caja, «RCJ») pasa
+    # su prefijo explícito y comparte la misma mecánica.
+    prefijo = prefijo or PREFIJOS.get(tipo, "CD")
 
     # `ON CONFLICT DO NOTHING` para el primer comprobante del talonario; dos
     # peticiones simultáneas ahí no chocan, y la de después toma el bloqueo.
@@ -245,13 +288,251 @@ async def cuenta_para(db: AsyncSession, empresa_id: int, evento: str,
     return regla
 
 
+# ─── Jerarquía de cuentas ─────────────────────────────────────────────────────
+#
+# Para cada línea manda la primera cuenta que exista, en este orden:
+#   1. la explícita de la línea (quien llama ya sabe la cuenta);
+#   2. la del ítem para ese papel (erp_cuentas_item);
+#   3. la del tercero para ese papel (cuenta CxC / CxP propias);
+#   4. la regla de la condición;
+#   5. la regla general.
+# Los niveles 2 y 3 solo desde la fecha de vigencia de la empresa
+# (`jerarquia_cuentas_desde`): sin fecha, el motor se comporta como antes.
+
+# Qué columna de erp_cuentas_item cumple cada papel.
+PAPELES_ITEM: Dict[str, str] = {
+    "ingreso": "cuenta_ingreso_id",
+    "inventario": "cuenta_inventario_id",
+    "costo_venta": "cuenta_costo_id",
+    "devolucion": "cuenta_devolucion_id",
+}
+# Qué cuenta propia del tercero cumple cada papel.
+PAPELES_TERCERO: Dict[str, str] = {
+    "cartera": "cuenta_cxc_id",
+    "proveedor": "cuenta_cxp_id",
+}
+
+
+async def _jerarquia_desde(db: AsyncSession, empresa_id: int) -> Optional[date]:
+    memoria = db.info.setdefault("erp_jerarquia", {})
+    if empresa_id not in memoria:
+        from app.infrastructure.models.erp import ERPEmpresa
+        memoria[empresa_id] = (await db.execute(select(ERPEmpresa.jerarquia_cuentas_desde)
+                                                .where(ERPEmpresa.id == empresa_id))).scalar()
+    return memoria[empresa_id]
+
+
+async def _cuenta_del_item(db: AsyncSession, empresa_id: int, item_ref: str,
+                           papel: str) -> Optional[int]:
+    from app.infrastructure.models.erp_nucleo import ERPCuentaItem
+    columna = PAPELES_ITEM.get(papel)
+    if not columna or ":" not in item_ref:
+        return None
+    modulo, referencia = item_ref.split(":", 1)
+    memoria = db.info.setdefault("erp_cuentas_item", {})
+    clave = (empresa_id, modulo.upper(), referencia)
+    if clave not in memoria:
+        memoria[clave] = (await db.execute(select(ERPCuentaItem).where(
+            ERPCuentaItem.empresa_id == empresa_id, ERPCuentaItem.modulo == clave[1],
+            ERPCuentaItem.referencia == referencia))).scalar_one_or_none()
+    fila = memoria[clave]
+    return getattr(fila, columna) if fila is not None else None
+
+
+async def _cuenta_del_tercero(db: AsyncSession, tercero_id: int, papel: str) -> Optional[int]:
+    columna = PAPELES_TERCERO.get(papel)
+    if not columna:
+        return None
+    memoria = db.info.setdefault("erp_cuentas_tercero", {})
+    if tercero_id not in memoria:
+        memoria[tercero_id] = (await db.execute(select(
+            ERPTercero.cuenta_cxc_id, ERPTercero.cuenta_cxp_id).where(
+            ERPTercero.id == tercero_id))).first()
+    fila = memoria[tercero_id]
+    return getattr(fila, columna) if fila is not None else None
+
+
+# ─── Nivel tributario ─────────────────────────────────────────────────────────
+#
+# Una línea con impuesto o retención usa la cuenta del impuesto o de la
+# retención, según el documento. Va después de la explícita y antes de la del
+# ítem: para un papel tributario, la cuenta del impuesto es más específica. Si
+# la columna está vacía se sigue con los demás niveles, como antes.
+
+_IMP_VENTA = ("iva_generado", "impuesto_generado")
+_IMP_COMPRA = ("iva_descontable", "impuesto_descontable")
+_RETENCIONES = ("retefuente", "reteiva", "reteica")
+# Ventas y recaudos: a la empresa le retienen (soportada, activo).
+EVENTOS_RETENCION_SOPORTADA = ("VENTA_FACTURA", "VENTA_NOTA_CREDITO", "VENTA_NOTA_DEBITO",
+                               "RECAUDO_CLIENTE", "ANTICIPO_CLIENTE", "OTRO_INGRESO",
+                               "POS_VENTA", "SERVICIO_EJECUTADO")
+# Compras y pagos: la empresa retiene (practicada, pasivo).
+EVENTOS_RETENCION_PRACTICADA = ("COMPRA_FACTURA", "COMPRA_NOTA_CREDITO", "COMPRA_NOTA_DEBITO",
+                                "COMPRA_DOCUMENTO_SOPORTE", "COMPRA_NOTA_AJUSTE_DS",
+                                "PAGO_PROVEEDOR", "OTRO_EGRESO", "ANTICIPO_PROVEEDOR")
+
+
+def _tabla_tributaria() -> Dict[str, Dict[str, str]]:
+    t: Dict[str, Dict[str, str]] = {}
+    for ev in ("VENTA_FACTURA", "VENTA_NOTA_DEBITO", "POS_VENTA", "SERVICIO_EJECUTADO"):
+        t.setdefault(ev, {}).update({p: "cuenta_ventas_id" for p in _IMP_VENTA})
+    for ev in ("VENTA_NOTA_CREDITO", "POS_DEVOLUCION"):
+        t.setdefault(ev, {}).update({p: "cuenta_dev_ventas_id" for p in _IMP_VENTA})
+    for ev in ("COMPRA_FACTURA", "COMPRA_NOTA_DEBITO", "COMPRA_DOCUMENTO_SOPORTE", "OTRO_EGRESO"):
+        t.setdefault(ev, {}).update({p: "cuenta_compras_id" for p in _IMP_COMPRA})
+    for ev in ("COMPRA_NOTA_CREDITO", "COMPRA_NOTA_AJUSTE_DS"):
+        t.setdefault(ev, {}).update({p: "cuenta_dev_compras_id" for p in _IMP_COMPRA})
+    for ev in EVENTOS_RETENCION_SOPORTADA:
+        t.setdefault(ev, {}).update({p: "cuenta_soportada_id" for p in _RETENCIONES})
+    for ev in EVENTOS_RETENCION_PRACTICADA:
+        t.setdefault(ev, {}).update({p: "cuenta_practicada_id" for p in _RETENCIONES})
+        t[ev]["retencion_asumida"] = "cuenta_asumida_id"
+    return t
+
+
+# {evento: {papel: columna}}: la columna de erp_tipos_impuesto (impuestos) o de
+# erp_reglas_impuesto (retenciones) que da la cuenta de esa línea.
+CUENTA_TRIBUTARIA: Dict[str, Dict[str, str]] = _tabla_tributaria()
+
+
+async def _cuenta_tributaria(db: AsyncSession, evento: Optional[str],
+                             linea: "Linea") -> Optional[int]:
+    columna = CUENTA_TRIBUTARIA.get(evento or "", {}).get(linea.papel)
+    if not columna:
+        return None
+    if linea.papel in _IMP_VENTA + _IMP_COMPRA:
+        if not linea.impuesto_id:
+            return None
+        from app.infrastructure.models.erp import ERPTipoImpuesto as modelo
+        clave = ("I", linea.impuesto_id)
+    else:
+        if not linea.retencion_id:
+            return None
+        from app.infrastructure.models.erp_nucleo import ERPReglaImpuesto as modelo
+        clave = ("R", linea.retencion_id)
+    memoria = db.info.setdefault("erp_cuentas_tributarias", {})
+    if clave not in memoria:
+        memoria[clave] = await db.get(modelo, clave[1])
+    fila = memoria[clave]
+    return getattr(fila, columna, None) if fila is not None else None
+
+
+async def resolver_cuenta(db: AsyncSession, empresa_id: int, evento: Optional[str],
+                          linea: "Linea", fecha: date) -> tuple:
+    """(cuenta_id, origen) de una línea. `origen` dice qué nivel la dio:
+    EXPLICITA, TRIBUTARIA, ITEM, TERCERO, REGLA_CONDICION o REGLA."""
+    if linea.cuenta_id is not None:
+        return linea.cuenta_id, "EXPLICITA"
+    if linea.impuesto_id or linea.retencion_id:
+        cuenta_id = await _cuenta_tributaria(db, evento, linea)
+        if cuenta_id:
+            return cuenta_id, "TRIBUTARIA"
+    desde = await _jerarquia_desde(db, empresa_id)
+    if desde is not None and fecha >= desde:
+        if linea.item_ref:
+            cuenta_id = await _cuenta_del_item(db, empresa_id, linea.item_ref, linea.papel)
+            if cuenta_id:
+                return cuenta_id, "ITEM"
+        if linea.tercero_id:
+            cuenta_id = await _cuenta_del_tercero(db, linea.tercero_id, linea.papel)
+            if cuenta_id:
+                return cuenta_id, "TERCERO"
+    regla = await cuenta_para(db, empresa_id, evento, linea.papel, linea.condicion)
+    return regla.cuenta_id, ("REGLA_CONDICION" if regla.condicion else "REGLA")
+
+
+# ─── El tercero de las líneas ─────────────────────────────────────────────────
+
+# El tercero de los documentos sin cliente identificado (consumidor final, POS).
+# Es el NIT genérico que la DIAN acepta para consumidores finales.
+IDENTIFICACION_GENERICA = "222222222222"
+NOMBRE_GENERICO = "Consumidores finales"
+
+
+async def tercero_generico(db: AsyncSession, empresa_id: int) -> int:
+    """El id del tercero «Consumidores finales» de la empresa, creándolo si falta.
+
+    Se inserta con `ON CONFLICT DO NOTHING` por la misma razón que los
+    períodos: dos facturas de consumidor final simultáneas en una empresa recién
+    actualizada no deben chocar entre sí.
+    """
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    memoria = db.info.setdefault("erp_tercero_generico", {})
+    if empresa_id in memoria:
+        return memoria[empresa_id]
+
+    await db.execute(pg_insert(ERPTercero).values(
+        empresa_id=empresa_id, tipo_identificacion="SIN_IDENTIFICACION",
+        numero_identificacion=IDENTIFICACION_GENERICA, razon_social=NOMBRE_GENERICO,
+        es_cliente=True, origen="ERP",
+    ).on_conflict_do_nothing(constraint="uq_erp_tercero_ident"))
+    tid = (await db.execute(select(ERPTercero.id).where(
+        ERPTercero.empresa_id == empresa_id,
+        ERPTercero.numero_identificacion == IDENTIFICACION_GENERICA))).scalar_one()
+    memoria[empresa_id] = tid
+    return tid
+
+
+async def validar_lineas(db: AsyncSession, empresa_id: int,
+                         resueltas: Sequence[tuple], *,
+                         permitir_generico: bool = False,
+                         exigir_tercero: bool = True) -> None:
+    """Lo que toda línea debe cumplir antes de escribirse.
+
+    `resueltas` son pares (Linea, cuenta_id). Comprueba que la cuenta exista, sea
+    de la empresa y acepte movimientos, y que lleve tercero —de la empresa—
+    cuando la cuenta lo exige. Con `permitir_generico`, la línea sin tercero en
+    una cuenta que lo exige recibe el tercero genérico en vez de fallar: es lo
+    que piden los documentos de consumidor final. Sin él, falla: un servicio que
+    olvidó pasar el tercero debe notarse, no esconderse en el genérico.
+
+    Carga cuentas y terceros en una consulta cada uno, no una por línea.
+    """
+    ids_cuenta = {c for _, c in resueltas}
+    cuentas = {c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
+        ERPPlanCuenta.id.in_(ids_cuenta)))).scalars().all()}
+
+    ids_tercero = {ln.tercero_id for ln, _ in resueltas if ln.tercero_id}
+    terceros = {}
+    if ids_tercero:
+        terceros = {t.id: t.empresa_id for t in (await db.execute(
+            select(ERPTercero.id, ERPTercero.empresa_id).where(
+                ERPTercero.id.in_(ids_tercero)))).all()}
+
+    for n, (ln, cuenta_id) in enumerate(resueltas, start=1):
+        cuenta = cuentas.get(cuenta_id)
+        if cuenta is None or (cuenta.empresa_id is not None
+                              and cuenta.empresa_id != empresa_id):
+            raise ErrorContable(
+                f"La cuenta de la línea {n} no existe en la empresa.",
+                {"linea": n, "cuenta_id": cuenta_id})
+        if cuenta.acepta_movimientos is False:
+            raise ErrorContable(
+                f"La cuenta {cuenta.codigo} es agrupadora y no acepta "
+                f"movimientos. Use una de sus subcuentas.",
+                {"linea": n, "cuenta": cuenta.codigo, "papel": ln.papel})
+        if ln.tercero_id:
+            if terceros.get(ln.tercero_id) != empresa_id:
+                raise ErrorContable(
+                    f"El tercero de la línea {n} no existe en la empresa.",
+                    {"linea": n, "tercero_id": ln.tercero_id})
+        elif exigir_tercero and cuenta.exige_tercero and not ln.tercero_texto:
+            if permitir_generico:
+                ln.tercero_id = await tercero_generico(db, empresa_id)
+            else:
+                raise ErrorContable(
+                    f"La cuenta {cuenta.codigo} exige tercero.",
+                    {"linea": n, "cuenta": cuenta.codigo, "papel": ln.papel})
+
+
 # ─── El asiento ───────────────────────────────────────────────────────────────
 
 async def asentar(
     db: AsyncSession, *,
     empresa_id: int,
     evento: str,
-    tipo: TipoComprobante,
+    tipo: Any,
     fecha: date,
     concepto: str,
     lineas: Sequence[Linea],
@@ -263,6 +544,10 @@ async def asentar(
     moneda: str = "COP",
     tasa_cambio: Any = 1,
     contabilizar: bool = True,
+    permitir_generico: bool = False,
+    exigir_tercero: bool = True,
+    numeracion_id: Optional[int] = None,
+    periodo_mes: Optional[int] = None,
 ) -> ERPComprobante:
     """Convierte un hecho económico en un comprobante contable.
 
@@ -270,29 +555,45 @@ async def asentar(
       1. que haya líneas con importe;
       2. que el período esté abierto;
       3. que cada papel tenga su cuenta configurada;
-      4. que débitos y créditos cuadren.
+      4. que débitos y créditos cuadren;
+      5. que cada cuenta acepte movimientos y tenga su tercero si lo exige
+         (`permitir_generico`: ver `validar_lineas`).
 
     Cualquier fallo levanta `ErrorContable` y tumba la transacción de quien
     llama. Eso es lo que impide que quede un documento sin su asiento.
+
+    `tipo` es un código del catálogo de tipos de comprobante («CD», «AC»,
+    «CA»…) o, por compatibilidad, un `TipoComprobante`: INGRESO numera con RC,
+    EGRESO con CE y el resto con CD, como siempre. `numeracion_id` elige otra
+    numeración del tipo (por omisión, la preferida). `periodo_mes` solo para el
+    13 (cierre anual) y el 0 (apertura).
     """
+    from app.core import erp_tipos_comprobante as tipos_cat
+    if isinstance(tipo, TipoComprobante):
+        tipo_cat, numeracion = await tipos_cat.resolver(
+            db, empresa_id, tipos_cat.codigo_de_enum(tipo), numeracion_id)
+        tipo_enum = tipo
+    else:
+        tipo_cat, numeracion = await tipos_cat.resolver(db, empresa_id, str(tipo), numeracion_id)
+        tipo_enum = TipoComprobante(tipo_cat.tipo_base)
+    mes = fecha.month if periodo_mes is None else periodo_mes
+
     vivas = [ln for ln in lineas if ln.debito or ln.credito]
     if not vivas:
         raise ErrorContable(
             f"El asiento de «{concepto}» no tiene ninguna línea con importe. "
             f"Un documento en cero no produce contabilidad.")
 
-    await exigir_periodo_abierto(db, empresa_id, fecha)
+    await exigir_periodo_abierto(db, empresa_id, fecha, mes)
 
     # Se resuelven TODAS las cuentas antes de escribir. Si falta una regla, se
     # falla sin haber dejado medio comprobante.
     resueltas: List[tuple] = []
+    origenes: List[str] = []
     for ln in vivas:
-        if ln.cuenta_id is not None:
-            cuenta_id = ln.cuenta_id
-        else:
-            regla = await cuenta_para(db, empresa_id, evento, ln.papel, ln.condicion)
-            cuenta_id = regla.cuenta_id
+        cuenta_id, origen = await resolver_cuenta(db, empresa_id, evento, ln, fecha)
         resueltas.append((ln, cuenta_id))
+        origenes.append(origen)
 
     total_debito = sum((ln.debito for ln in vivas), Decimal("0"))
     total_credito = sum((ln.credito for ln in vivas), Decimal("0"))
@@ -309,13 +610,35 @@ async def asentar(
                  "credito": str(ln.credito)} for ln in vivas
             ]})
 
-    numero = await siguiente_numero(db, empresa_id, tipo, fecha.year)
+    # Después del cuadre: un asiento descuadrado es el error más grave y el que
+    # debe verse primero. `exigir_tercero=False` solo lo usa `reversar`: el
+    # contrario refleja la línea original tal como fue.
+    sin_tercero = {id(ln) for ln, _ in resueltas if not ln.tercero_id}
+    await validar_lineas(db, empresa_id, resueltas,
+                         permitir_generico=permitir_generico,
+                         exigir_tercero=exigir_tercero)
+    # Las líneas que recibieron el tercero genérico se resolvieron sin tercero:
+    # si el genérico tiene cuenta propia para ese papel, manda la suya, igual que
+    # mandaría al recontabilizar.
+    regeneradas = False
+    for i, (ln, cuenta_id) in enumerate(resueltas):
+        if id(ln) in sin_tercero and ln.tercero_id and ln.cuenta_id is None:
+            nueva, origen = await resolver_cuenta(db, empresa_id, evento, ln, fecha)
+            if nueva != cuenta_id:
+                resueltas[i], origenes[i] = (ln, nueva), origen
+                regeneradas = True
+    if regeneradas:
+        await validar_lineas(db, empresa_id, resueltas, exigir_tercero=exigir_tercero)
+
+    numero = await siguiente_numero(db, empresa_id, None, fecha.year, prefijo=numeracion.prefijo)
     ahora = datetime.now(timezone.utc)
 
     comp = ERPComprobante(
         empresa_id=empresa_id,
         numero=numero,
-        tipo=tipo,
+        tipo=tipo_enum,
+        tipo_comprobante_id=tipo_cat.id,
+        numeracion_id=numeracion.id,
         fecha=fecha,
         concepto=concepto,
         referencia=documento_numero,
@@ -323,22 +646,28 @@ async def asentar(
                 else EstadoComprobante.BORRADOR),
         total_debito=total_debito,
         total_credito=total_credito,
-        periodo=f"{fecha.year}-{fecha.month:02d}",
+        periodo=f"{fecha.year}-{mes:02d}",
         creado_por=usuario,
         contabilizado_por=usuario if contabilizar else None,
         contabilizado_en=ahora if contabilizar else None,
+        evento=evento,
     )
     db.add(comp)
     await db.flush()
 
-    for ln, cuenta_id in resueltas:
+    for (ln, cuenta_id), origen in zip(resueltas, origenes):
         db.add(ERPComprobanteLinea(
+            papel=ln.papel, condicion=ln.condicion or None, item_ref=ln.item_ref,
+            cuenta_fija=origen == "EXPLICITA", cuenta_origen=origen,
+            base=ln.base, impuesto_id=ln.impuesto_id, retencion_id=ln.retencion_id,
             comprobante_id=comp.id,
             cuenta_id=cuenta_id,
             debito=ln.debito,
             credito=ln.credito,
             concepto=ln.concepto or concepto,
-            tercero=str(ln.tercero_id) if ln.tercero_id else None,
+            tercero_id=ln.tercero_id,
+            # Solo el reverso de una línea antigua sin asociar trae texto.
+            tercero=None if ln.tercero_id else ln.tercero_texto,
             centro_costo_id=ln.centro_costo_id or centro_costo_id,
         ))
 
@@ -353,7 +682,8 @@ async def asentar(
 
 
 async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
-                   motivo: str) -> ERPComprobante:
+                   motivo: str, fecha: Optional[date] = None,
+                   periodo_mes: Optional[int] = None) -> ERPComprobante:
     """Anula un comprobante creando su contrario, no borrándolo.
 
     Un asiento contabilizado no se modifica ni se borra: se reversa. Borrarlo
@@ -361,6 +691,9 @@ async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
     libro de un mes cerrado cambió. El contrario entra en la fecha de HOY y no en
     la del original, porque revertir en un período ya cerrado volvería a
     invalidar una declaración presentada.
+
+    `fecha` y `periodo_mes` explícitos solo para reabrir el año: el reverso
+    del cierre anual va el 31 de diciembre en el período 13.
     """
     original = await db.get(ERPComprobante, comprobante_id)
     if original is None:
@@ -376,23 +709,36 @@ async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
     if not lineas:
         raise ErrorContable("Ese comprobante no tiene líneas que reversar.")
 
-    hoy = datetime.now(timezone.utc).date()
-    await exigir_periodo_abierto(db, original.empresa_id, hoy)
+    hoy = fecha or hoy_colombia()
+    await exigir_periodo_abierto(db, original.empresa_id, hoy, periodo_mes)
 
     contrarias = [
         Linea("reversion", debito=ln.credito, credito=ln.debito,
               cuenta_id=ln.cuenta_id, centro_costo_id=ln.centro_costo_id,
-              concepto=f"Reversión de {original.numero}")
+              tercero_id=ln.tercero_id,
+              tercero_texto=None if ln.tercero_id else ln.tercero,
+              concepto=f"Reversión de {original.numero}",
+              # El contrario de un impuesto también es de ese impuesto: así
+              # el F300 y el F350 netean lo anulado.
+              base=ln.base, impuesto_id=ln.impuesto_id, retencion_id=ln.retencion_id)
         for ln in lineas
     ]
 
+    # El contrario va con el mismo tipo del catálogo (un CA se reversa con un
+    # CA); los anteriores al catálogo, con su enum, como siempre.
+    tipo_reverso = original.tipo
+    if original.tipo_comprobante_id:
+        from app.infrastructure.models.erp_nucleo import ERPTipoComprobanteCat
+        cat = await db.get(ERPTipoComprobanteCat, original.tipo_comprobante_id)
+        if cat is not None:
+            tipo_reverso = cat.codigo
     reverso = await asentar(
         db, empresa_id=original.empresa_id, evento="REVERSION",
-        tipo=original.tipo, fecha=hoy,
+        tipo=tipo_reverso, fecha=hoy, periodo_mes=periodo_mes,
         concepto=f"Reversión de {original.numero}: {motivo.strip()}",
         lineas=contrarias, usuario=usuario,
         documento_tipo="comprobante", documento_id=original.id,
-        documento_numero=original.numero)
+        documento_numero=original.numero, exigir_tercero=False)
 
     original.estado = EstadoComprobante.ANULADO
 
@@ -402,6 +748,110 @@ async def reversar(db: AsyncSession, comprobante_id: int, usuario: str,
                   antes={"estado": "CONTABILIZADO"},
                   despues={"estado": "ANULADO", "reversado_por": reverso.numero})
     return reverso
+
+
+# ─── Recontabilizar ───────────────────────────────────────────────────────────
+
+_MEMORIAS = ("erp_reglas", "erp_jerarquia", "erp_cuentas_item", "erp_cuentas_tercero",
+             "erp_cuentas_tributarias")
+LOTE_RECONTABILIZAR = 500
+
+
+async def recontabilizar(db: AsyncSession, empresa_id: int, desde: date, *,
+                         aplicar: bool, usuario: str,
+                         commit_por_lote: bool = False) -> Dict[str, Any]:
+    """Vuelve a resolver las cuentas de los asientos automáticos desde una fecha.
+
+    Solo toca períodos ABIERTOS, solo líneas que guardaron su papel (las
+    anteriores a ese dato no se pueden volver a resolver) y nunca una cuenta
+    que puso quien llamó (`cuenta_fija`). Los importes no cambian: solo la
+    cuenta. Con `aplicar=False` es la vista previa.
+
+    Va por lotes de comprobantes; con `commit_por_lote` confirma cada lote, para
+    no tener bloqueada la tabla en una recontabilización grande. Es idempotente:
+    volver a resolver da la misma cuenta, así que se puede reintentar.
+    """
+    for clave in _MEMORIAS:
+        db.info.pop(clave, None)
+
+    cerrados = {(p.anio, p.mes) for p in (await db.execute(select(ERPPeriodo).where(
+        ERPPeriodo.empresa_id == empresa_id, ERPPeriodo.estado != "ABIERTO"))).scalars()}
+    cambios: List[Dict[str, Any]] = []
+    omitidos = set()
+    revisados = 0
+    ultimo_id = 0
+    while True:
+        lote = list((await db.execute(select(ERPComprobante).where(
+            ERPComprobante.empresa_id == empresa_id,
+            ERPComprobante.estado == EstadoComprobante.CONTABILIZADO,
+            ERPComprobante.evento.isnot(None),
+            ERPComprobante.fecha >= desde,
+            ERPComprobante.id > ultimo_id,
+        ).order_by(ERPComprobante.id).limit(LOTE_RECONTABILIZAR))).scalars().all())
+        if not lote:
+            break
+        ultimo_id = lote[-1].id
+        abiertos = []
+        for comp in lote:
+            if (comp.fecha.year, comp.fecha.month) in cerrados:
+                omitidos.add(f"{comp.fecha.year}-{comp.fecha.month:02d}")
+            else:
+                abiertos.append(comp)
+        if not abiertos:
+            continue
+        lineas = (await db.execute(select(ERPComprobanteLinea).where(
+            ERPComprobanteLinea.comprobante_id.in_([c.id for c in abiertos]),
+            ERPComprobanteLinea.papel.isnot(None),
+            ERPComprobanteLinea.cuenta_fija.is_(False)))).scalars().all()
+        por_comp: Dict[int, list] = {}
+        for ln in lineas:
+            por_comp.setdefault(ln.comprobante_id, []).append(ln)
+        for comp in abiertos:
+            revisados += 1
+            propios = []
+            for ln in por_comp.get(comp.id, []):
+                linea = Linea(ln.papel, tercero_id=ln.tercero_id, condicion=ln.condicion or "",
+                              item_ref=ln.item_ref, impuesto_id=ln.impuesto_id,
+                              retencion_id=ln.retencion_id)
+                cuenta_id, origen = await resolver_cuenta(db, empresa_id, comp.evento,
+                                                          linea, comp.fecha)
+                if cuenta_id != ln.cuenta_id:
+                    propios.append((ln, cuenta_id, origen))
+            if not propios:
+                continue
+            # La cuenta nueva tiene que poder recibir el movimiento.
+            await validar_lineas(db, empresa_id, [
+                (Linea(ln.papel, tercero_id=ln.tercero_id), c) for ln, c, _ in propios],
+                exigir_tercero=False)
+            detalle = [{"comprobante_id": comp.id, "numero": comp.numero, "fecha": comp.fecha,
+                        "linea_id": ln.id, "papel": ln.papel,
+                        "cuenta_anterior_id": ln.cuenta_id, "cuenta_nueva_id": c,
+                        "origen": o, "debito": float(ln.debito), "credito": float(ln.credito)}
+                       for ln, c, o in propios]
+            cambios += detalle
+            if aplicar:
+                for ln, c, o in propios:
+                    ln.cuenta_id, ln.cuenta_origen = c, o
+                await auditar(
+                    db, empresa_id=empresa_id, entidad="comprobante", entidad_id=comp.id,
+                    accion="RECONTABILIZAR", usuario=usuario,
+                    antes={"lineas": [{"id": d["linea_id"], "cuenta_id": d["cuenta_anterior_id"]}
+                                      for d in detalle]},
+                    despues={"lineas": [{"id": d["linea_id"], "cuenta_id": d["cuenta_nueva_id"],
+                                         "origen": d["origen"]} for d in detalle]})
+        if aplicar and commit_por_lote:
+            await db.commit()
+
+    # Los códigos de cuenta, para mostrar.
+    ids = {d["cuenta_anterior_id"] for d in cambios} | {d["cuenta_nueva_id"] for d in cambios}
+    codigos = dict((await db.execute(select(ERPPlanCuenta.id, ERPPlanCuenta.codigo).where(
+        ERPPlanCuenta.id.in_(ids)))).all()) if ids else {}
+    for d in cambios:
+        d["cuenta_anterior"] = codigos.get(d["cuenta_anterior_id"])
+        d["cuenta_nueva"] = codigos.get(d["cuenta_nueva_id"])
+    return {"desde": desde, "aplicado": aplicar, "comprobantes_revisados": revisados,
+            "comprobantes_cambiados": len({d["comprobante_id"] for d in cambios}),
+            "cambios": cambios, "periodos_omitidos": sorted(omitidos)}
 
 
 # ─── Auditoría ────────────────────────────────────────────────────────────────
@@ -477,64 +927,162 @@ async def registrar_evento(
 # Vive acá y no en la base porque es la gramática del motor —qué significa cada
 # papel—, no configuración del negocio: la CUENTA sí se configura, el hecho de
 # que la cartera se debite al facturar, no.
+# El primer elemento es el código del tipo de comprobante (catálogo
+# erp_tipos_comprobante). APERTURA sigue como enum: los saldos iniciales
+# numeran con CD desde antes del catálogo.
 NATURALEZA_POR_EVENTO: Dict[str, tuple] = {
-    "VENTA_FACTURA": (TipoComprobante.DIARIO, {
-        "cartera": "D", "ingreso": "C", "iva_generado": "C",
+    # `impuesto_generado` / `impuesto_descontable` son los impuestos que no son
+    # IVA (INC, ICUI, ICL): su cuenta sale del catálogo de impuestos.
+    "VENTA_FACTURA": ("CD", {
+        "cartera": "D", "ingreso": "C", "iva_generado": "C", "impuesto_generado": "C",
         "retefuente": "D", "reteica": "D", "reteiva": "D",
         "descuento": "D", "anticipo_aplicado": "D",
     }),
-    "VENTA_NOTA_CREDITO": (TipoComprobante.DIARIO, {
-        "cartera": "C", "ingreso": "D", "iva_generado": "D",
+    "VENTA_NOTA_CREDITO": ("CD", {
+        "cartera": "C", "ingreso": "D", "iva_generado": "D", "impuesto_generado": "D",
     }),
-    "COMPRA_FACTURA": (TipoComprobante.DIARIO, {
-        "gasto": "D", "inventario": "D", "iva_descontable": "D",
+    # Espejo de la nota crédito: aumenta lo que el cliente debe por una factura.
+    "VENTA_NOTA_DEBITO": ("CD", {
+        "cartera": "D", "ingreso": "C", "iva_generado": "C", "impuesto_generado": "C",
+    }),
+    # «Cerrar sin pago»: el saldo de la factura se da por perdido. La cartera sale
+    # contra un gasto, no contra la provisión: si la empresa provisiona, el
+    # tratamiento es otro y se configura con su propia regla. El mismo valor
+    # queda en cuentas de orden (control / por contra) para seguir la gestión de
+    # cobro de lo castigado.
+    "CASTIGO_CARTERA": ("CD", {
+        "gasto_castigo": "D", "cartera": "C",
+        "control_castigo": "D", "contra_castigo": "C",
+    }),
+    # `retencion_asumida`: el gasto de una retención que la empresa paga sin
+    # descontarla al proveedor; la contrapartida es la retención practicada.
+    "COMPRA_FACTURA": ("CD", {
+        "gasto": "D", "inventario": "D", "iva_descontable": "D", "impuesto_descontable": "D",
         "proveedor": "C", "retefuente": "C", "reteica": "C", "reteiva": "C",
-        "por_facturar": "D",
+        "retencion_asumida": "D", "por_facturar": "D",
     }),
-    "RECAUDO_CLIENTE": (TipoComprobante.INGRESO, {
+    # Gastos · Facturas de compra. La nota débito y el documento soporte son una
+    # compra más; la nota crédito y la nota de ajuste del documento soporte, su
+    # contrario (incluidas las retenciones que se reversan).
+    "COMPRA_NOTA_DEBITO": ("CD", {
+        "gasto": "D", "inventario": "D", "iva_descontable": "D", "impuesto_descontable": "D",
+        "proveedor": "C", "retefuente": "C", "reteica": "C", "reteiva": "C",
+        "retencion_asumida": "D", "por_facturar": "D",
+    }),
+    "COMPRA_DOCUMENTO_SOPORTE": ("CD", {
+        "gasto": "D", "inventario": "D", "iva_descontable": "D", "impuesto_descontable": "D",
+        "proveedor": "C", "retefuente": "C", "reteica": "C", "reteiva": "C",
+        "retencion_asumida": "D", "por_facturar": "D",
+    }),
+    "COMPRA_NOTA_CREDITO": ("CD", {
+        # `anticipo`: lo que la nota excede del saldo de una factura ya pagada
+        # queda como saldo a favor del proveedor (133005).
+        "proveedor": "D", "anticipo": "D", "gasto": "C", "inventario": "C", "iva_descontable": "C",
+        "impuesto_descontable": "C", "por_facturar": "C",
+        "retefuente": "D", "reteica": "D", "reteiva": "D", "retencion_asumida": "C",
+    }),
+    "COMPRA_NOTA_AJUSTE_DS": ("CD", {
+        # `anticipo`: lo que la nota excede del saldo de una factura ya pagada
+        # queda como saldo a favor del proveedor (133005).
+        "proveedor": "D", "anticipo": "D", "gasto": "C", "inventario": "C", "iva_descontable": "C",
+        "impuesto_descontable": "C", "por_facturar": "C",
+        "retefuente": "D", "reteica": "D", "reteiva": "D", "retencion_asumida": "C",
+    }),
+    "RECAUDO_CLIENTE": ("RC", {
         "banco": "D", "caja": "D", "cartera": "C",
-        "descuento": "D", "retefuente": "D",
+        "descuento": "D", "retefuente": "D", "reteiva": "D", "reteica": "D",
     }),
-    "PAGO_PROVEEDOR": (TipoComprobante.EGRESO, {
+    # Pagos recibidos. El anticipo es un pasivo: el dinero entra pero todavía
+    # no es venta. Se convierte en cobro de cartera al aplicarlo a una factura,
+    # y la venta la reconoce la factura, nunca el anticipo.
+    "ANTICIPO_CLIENTE": ("RC", {
+        "banco": "D", "caja": "D", "retefuente": "D", "reteiva": "D", "reteica": "D",
+        "anticipo": "C",
+    }),
+    # Dinero que no viene de una venta. La cuenta del crédito la elige quien
+    # registra (`contrapartida` va siempre con `cuenta_id`).
+    "OTRO_INGRESO": ("RC", {
+        "banco": "D", "caja": "D", "retefuente": "D", "reteiva": "D", "reteica": "D",
+        "contrapartida": "C",
+    }),
+    "APLICACION_ANTICIPO": ("CD", {
+        "anticipo": "D", "cartera": "C",
+    }),
+    "PAGO_PROVEEDOR": ("CE", {
         "proveedor": "D", "banco": "C", "caja": "C", "descuento": "C",
+        "retefuente": "C", "reteica": "C", "reteiva": "C", "retencion_asumida": "D",
     }),
-    "INVENTARIO_SALIDA": (TipoComprobante.DIARIO, {
+    # Gastos · Pagos. El anticipo a proveedor es un ACTIVO (133005): el dinero
+    # sale pero todavía no es gasto. Se cruza contra proveedores al aplicarlo a
+    # una factura de compra, y el gasto lo reconoce la factura.
+    "ANTICIPO_PROVEEDOR": ("CE", {
+        "anticipo": "D", "banco": "C", "caja": "C",
+        "retefuente": "C", "reteiva": "C", "reteica": "C", "retencion_asumida": "D",
+    }),
+    # Pago directo a cuentas contables (un gasto sin factura causada). La
+    # cuenta del débito la elige quien registra (`contrapartida` va siempre
+    # con `cuenta_id`).
+    "OTRO_EGRESO": ("CE", {
+        "contrapartida": "D", "iva_descontable": "D", "impuesto_descontable": "D",
+        "banco": "C", "caja": "C",
+        "retefuente": "C", "reteiva": "C", "reteica": "C", "retencion_asumida": "D",
+    }),
+    "APLICACION_ANTICIPO_PROVEEDOR": ("CD", {
+        "proveedor": "D", "anticipo": "C",
+    }),
+    # La carga de saldos de apertura. Sus líneas van con cuenta explícita; el
+    # único papel es el ajuste cuando la carga no cuadra, que puede caer a
+    # cualquier lado: «*» = positivo al crédito, negativo al débito.
+    "SALDOS_INICIALES": (TipoComprobante.APERTURA, {
+        "ajuste_saldos_iniciales": "*",
+    }),
+    # Cierre anual (período 13): las cuentas de resultado van con cuenta
+    # explícita; la diferencia, a la utilidad o a la pérdida del ejercicio.
+    "CIERRE_ANUAL": ("CA", {
+        "utilidad_ejercicio": "C", "perdida_ejercicio": "D",
+    }),
+    # Traslado del resultado a ejercicios anteriores.
+    "TRASLADO_RESULTADO": ("CA", {
+        "utilidad_ejercicio": "D", "utilidades_acumuladas": "C",
+        "perdidas_acumuladas": "D", "perdida_ejercicio": "C",
+    }),
+    "INVENTARIO_SALIDA": ("CD", {
         "costo_venta": "D", "inventario": "C",
     }),
-    "INVENTARIO_ENTRADA": (TipoComprobante.DIARIO, {
+    "INVENTARIO_ENTRADA": ("CD", {
         "inventario": "D", "proveedor": "C", "gasto": "C", "por_facturar": "C",
     }),
     # La mercancía vendida que el cliente devuelve y vuelve a la bodega.
-    "INVENTARIO_DEVOLUCION": (TipoComprobante.DIARIO, {
+    "INVENTARIO_DEVOLUCION": ("CD", {
         "inventario": "D", "costo_venta": "C",
     }),
     # Lo que el conteo o un ajuste encuentra de menos (o da de baja) y de más.
-    "INVENTARIO_MERMA": (TipoComprobante.DIARIO, {
+    "INVENTARIO_MERMA": ("CD", {
         "merma": "D", "inventario": "C",
     }),
-    "INVENTARIO_SOBRANTE": (TipoComprobante.DIARIO, {
+    "INVENTARIO_SOBRANTE": ("CD", {
         "inventario": "D", "sobrante": "C",
     }),
-    "NOMINA_LIQUIDACION": (TipoComprobante.DIARIO, {
+    "NOMINA_LIQUIDACION": ("CD", {
         "gasto_nomina": "D", "salud": "C", "pension": "C", "retefuente": "C",
         "neto_pagar": "C", "prestaciones": "C", "parafiscales": "C",
     }),
-    "ACTIVO_DEPRECIACION": (TipoComprobante.DIARIO, {
+    "ACTIVO_DEPRECIACION": ("CD", {
         "gasto_depreciacion": "D", "depreciacion_acumulada": "C",
     }),
-    "SERVICIO_EJECUTADO": (TipoComprobante.DIARIO, {
+    "SERVICIO_EJECUTADO": ("CD", {
         "cartera": "D", "ingreso": "C", "iva_generado": "C", "costo": "D",
     }),
     # Venta de contado en mostrador: un solo comprobante con el cobro (caja o
     # banco según el medio), el ingreso, el IVA y el costo de lo que salió.
-    "POS_VENTA": (TipoComprobante.INGRESO, {
+    "POS_VENTA": ("RC", {
         "caja": "D", "banco": "D", "ingreso": "C", "iva_generado": "C",
-        "costo_venta": "D", "inventario": "C",
+        "impuesto_generado": "C", "costo_venta": "D", "inventario": "C",
     }),
     # Su inverso: se devuelve el dinero y la mercancía vuelve al inventario.
-    "POS_DEVOLUCION": (TipoComprobante.EGRESO, {
+    "POS_DEVOLUCION": ("CE", {
         "caja": "C", "banco": "C", "devolucion": "D", "iva_generado": "D",
-        "costo_venta": "C", "inventario": "D",
+        "impuesto_generado": "D", "costo_venta": "C", "inventario": "D",
     }),
 }
 
@@ -574,6 +1122,8 @@ async def contabilizar_evento(db: AsyncSession, evento_id: int,
                         f"«{ev.evento}».")
             ev.intentos = (ev.intentos or 0) + 1
             return None
+        if naturaleza == "*":
+            naturaleza, valor = ("C", valor) if valor > 0 else ("D", -valor)
         lineas.append(Linea(
             papel,
             debito=valor if naturaleza == "D" else 0,

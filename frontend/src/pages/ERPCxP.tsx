@@ -38,6 +38,8 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 import { format } from 'date-fns'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { DetalleFacturaProveedor } from './erp/DetalleFacturaProveedor'
 
 import { COLOR_MODULO } from '@/config/marca'
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -60,7 +62,7 @@ interface FacturaProveedor {
   saldo: number
   moneda?: string
   concepto?: string
-  estado: 'PENDIENTE' | 'PARCIAL' | 'PAGADA' | 'VENCIDA' | 'ANULADA'
+  estado: 'BORRADOR' | 'EMITIDA' | 'PARCIALMENTE_PAGADA' | 'PENDIENTE' | 'PARCIAL' | 'PAGADA' | 'VENCIDA' | 'ANULADA'
 }
 
 interface Pago {
@@ -73,6 +75,8 @@ interface Pago {
   referencia?: string
   cuenta_bancaria_id?: number
   estado: string
+  // El comprobante de egreso al que pertenece el pago.
+  egreso_id?: number | null
   // joined from factura
   proveedor_nombre?: string
 }
@@ -98,15 +102,6 @@ const EMPTY_FACTURA = {
 interface RecepcionPorFacturar {
   id: number; numero: string; fecha: string; orden_compra: string | null
   proveedor: string | null; proveedor_nit: string | null; valor: number
-}
-
-const EMPTY_PAGO = {
-  factura_proveedor_id: '',
-  monto: '',
-  fecha: '',
-  metodo_pago: 'TRANSFERENCIA',
-  referencia: '',
-  cuenta_bancaria_id: '',
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -153,6 +148,9 @@ const ESTADO_FACTURA: Record<
   FacturaProveedor['estado'],
   { bg: string; color: string; label: string }
 > = {
+  BORRADOR: { bg: '#F8FAFC', color: '#64748B', label: 'Borrador' },
+  EMITIDA: { bg: '#EFF6FF', color: '#1D4ED8', label: 'Pendiente' },
+  PARCIALMENTE_PAGADA: { bg: '#FFFBEB', color: '#B45309', label: 'Pago Parcial' },
   PENDIENTE: { bg: '#EFF6FF', color: '#1D4ED8', label: 'Pendiente' },
   PARCIAL: { bg: '#FFFBEB', color: '#B45309', label: 'Pago Parcial' },
   PAGADA: { bg: '#F0FDF4', color: '#15803D', label: 'Pagada' },
@@ -241,12 +239,19 @@ export default function ERPCxP() {
   // ── State ────────────────────────────────────────────────────────────────────
   const [tabValue, setTabValue] = useState(0)
   const [openNew, setOpenNew] = useState(false)
-  const [openPago, setOpenPago] = useState(false)
   const [filtroEstado, setFiltroEstado] = useState('')
   const [searchProv, setSearchProv] = useState('')
 
   const [facturaForm, setFacturaForm] = useState({ ...EMPTY_FACTURA })
-  const [pagoForm, setPagoForm] = useState({ ...EMPTY_PAGO })
+  const navegar = useNavigate()
+  // La factura abierta vive en la URL: el egreso enlaza aquí con ?factura=.
+  const [params, setParams] = useSearchParams()
+  const facturaAbierta = params.get('factura') ? Number(params.get('factura')) : null
+  const abrirFactura = (id: number | null) => {
+    const p = new URLSearchParams(params)
+    if (id) p.set('factura', String(id)); else p.delete('factura')
+    setParams(p, { replace: true })
+  }
 
   // ── Queries ──────────────────────────────────────────────────────────────────
 
@@ -294,20 +299,6 @@ export default function ERPCxP() {
     },
     onError: (err: any) => {
       toast.error(mensajeDeError(err, 'Error al registrar la factura'))
-    },
-  })
-
-  const mutCrearPago = useMutation({
-    mutationFn: (data: typeof EMPTY_PAGO) => api.post('/erp/pagos', data),
-    onSuccess: () => {
-      toast.success('Pago registrado')
-      setOpenPago(false)
-      setPagoForm({ ...EMPTY_PAGO })
-      queryClient.invalidateQueries({ queryKey: ['erp-pagos'] })
-      queryClient.invalidateQueries({ queryKey: ['erp-cxp-facturas'] })
-    },
-    onError: (err: any) => {
-      toast.error(mensajeDeError(err, 'Error al registrar el pago'))
     },
   })
 
@@ -520,7 +511,10 @@ export default function ERPCxP() {
                             <TableRow
                               key={f.id}
                               hover
+                              onClick={() => abrirFactura(f.id)}
+                              data-prueba="fila-factura-proveedor"
                               sx={{
+                                cursor: 'pointer',
                                 bgcolor: vencida ? alpha('#DC2626', 0.04) : undefined,
                                 '&:hover': {
                                   bgcolor: vencida ? alpha('#DC2626', 0.07) : undefined,
@@ -590,10 +584,10 @@ export default function ERPCxP() {
               <Button
                 variant="contained"
                 startIcon={<PaymentIcon />}
-                onClick={() => setOpenPago(true)}
+                onClick={() => navegar('/erp/gastos/pagos')}
                 sx={{ bgcolor: ERP_COLOR, '&:hover': { bgcolor: '#142D54' } }}
               >
-                Registrar Pago
+                Registrar pago en Gastos · Pagos
               </Button>
             </Box>
 
@@ -631,7 +625,11 @@ export default function ERPCxP() {
                           return (
                             <TableRow key={p.id} hover>
                               <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.8rem', fontWeight: 600 }}>
-                                {p.numero ?? `#${p.id}`}
+                                {p.egreso_id ? (
+                                  <Box component="a" href={`/erp/gastos/pagos?egreso=${p.egreso_id}`}
+                                    onClick={(e: React.MouseEvent) => { e.preventDefault(); navegar(`/erp/gastos/pagos?egreso=${p.egreso_id}`) }}
+                                    sx={{ color: ERP_COLOR }}>{p.numero ?? `#${p.id}`}</Box>
+                                ) : (p.numero ?? `#${p.id}`)}
                               </TableCell>
                               <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(p.fecha)}</TableCell>
                               <TableCell>
@@ -830,87 +828,7 @@ export default function ERPCxP() {
           </DialogActions>
         </Dialog>
 
-        {/* ════════════════════════════════════════════════════════════════════ */}
-        {/* Dialog — Registrar Pago                                             */}
-        {/* ════════════════════════════════════════════════════════════════════ */}
-        <Dialog
-          open={openPago}
-          onClose={() => { setOpenPago(false); setPagoForm({ ...EMPTY_PAGO }) }}
-          maxWidth="sm"
-          fullWidth
-        >
-          <DialogTitle sx={{ fontWeight: 700, color: ERP_COLOR }}>
-            Registrar Pago
-          </DialogTitle>
-          <DialogContent dividers>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Factura de Proveedor</InputLabel>
-                <Select
-                  label="Factura de Proveedor"
-                  value={pagoForm.factura_proveedor_id}
-                  onChange={(e) => setPagoForm((p) => ({ ...p, factura_proveedor_id: e.target.value }))}
-                >
-                  <MenuItem value="">Sin asociar</MenuItem>
-                  {facturas
-                    .filter((f) => f.saldo > 0)
-                    .map((f) => (
-                      <MenuItem key={f.id} value={String(f.id)}>
-                        {f.numero_proveedor} — {f.proveedor_nombre} ({formatCurrency(f.saldo, f.moneda)})
-                      </MenuItem>
-                    ))}
-                </Select>
-              </FormControl>
-              <TextField
-                fullWidth size="small" label="Monto *" type="number"
-                value={pagoForm.monto}
-                onChange={(e) => setPagoForm((p) => ({ ...p, monto: e.target.value }))}
-              />
-              <TextField
-                fullWidth size="small" label="Fecha *" type="date"
-                InputLabelProps={{ shrink: true }}
-                value={pagoForm.fecha}
-                onChange={(e) => setPagoForm((p) => ({ ...p, fecha: e.target.value }))}
-              />
-              <FormControl fullWidth size="small">
-                <InputLabel>Método de Pago</InputLabel>
-                <Select
-                  label="Método de Pago"
-                  value={pagoForm.metodo_pago}
-                  onChange={(e) => setPagoForm((p) => ({ ...p, metodo_pago: e.target.value }))}
-                >
-                  <MenuItem value="TRANSFERENCIA">Transferencia</MenuItem>
-                  <MenuItem value="CHEQUE">Cheque</MenuItem>
-                  <MenuItem value="EFECTIVO">Efectivo</MenuItem>
-                  <MenuItem value="PSE">PSE</MenuItem>
-                </Select>
-              </FormControl>
-              <TextField
-                fullWidth size="small" label="Referencia"
-                value={pagoForm.referencia}
-                onChange={(e) => setPagoForm((p) => ({ ...p, referencia: e.target.value }))}
-              />
-              <TextField
-                fullWidth size="small" label="ID Cuenta Bancaria" type="number"
-                value={pagoForm.cuenta_bancaria_id}
-                onChange={(e) => setPagoForm((p) => ({ ...p, cuenta_bancaria_id: e.target.value }))}
-              />
-            </Box>
-          </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={() => { setOpenPago(false); setPagoForm({ ...EMPTY_PAGO }) }}>
-              Cancelar
-            </Button>
-            <Button
-              variant="contained"
-              disabled={mutCrearPago.isPending}
-              onClick={() => mutCrearPago.mutate(pagoForm)}
-              sx={{ bgcolor: ERP_COLOR, '&:hover': { bgcolor: '#142D54' } }}
-            >
-              {mutCrearPago.isPending ? 'Guardando...' : 'Registrar Pago'}
-            </Button>
-          </DialogActions>
-        </Dialog>
+        {facturaAbierta && <DetalleFacturaProveedor id={facturaAbierta} onClose={() => abrirFactura(null)} />}
 
       </Box>
     </Layout>

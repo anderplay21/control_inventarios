@@ -18,16 +18,18 @@ almacenado se desincroniza del movimiento que lo produjo y nadie sabe cuál de l
 dos miente.
 """
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import erp_impuestos, erp_motor, erp_semilla
+from app.core import (erp_catalogo, erp_exportar, erp_impuestos, erp_motor, erp_reportes, erp_semilla,
+                      erp_terceros_lineas)
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core import erp_permisos
@@ -37,7 +39,7 @@ from app.infrastructure.models.erp import (
 )
 from app.infrastructure.models.erp_nucleo import (
     ERPEventoContable, ERPParametroFiscal, ERPPeriodo,
-    ERPReglaContable, ERPReglaImpuesto, ERPTercero,
+    ERPCuentaItem, ERPReglaContable, ERPReglaImpuesto, ERPTercero,
 )
 from app.infrastructure.models.usuario import Usuario
 
@@ -76,6 +78,7 @@ class TerceroEntrada(BaseModel):
     es_proveedor: bool = False
     es_empleado: bool = False
     es_socio: bool = False
+    es_vendedor: bool = False
 
     direccion: Optional[str] = None
     ciudad: Optional[str] = None
@@ -99,12 +102,35 @@ class TerceroEntrada(BaseModel):
     banco_tipo_cuenta: Optional[str] = None
     banco_numero_cuenta: Optional[str] = None
     notas: Optional[str] = None
+    # Cuentas propias del tercero: mandan sobre la parametrización general desde
+    # la fecha de vigencia de la jerarquía de la empresa. Vacías = la general.
+    cuenta_cxc_id: Optional[int] = None
+    cuenta_cxp_id: Optional[int] = None
+
+
+async def _validar_cuentas_propias(db: AsyncSession, empresa_id: int,
+                                   cxc: Optional[int], cxp: Optional[int]) -> None:
+    """La CxC debe ser de activo y la CxP de pasivo, de la empresa y de movimiento:
+    una cuenta de ingreso como cartera desviaría la cartera sin que nada falle."""
+    for cuenta_id, tipo, nombre in ((cxc, TipoCuenta.ACTIVO, "CxC"), (cxp, TipoCuenta.PASIVO, "CxP")):
+        if not cuenta_id:
+            continue
+        c = await db.get(ERPPlanCuenta, cuenta_id)
+        if c is None or (c.empresa_id is not None and c.empresa_id != empresa_id):
+            raise HTTPException(422, f"La cuenta {nombre} no existe en la empresa.")
+        if c.acepta_movimientos is False:
+            raise HTTPException(422, f"La cuenta {nombre} {c.codigo} es agrupadora: elija una subcuenta.")
+        if c.tipo != tipo:
+            raise HTTPException(422, f"La cuenta {nombre} debe ser de {tipo.value.lower()}; "
+                                     f"la {c.codigo} es de {c.tipo.value.lower()}.")
 
 
 class TerceroResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     empresa_id: int
+    cuenta_cxc_id: Optional[int] = None
+    cuenta_cxp_id: Optional[int] = None
     tipo_identificacion: str
     numero_identificacion: str
     digito_verificacion: Optional[str] = None
@@ -115,6 +141,7 @@ class TerceroResponse(BaseModel):
     es_proveedor: bool
     es_empleado: bool
     es_socio: bool
+    es_vendedor: bool = False
     direccion: Optional[str] = None
     ciudad: Optional[str] = None
     codigo_municipio: Optional[str] = None
@@ -140,7 +167,7 @@ class TerceroResponse(BaseModel):
 async def listar_terceros(
     empresa_id: Optional[int] = None,
     buscar: Optional[str] = None,
-    tipo: Optional[str] = Query(None, description="cliente, proveedor, empleado"),
+    tipo: Optional[str] = Query(None, description="cliente, proveedor, empleado, vendedor"),
     limite: int = Query(200, ge=1, le=1000),
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_terceros),
@@ -157,7 +184,8 @@ async def listar_terceros(
     if tipo:
         campo = {"cliente": ERPTercero.es_cliente,
                  "proveedor": ERPTercero.es_proveedor,
-                 "empleado": ERPTercero.es_empleado}.get(tipo.lower())
+                 "empleado": ERPTercero.es_empleado,
+                 "vendedor": ERPTercero.es_vendedor}.get(tipo.lower())
         if campo is not None:
             consulta = consulta.where(campo.is_(True))
 
@@ -189,6 +217,7 @@ async def crear_tercero(
 
     dv = (erp_motor.digito_verificacion(numero)
           if data.tipo_identificacion == "NIT" else None)
+    await _validar_cuentas_propias(db, data.empresa_id, data.cuenta_cxc_id, data.cuenta_cxp_id)
 
     tercero = ERPTercero(
         **data.model_dump(exclude={"numero_identificacion"}),
@@ -220,9 +249,19 @@ async def editar_tercero(
              "regimen": tercero.regimen}
 
     numero = "".join(c for c in data.numero_identificacion if c.isalnum())
-    for campo, valor in data.model_dump(exclude={"numero_identificacion",
-                                                 "empresa_id"}).items():
+    # Las cuentas propias solo cambian si vienen en el cuerpo: una pantalla que
+    # no las conoce no debe borrarlas al guardar el resto de la ficha.
+    cuentas = {"cuenta_cxc_id", "cuenta_cxp_id"} & data.model_fields_set
+    if cuentas:
+        await _validar_cuentas_propias(
+            db, tercero.empresa_id,
+            data.cuenta_cxc_id if "cuenta_cxc_id" in cuentas else None,
+            data.cuenta_cxp_id if "cuenta_cxp_id" in cuentas else None)
+    for campo, valor in data.model_dump(exclude={"numero_identificacion", "empresa_id",
+                                                 "cuenta_cxc_id", "cuenta_cxp_id"}).items():
         setattr(tercero, campo, valor)
+    for campo in cuentas:
+        setattr(tercero, campo, getattr(data, campo))
     tercero.numero_identificacion = numero
     if data.tipo_identificacion == "NIT":
         tercero.digito_verificacion = erp_motor.digito_verificacion(numero)
@@ -242,6 +281,40 @@ async def editar_tercero(
 async def calcular_dv(nit: str, usuario: Usuario = Depends(get_current_user)):
     """El dígito de verificación de un NIT, para mostrarlo mientras se escribe."""
     return {"nit": nit, "dv": erp_motor.digito_verificacion(nit)}
+
+
+# ── Terceros pendientes en los asientos ──
+#
+# Las líneas antiguas guardaban el tercero como texto. Al arrancar se asocian
+# solas las que no tienen ambigüedad; lo que queda se lista acá para que el
+# contador decida a quién corresponde cada texto.
+
+class AsociarTexto(BaseModel):
+    empresa_id: int
+    texto: str = Field(min_length=1)
+    tercero_id: int
+
+
+@router.get("/contabilidad/terceros-pendientes")
+async def terceros_pendientes(
+    empresa_id: int, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.ver_terceros),
+):
+    """Los textos de tercero sin asociar, con sus líneas, débitos y créditos."""
+    return await erp_terceros_lineas.pendientes(db, empresa_id)
+
+
+@router.post("/contabilidad/terceros-pendientes/resolver")
+async def resolver_tercero_pendiente(
+    data: AsociarTexto, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.editar_terceros),
+):
+    """Asocia todas las líneas con ese texto exacto al tercero indicado."""
+    n = await erp_terceros_lineas.asociar_texto(
+        db, empresa_id=data.empresa_id, texto=data.texto,
+        tercero_id=data.tercero_id, usuario=_quien(usuario))
+    await db.commit()
+    return {"texto": data.texto, "tercero_id": data.tercero_id, "lineas": n}
 
 
 # ═══ PERÍODOS ═════════════════════════════════════════════════════════════════
@@ -281,7 +354,7 @@ async def listar_periodos(
                func.coalesce(func.sum(ERPComprobante.total_debito), 0),
                func.coalesce(func.sum(ERPComprobante.total_credito), 0))
         .where(ERPComprobante.empresa_id == empresa_id,
-               ERPComprobante.estado == EstadoComprobante.CONTABILIZADO)
+               ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS))
         .group_by(ERPComprobante.periodo))
     movimiento = {p: (c, float(d), float(cr)) for p, c, d, cr in r.all()}
 
@@ -387,6 +460,10 @@ async def reabrir_periodo(
             "en el período abierto en vez de reabrirlo.")
     if periodo.estado == "ABIERTO":
         raise HTTPException(409, "Ese período ya está abierto.")
+    # Con el año cerrado no se reabre un mes suelto: el cierre anual no
+    # cancelaría lo que entre después.
+    from app.core import erp_cierre
+    await erp_cierre.exigir_mes_reabrible(db, data.empresa_id, data.anio, data.mes)
 
     periodo.estado = "ABIERTO"
     periodo.motivo_reapertura = data.motivo.strip()
@@ -513,11 +590,17 @@ async def guardar_regla(
 @router.get("/tributacion/reglas")
 async def listar_reglas_impuesto(
     empresa_id: int, vigentes: bool = True,
+    solo_retenciones: bool = False,
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_impuestos),
 ):
+    """El catálogo de retenciones (y las reglas de IVA del simulador, salvo con
+    `solo_retenciones`). Con `vigentes=false` trae también las vigencias
+    cerradas: el historial de tarifas de cada concepto."""
     consulta = select(ERPReglaImpuesto).where(
         ERPReglaImpuesto.empresa_id == empresa_id)
+    if solo_retenciones:
+        consulta = consulta.where(ERPReglaImpuesto.impuesto.in_(RETENCIONES))
     if vigentes:
         hoy = date.today()
         consulta = consulta.where(
@@ -525,31 +608,80 @@ async def listar_reglas_impuesto(
             ERPReglaImpuesto.vigente_desde <= hoy,
             or_(ERPReglaImpuesto.vigente_hasta.is_(None),
                 ERPReglaImpuesto.vigente_hasta >= hoy))
-    r = await db.execute(consulta.order_by(
+    reglas = (await db.execute(consulta.order_by(
         ERPReglaImpuesto.impuesto, ERPReglaImpuesto.concepto,
-        ERPReglaImpuesto.vigente_desde.desc()))
-    return [
-        {"id": x.id, "impuesto": x.impuesto, "concepto": x.concepto,
-         "tarifa": float(x.tarifa), "base_minima_uvt": float(x.base_minima_uvt or 0),
-         "vigente_desde": x.vigente_desde, "vigente_hasta": x.vigente_hasta,
-         "codigo_municipio": x.codigo_municipio, "papel": x.papel,
-         "excluye_autorretenedor": x.excluye_autorretenedor, "activa": x.activa}
-        for x in r.scalars().all()
-    ]
+        ERPReglaImpuesto.vigente_desde.desc()))).scalars().all()
+    ids = {c for x in reglas for c in (x.cuenta_practicada_id or x.cuenta_id,
+                                        x.cuenta_soportada_id, x.cuenta_asumida_id) if c}
+    codigos = dict((await db.execute(select(ERPPlanCuenta.id, ERPPlanCuenta.codigo).where(
+        ERPPlanCuenta.id.in_(ids)))).all()) if ids else {}
+    salida = []
+    for x in reglas:
+        practicada = x.cuenta_practicada_id or x.cuenta_id
+        salida.append({
+            "id": x.id, "impuesto": x.impuesto, "concepto": x.concepto,
+            "codigo_concepto": x.codigo_concepto,
+            "tarifa": float(x.tarifa), "por_mil": bool(x.por_mil),
+            "base_minima_uvt": float(x.base_minima_uvt or 0),
+            "base_minima_pesos": float(x.base_minima_pesos or 0),
+            "vigente_desde": x.vigente_desde, "vigente_hasta": x.vigente_hasta,
+            "codigo_municipio": x.codigo_municipio, "papel": x.papel,
+            "excluye_autorretenedor": x.excluye_autorretenedor,
+            "excluye_gran_contribuyente": x.excluye_gran_contribuyente,
+            "cuenta_practicada_id": practicada, "cuenta_practicada": codigos.get(practicada),
+            "cuenta_soportada_id": x.cuenta_soportada_id,
+            "cuenta_soportada": codigos.get(x.cuenta_soportada_id),
+            "cuenta_asumida_id": x.cuenta_asumida_id,
+            "cuenta_asumida": codigos.get(x.cuenta_asumida_id),
+            "descripcion": x.descripcion, "activa": x.activa})
+    return salida
+
+
+# Los tipos del catálogo de retenciones y el papel con que entran al asiento.
+RETENCIONES = ("RETEFUENTE", "RETEIVA", "RETEICA")
+PAPEL_DE = {"RETEFUENTE": "retefuente", "RETEIVA": "reteiva", "RETEICA": "reteica",
+            "IVA": "iva_generado"}
 
 
 class ReglaImpuestoEntrada(BaseModel):
     empresa_id: int
     impuesto: str
     concepto: str
+    codigo_concepto: Optional[str] = None
     tarifa: float
+    por_mil: bool = False
     base_minima_uvt: float = 0
+    base_minima_pesos: float = 0
     vigente_desde: date
     codigo_municipio: Optional[str] = None
     papel: Optional[str] = None
+    # Obsoleta: la cuenta practicada. Se acepta para los clientes viejos.
     cuenta_id: Optional[int] = None
+    cuenta_practicada_id: Optional[int] = None
+    cuenta_soportada_id: Optional[int] = None
+    cuenta_asumida_id: Optional[int] = None
     excluye_autorretenedor: bool = True
+    excluye_gran_contribuyente: bool = False
     descripcion: Optional[str] = None
+
+
+async def _validar_cuentas_retencion(db: AsyncSession, empresa_id: int, data: ReglaImpuestoEntrada) -> None:
+    """Practicada: pasivo; soportada: activo; asumida: gasto. Todas de
+    movimiento y de la empresa."""
+    for campo, tipos, nombre in (
+            ("cuenta_practicada_id", (TipoCuenta.PASIVO,), "practicada (pasivo)"),
+            ("cuenta_soportada_id", (TipoCuenta.ACTIVO,), "soportada (activo)"),
+            ("cuenta_asumida_id", (TipoCuenta.EGRESO,), "de gasto asumido")):
+        cuenta_id = getattr(data, campo)
+        if not cuenta_id:
+            continue
+        c = await db.get(ERPPlanCuenta, cuenta_id)
+        if c is None or c.empresa_id not in (None, empresa_id):
+            raise HTTPException(422, f"La cuenta {nombre} no existe en la empresa.")
+        if not c.acepta_movimientos:
+            raise HTTPException(422, f"La cuenta {c.codigo} es agrupadora: elija una subcuenta.")
+        if c.tipo not in tipos:
+            raise HTTPException(422, f"La cuenta {c.codigo} no sirve como cuenta {nombre}.")
 
 
 @router.post("/tributacion/reglas", status_code=201)
@@ -563,22 +695,46 @@ async def crear_regla_impuesto(
     No se edita la vieja: se le pone fecha de fin y se crea una nueva. Editar la
     anterior reescribiría cómo se calculó lo que ya se declaró, y entonces
     recalcular una factura de marzo daría una cifra distinta de la presentada.
+
+    La anterior queda vigente hasta el día ANTES de la nueva: un documento de
+    ese día no puede caer en las dos. Lo que la nueva no trae (cuentas, papel,
+    exclusiones) lo hereda de la anterior.
     """
+    data.impuesto = data.impuesto.strip().upper()
+    data.codigo_municipio = (data.codigo_municipio or "").strip() or None
+    if data.impuesto == "RETEICA" and not data.codigo_municipio:
+        raise HTTPException(422, "La ReteICA es municipal: indique el código DANE del municipio "
+                                 "(por ejemplo 11001 para Bogotá).")
     anteriores = list((await db.execute(select(ERPReglaImpuesto).where(
         ERPReglaImpuesto.empresa_id == data.empresa_id,
         ERPReglaImpuesto.impuesto == data.impuesto,
         ERPReglaImpuesto.concepto == data.concepto,
         ERPReglaImpuesto.activa.is_(True),
         ERPReglaImpuesto.vigente_hasta.is_(None)))).scalars().all())
+    # Las de otro municipio son otra regla, no una vigencia anterior de esta.
+    anteriores = [v for v in anteriores
+                  if (v.codigo_municipio or None) == data.codigo_municipio]
     for vieja in anteriores:
         if vieja.vigente_desde >= data.vigente_desde:
             raise HTTPException(
                 409,
                 f"Ya hay una regla de {data.impuesto}/{data.concepto} vigente desde "
                 f"{vieja.vigente_desde}. La nueva tiene que empezar después.")
-        vieja.vigente_hasta = data.vigente_desde
+        vieja.vigente_hasta = data.vigente_desde - timedelta(days=1)
 
-    regla = ERPReglaImpuesto(**data.model_dump(), activa=True)
+    previa = max(anteriores, key=lambda v: v.vigente_desde) if anteriores else None
+    datos = data.model_dump()
+    datos["cuenta_practicada_id"] = data.cuenta_practicada_id or data.cuenta_id
+    if previa is not None:
+        for campo in ("cuenta_practicada_id", "cuenta_soportada_id", "cuenta_asumida_id",
+                      "papel", "codigo_concepto"):
+            if not datos.get(campo):
+                datos[campo] = getattr(previa, campo) or (previa.cuenta_id if campo == "cuenta_practicada_id" else None)
+    datos["papel"] = datos.get("papel") or PAPEL_DE.get(data.impuesto)
+    datos["cuenta_id"] = datos["cuenta_practicada_id"]
+    await _validar_cuentas_retencion(db, data.empresa_id, ReglaImpuestoEntrada(**datos))
+
+    regla = ERPReglaImpuesto(**datos, activa=True)
     db.add(regla)
     await db.flush()
 
@@ -670,29 +826,22 @@ async def guardar_parametro(
 
 async def _saldos(db: AsyncSession, empresa_id: int, hasta: date,
                   desde: Optional[date] = None,
-                  centro_costo_id: Optional[int] = None) -> Dict[int, Dict[str, Decimal]]:
-    """Débitos y créditos por cuenta en un rango, de una sola consulta."""
-    condiciones = [
-        ERPComprobante.empresa_id == empresa_id,
-        ERPComprobante.estado == EstadoComprobante.CONTABILIZADO,
-        ERPComprobante.fecha <= hasta,
-    ]
-    if desde:
-        condiciones.append(ERPComprobante.fecha >= desde)
-    if centro_costo_id:
-        condiciones.append(ERPComprobanteLinea.centro_costo_id == centro_costo_id)
+                  centro_costo_id: Optional[int] = None,
+                  incluir_cierre: bool = True) -> Dict[int, Dict[str, Decimal]]:
+    """Débitos y créditos por cuenta en un rango (ver `erp_reportes.saldos`)."""
+    return await erp_reportes.saldos(db, empresa_id, hasta, desde, centro_costo_id,
+                                     incluir_cierre=incluir_cierre)
 
-    r = await db.execute(
-        select(ERPComprobanteLinea.cuenta_id,
-               func.coalesce(func.sum(ERPComprobanteLinea.debito), 0),
-               func.coalesce(func.sum(ERPComprobanteLinea.credito), 0))
-        .join(ERPComprobante, ERPComprobante.id == ERPComprobanteLinea.comprobante_id)
-        .where(and_(*condiciones))
-        .group_by(ERPComprobanteLinea.cuenta_id))
-    return {
-        cid: {"debito": Decimal(str(d)), "credito": Decimal(str(c))}
-        for cid, d, c in r.all()
-    }
+
+Formato = Literal["json", "xlsx", "pdf"]
+
+
+async def _nombre_centro(db: AsyncSession, centro_costo_id: Optional[int]) -> Optional[str]:
+    if not centro_costo_id:
+        return None
+    from app.infrastructure.models.erp import ERPCentroCosto
+    cc = await db.get(ERPCentroCosto, centro_costo_id)
+    return f"{cc.codigo} {cc.nombre}" if cc else str(centro_costo_id)
 
 
 @router.get("/contabilidad/balance-comprobacion")
@@ -701,10 +850,18 @@ async def balance_comprobacion(
     desde: Optional[date] = None,
     centro_costo_id: Optional[int] = None,
     solo_con_movimiento: bool = True,
+    cierre_anual: bool = False,
+    formato: Formato = "json",
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
     """Saldo inicial, movimiento del período y saldo final, por cuenta.
+    `formato=xlsx|pdf` descarga el mismo reporte.
+
+    `cierre_anual` incluye el asiento de cierre del rango (período 13): con él,
+    las clases 4 a 7 terminan en cero y el resultado queda en la 3605/3610. Sin
+    él (por omisión) muestran el movimiento del año. El saldo inicial siempre
+    incluye los cierres de años anteriores.
 
     Es el reporte que permite detectar un descuadre: si la suma de débitos no
     iguala la de créditos, hay un asiento mal escrito, y desde acá se puede bajar
@@ -716,7 +873,8 @@ async def balance_comprobacion(
     anteriores = await _saldos(
         db, empresa_id, inicio_periodo - __import__("datetime").timedelta(days=1),
         centro_costo_id=centro_costo_id)
-    movimiento = await _saldos(db, empresa_id, hasta, inicio_periodo, centro_costo_id)
+    movimiento = await _saldos(db, empresa_id, hasta, inicio_periodo, centro_costo_id,
+                               incluir_cierre=cierre_anual)
 
     cuentas = {
         c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
@@ -757,6 +915,27 @@ async def balance_comprobacion(
         total["final_d"] += max(saldo_fin, Decimal(0))
         total["final_c"] += max(-saldo_fin, Decimal(0))
 
+    if formato != "json":
+        R = erp_reportes
+        filtros = [f"Período: {inicio_periodo.isoformat()} a {hasta.isoformat()}"]
+        if centro_costo_id:
+            filtros.append(f"Centro de costo: {await _nombre_centro(db, centro_costo_id)}")
+        if cierre_anual:
+            filtros.append("Incluye el cierre anual")
+        tabla = R.TablaReporte("Balance de prueba", await R.encabezado(db, empresa_id), filtros, [
+            R.Columna("saldo_inicial", "Saldo inicial"), R.Columna("debitos", "Débitos"),
+            R.Columna("creditos", "Créditos"), R.Columna("saldo_final", "Saldo final")])
+        for f in filas:
+            tabla.filas.append(R.Fila(f["nombre"], {
+                "saldo_inicial": f["saldo_inicial_debito"] - f["saldo_inicial_credito"],
+                "debitos": f["debitos"], "creditos": f["creditos"],
+                "saldo_final": f["saldo_final_debito"] - f["saldo_final_credito"]},
+                codigo=f["codigo"], es_total=not f["acepta_movimientos"], cuenta_id=f["cuenta_id"]))
+        tabla.filas.append(R.Fila("Totales", {
+            "saldo_inicial": total["inicial_d"] - total["inicial_c"], "debitos": total["mov_d"],
+            "creditos": total["mov_c"], "saldo_final": total["final_d"] - total["final_c"]}, es_total=True))
+        return erp_exportar.respuesta(tabla, formato, f"balance_prueba_{inicio_periodo}_{hasta}")
+
     return {
         "desde": inicio_periodo, "hasta": hasta,
         "filas": filas,
@@ -767,15 +946,53 @@ async def balance_comprobacion(
     }
 
 
+# ─── Tercero de las líneas ────────────────────────────────────────────────────
+
+async def _terceros_de(db: AsyncSession, ids) -> Dict[int, ERPTercero]:
+    ids = {i for i in ids if i}
+    if not ids:
+        return {}
+    return {t.id: t for t in (await db.execute(
+        select(ERPTercero).where(ERPTercero.id.in_(ids)))).scalars().all()}
+
+
+def _tercero_de_linea(ln: ERPComprobanteLinea, terceros: Dict[int, ERPTercero]) -> dict:
+    """El tercero de una línea para mostrar. `tercero` se conserva por las
+    pantallas que ya lo leen: ahora trae el nombre, no el id."""
+    t = terceros.get(ln.tercero_id) if ln.tercero_id else None
+    nombre = t.razon_social if t else ln.tercero
+    return {"tercero": nombre, "tercero_id": ln.tercero_id, "tercero_nombre": nombre,
+            "tercero_identificacion": t.numero_identificacion if t else None,
+            "tercero_texto": None if t else ln.tercero}
+
+
+async def _saldo_cuenta_tercero(db: AsyncSession, empresa_id: int, cuenta_id: int,
+                                tercero_id: int, hasta: date) -> Decimal:
+    """Débitos menos créditos de un tercero en una cuenta hasta una fecha."""
+    fila = (await db.execute(
+        select(func.coalesce(func.sum(ERPComprobanteLinea.debito), 0),
+               func.coalesce(func.sum(ERPComprobanteLinea.credito), 0))
+        .join(ERPComprobante, ERPComprobante.id == ERPComprobanteLinea.comprobante_id)
+        .where(ERPComprobante.empresa_id == empresa_id,
+               ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS),
+               ERPComprobante.fecha <= hasta,
+               ERPComprobanteLinea.cuenta_id == cuenta_id,
+               ERPComprobanteLinea.tercero_id == tercero_id))).first()
+    return Decimal(str(fila[0])) - Decimal(str(fila[1]))
+
+
 @router.get("/contabilidad/libro-mayor")
 async def libro_mayor(
     empresa_id: int, cuenta_id: int, desde: date, hasta: date,
+    tercero_id: Optional[int] = None,
     limite: int = Query(500, ge=1, le=5000),
     desplazamiento: int = Query(0, ge=0),
+    formato: Formato = "json",
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
     """El movimiento de una cuenta, con su saldo corriente, por páginas.
+    Con `formato=xlsx|pdf` descarga el rango completo, sin paginar.
 
     Cada línea trae el comprobante que la produjo, que es el eslabón que permite
     ir de una cifra del balance al documento que la originó.
@@ -795,20 +1012,29 @@ async def libro_mayor(
     página 6 muestra el mismo saldo que mostraría sin paginar.
     """
     import datetime as _dt
-    previos = await _saldos(db, empresa_id, desde - _dt.timedelta(days=1))
-    p = previos.get(cuenta_id, {"debito": Decimal(0), "credito": Decimal(0)})
-    saldo_inicial = p["debito"] - p["credito"]
+    if tercero_id:
+        # Con tercero, el saldo inicial es solo el de ese tercero en la cuenta.
+        saldo_inicial = await _saldo_cuenta_tercero(
+            db, empresa_id, cuenta_id, tercero_id, desde - _dt.timedelta(days=1))
+    else:
+        previos = await _saldos(db, empresa_id, desde - _dt.timedelta(days=1))
+        p = previos.get(cuenta_id, {"debito": Decimal(0), "credito": Decimal(0)})
+        saldo_inicial = p["debito"] - p["credito"]
 
     filtro = [ERPComprobanteLinea.cuenta_id == cuenta_id,
               ERPComprobante.empresa_id == empresa_id,
-              ERPComprobante.estado == EstadoComprobante.CONTABILIZADO,
+              ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS),
               ERPComprobante.fecha >= desde, ERPComprobante.fecha <= hasta]
+    if tercero_id:
+        filtro.append(ERPComprobanteLinea.tercero_id == tercero_id)
 
     total = (await db.execute(
         select(func.count())
         .select_from(ERPComprobanteLinea)
         .join(ERPComprobante, ERPComprobante.id == ERPComprobanteLinea.comprobante_id)
         .where(*filtro))).scalar() or 0
+    if formato != "json":
+        desplazamiento, limite = 0, max(total, 1)
 
     # El arrastre: lo que suman las líneas que quedaron antes de esta página.
     arrastre = Decimal(0)
@@ -836,31 +1062,57 @@ async def libro_mayor(
         .offset(desplazamiento).limit(limite))
 
     cuenta = await db.get(ERPPlanCuenta, cuenta_id)
+    filas = r.all()
+    terceros = await _terceros_de(db, {ln.tercero_id for ln, _ in filas})
     lineas = []
-    for linea, comp in r.all():
+    for linea, comp in filas:
         saldo += Decimal(str(linea.debito)) - Decimal(str(linea.credito))
         lineas.append({
             "fecha": comp.fecha, "comprobante_id": comp.id,
             "comprobante": comp.numero, "tipo": comp.tipo.value
             if hasattr(comp.tipo, "value") else str(comp.tipo),
             "concepto": linea.concepto or comp.concepto,
-            "tercero": linea.tercero, "referencia": comp.referencia,
+            **_tercero_de_linea(linea, terceros), "referencia": comp.referencia,
             "debito": float(linea.debito), "credito": float(linea.credito),
             "saldo": float(saldo),
         })
 
     # El saldo final es el de TODO el rango, no el de la página: es la cifra que
     # tiene que coincidir con el balance, y darla por página sería un error.
-    cierre = await _saldos(db, empresa_id, hasta)
-    c = cierre.get(cuenta_id, {"debito": Decimal(0), "credito": Decimal(0)})
+    if tercero_id:
+        saldo_final = await _saldo_cuenta_tercero(db, empresa_id, cuenta_id,
+                                                  tercero_id, hasta)
+    else:
+        cierre = await _saldos(db, empresa_id, hasta)
+        c = cierre.get(cuenta_id, {"debito": Decimal(0), "credito": Decimal(0)})
+        saldo_final = c["debito"] - c["credito"]
+
+    if formato != "json":
+        R = erp_reportes
+        filtros = [f"Cuenta: {cuenta.codigo} {cuenta.nombre}" if cuenta else f"Cuenta {cuenta_id}",
+                   f"Período: {desde.isoformat()} a {hasta.isoformat()}"]
+        if tercero_id:
+            t = await db.get(ERPTercero, tercero_id)
+            filtros.append(f"Tercero: {t.razon_social if t else tercero_id}")
+        tabla = R.TablaReporte("Libro mayor", await R.encabezado(db, empresa_id), filtros, [
+            R.Columna("fecha", "Fecha", "texto"), R.Columna("tercero", "Tercero", "texto"),
+            R.Columna("debito", "Débito"), R.Columna("credito", "Crédito"), R.Columna("saldo", "Saldo")],
+            titulo_concepto="Comprobante")
+        tabla.filas.append(R.Fila("Saldo inicial", {"saldo": saldo_inicial}, es_total=True))
+        for ln in lineas:
+            tabla.filas.append(R.Fila(f"{ln['comprobante']} · {ln['concepto'] or ''}", {
+                "fecha": ln["fecha"], "tercero": ln["tercero"], "debito": ln["debito"],
+                "credito": ln["credito"], "saldo": ln["saldo"]}))
+        tabla.filas.append(R.Fila("Saldo final", {"saldo": saldo_final}, es_total=True))
+        return erp_exportar.respuesta(tabla, formato, f"libro_mayor_{cuenta.codigo if cuenta else cuenta_id}")
 
     return {
         "cuenta": {"id": cuenta_id,
                    "codigo": cuenta.codigo if cuenta else None,
                    "nombre": cuenta.nombre if cuenta else None},
-        "desde": desde, "hasta": hasta,
+        "desde": desde, "hasta": hasta, "tercero_id": tercero_id,
         "saldo_inicial": float(saldo_inicial),
-        "saldo_final": float(c["debito"] - c["credito"]),
+        "saldo_final": float(saldo_final),
         "total_lineas": total,
         "desplazamiento": desplazamiento,
         "limite": limite,
@@ -871,23 +1123,33 @@ async def libro_mayor(
 @router.get("/contabilidad/libro-diario")
 async def libro_diario(
     empresa_id: int, desde: date, hasta: date,
+    tercero_id: Optional[int] = None,
     limite: int = Query(500, ge=1, le=5000),
+    formato: Formato = "json",
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
-    """Los comprobantes del período, en orden cronológico, con sus líneas."""
-    comps = list((await db.execute(select(ERPComprobante).where(
-        ERPComprobante.empresa_id == empresa_id,
-        ERPComprobante.fecha >= desde, ERPComprobante.fecha <= hasta,
-        ERPComprobante.estado == EstadoComprobante.CONTABILIZADO
-    ).order_by(ERPComprobante.fecha, ERPComprobante.id).limit(limite))).scalars().all())
+    """Los comprobantes del período, en orden cronológico, con sus líneas.
+    Con `formato=xlsx|pdf` descarga todos los comprobantes del rango.
+
+    Con `tercero_id`, solo los comprobantes que tienen alguna línea de ese
+    tercero; se muestran completos para que cada asiento siga cuadrando."""
+    filtro = [ERPComprobante.empresa_id == empresa_id,
+              ERPComprobante.fecha >= desde, ERPComprobante.fecha <= hasta,
+              ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS)]
+    if tercero_id:
+        filtro.append(ERPComprobante.id.in_(
+            select(ERPComprobanteLinea.comprobante_id).where(
+                ERPComprobanteLinea.tercero_id == tercero_id)))
+    if formato != "json":
+        limite = None
+    comps = list((await db.execute(select(ERPComprobante).where(*filtro)
+        .order_by(ERPComprobante.fecha, ERPComprobante.id).limit(limite))).scalars().all())
 
     # Cuántos hay en realidad. Cortar en 500 sin decirlo hace creer que el mes
     # tuvo 500 comprobantes, y ese es un error que no se nota nunca.
-    total = (await db.execute(select(func.count()).select_from(ERPComprobante).where(
-        ERPComprobante.empresa_id == empresa_id,
-        ERPComprobante.fecha >= desde, ERPComprobante.fecha <= hasta,
-        ERPComprobante.estado == EstadoComprobante.CONTABILIZADO))).scalar() or 0
+    total = (await db.execute(select(func.count()).select_from(ERPComprobante)
+                              .where(*filtro))).scalar() or 0
 
     if not comps:
         return {"desde": desde, "hasta": hasta, "comprobantes": [],
@@ -904,6 +1166,24 @@ async def libro_diario(
         c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
             ERPPlanCuenta.id.in_(ids)))).scalars().all()
     } if ids else {}
+    terceros = await _terceros_de(
+        db, {ln.tercero_id for lns in por_comp.values() for ln in lns})
+
+    if formato != "json":
+        R = erp_reportes
+        tabla = R.TablaReporte("Libro diario", await R.encabezado(db, empresa_id),
+                               [f"Período: {desde.isoformat()} a {hasta.isoformat()}"], [
+            R.Columna("tercero", "Tercero", "texto"), R.Columna("debito", "Débito"),
+            R.Columna("credito", "Crédito")], titulo_concepto="Comprobante / cuenta")
+        for c in comps:
+            tabla.filas.append(R.Fila(f"{c.numero} · {c.fecha.isoformat()} · {c.concepto or ''}", {
+                "debito": c.total_debito, "credito": c.total_credito}, es_titulo=True))
+            for ln in por_comp.get(c.id, []):
+                cta = cuentas.get(ln.cuenta_id)
+                tabla.filas.append(R.Fila(cta.nombre if cta else "", {
+                    "tercero": _tercero_de_linea(ln, terceros)["tercero"], "debito": ln.debito,
+                    "credito": ln.credito}, codigo=cta.codigo if cta else None, nivel=1))
+        return erp_exportar.respuesta(tabla, formato, f"libro_diario_{desde}_{hasta}")
 
     return {
         "desde": desde, "hasta": hasta,
@@ -919,7 +1199,7 @@ async def libro_diario(
                     {"cuenta_id": ln.cuenta_id,
                      "codigo": cuentas[ln.cuenta_id].codigo if ln.cuenta_id in cuentas else None,
                      "nombre": cuentas[ln.cuenta_id].nombre if ln.cuenta_id in cuentas else None,
-                     "concepto": ln.concepto, "tercero": ln.tercero,
+                     "concepto": ln.concepto, **_tercero_de_linea(ln, terceros),
                      "debito": float(ln.debito), "credito": float(ln.credito)}
                     for ln in por_comp.get(c.id, [])
                 ],
@@ -929,131 +1209,81 @@ async def libro_diario(
     }
 
 
+Comparar = Literal["anio_anterior", "periodo_anterior", "ninguno"]
+
+
+def _nivel(nivel: int) -> int:
+    if nivel not in (0, *erp_reportes.NIVELES):
+        raise HTTPException(422, "El nivel debe ser 0 (detallado), 1, 2, 4 o 6.")
+    return nivel
+
+
 @router.get("/contabilidad/estado-situacion")
 async def estado_situacion_financiera(
     empresa_id: int, hasta: date,
     comparar_con: Optional[date] = None,
+    comparar: Comparar = "anio_anterior",
     centro_costo_id: Optional[int] = None,
+    nivel: int = 4,
+    formato: Formato = "json",
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
-    """El balance, calculado desde los movimientos.
+    """El balance, calculado desde los movimientos, con su corte comparativo
+    (`comparar_con` explícito, o un año antes / fin del mes anterior según
+    `comparar`), % vertical sobre el activo total y vista resumida o detallada.
 
     Incluye el resultado del ejercicio dentro del patrimonio aunque todavía no se
     haya hecho el asiento de cierre: sin eso, el balance de cualquier mes que no
     sea diciembre no cuadra, y parece un error del sistema cuando es lo normal.
     """
-    async def armar(corte: date) -> dict:
-        saldos = await _saldos(db, empresa_id, corte, centro_costo_id=centro_costo_id)
-        cuentas = {
-            c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
-                ERPPlanCuenta.empresa_id == empresa_id))).scalars().all()
-        }
-        grupos: Dict[str, List[dict]] = {"ACTIVO": [], "PASIVO": [], "PATRIMONIO": []}
-        totales = {"ACTIVO": Decimal(0), "PASIVO": Decimal(0), "PATRIMONIO": Decimal(0)}
-        resultado = Decimal(0)
-
-        for cid, mov in saldos.items():
-            cuenta = cuentas.get(cid)
-            if cuenta is None:
-                continue
-            tipo = cuenta.tipo.value if hasattr(cuenta.tipo, "value") else str(cuenta.tipo)
-            saldo = mov["debito"] - mov["credito"]
-
-            if tipo == "INGRESO":
-                resultado += -saldo
-                continue
-            if tipo == "EGRESO":
-                # El enum del ERP usa EGRESO para gastos y costos por igual.
-                resultado -= saldo
-                continue
-            if tipo not in grupos:
-                continue
-
-            # Pasivo y patrimonio se muestran en positivo aunque su saldo sea
-            # crédito: un pasivo en negativo se lee como un error.
-            valor = saldo if tipo == "ACTIVO" else -saldo
-            grupos[tipo].append({
-                "cuenta_id": cid, "codigo": cuenta.codigo, "nombre": cuenta.nombre,
-                "valor": float(valor)})
-            totales[tipo] += valor
-
-        for g in grupos.values():
-            g.sort(key=lambda x: x["codigo"])
-
-        patrimonio_total = totales["PATRIMONIO"] + resultado
-        return {
-            "corte": corte,
-            "activo": grupos["ACTIVO"], "total_activo": float(totales["ACTIVO"]),
-            "pasivo": grupos["PASIVO"], "total_pasivo": float(totales["PASIVO"]),
-            "patrimonio": grupos["PATRIMONIO"],
-            "resultado_ejercicio": float(resultado),
-            "total_patrimonio": float(patrimonio_total),
-            "cuadra": abs(totales["ACTIVO"] - totales["PASIVO"] - patrimonio_total)
-                      < Decimal("0.01"),
-            "diferencia": float(totales["ACTIVO"] - totales["PASIVO"] - patrimonio_total),
-        }
-
-    actual = await armar(hasta)
-    return {"actual": actual,
-            "comparativo": await armar(comparar_con) if comparar_con else None}
+    corte_comp = comparar_con or erp_reportes.corte_comparativo(hasta, comparar)
+    datos = await erp_reportes.estado_situacion(
+        db, empresa_id, hasta, corte_comp, centro_costo_id, _nivel(nivel),
+        await _nombre_centro(db, centro_costo_id))
+    if formato != "json":
+        return erp_exportar.respuesta(datos["tabla"], formato, f"estado_situacion_{hasta}")
+    return {**datos, "tabla": datos["tabla"].dict()}
 
 
 @router.get("/contabilidad/estado-resultados")
 async def estado_resultados(
     empresa_id: int, desde: date, hasta: date,
     centro_costo_id: Optional[int] = None,
+    comparar: Comparar = "anio_anterior",
+    nivel: int = 4,
+    formato: Formato = "json",
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.ver_reportes),
 ):
-    """Ingresos, costos, gastos y utilidad del período, desde los movimientos."""
-    saldos = await _saldos(db, empresa_id, hasta, desde, centro_costo_id)
-    cuentas = {
-        c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
-            ERPPlanCuenta.empresa_id == empresa_id))).scalars().all()
-    }
+    """Ingresos, costos, gastos y utilidades del período por secciones del PUC
+    (41, 6-7, 51, 52, 42, 53, 54), con comparativo, % vertical sobre los
+    ingresos operacionales y vista resumida o detallada.
 
-    grupos: Dict[str, List[dict]] = {"INGRESO": [], "COSTO": [], "GASTO": []}
-    totales = {"INGRESO": Decimal(0), "COSTO": Decimal(0), "GASTO": Decimal(0)}
-
-    for cid, mov in saldos.items():
-        cuenta = cuentas.get(cid)
-        if cuenta is None:
-            continue
-        tipo = cuenta.tipo.value if hasattr(cuenta.tipo, "value") else str(cuenta.tipo)
-        if tipo == "INGRESO":
-            grupo = "INGRESO"
-        elif tipo == "EGRESO":
-            # El enum del ERP no distingue gasto de costo: los dos son EGRESO.
-            # La separacion sale de la clase del PUC —6 es costo de ventas, 5 es
-            # gasto—, que es la convencion colombiana. Sin separarlos no hay
-            # margen bruto, que es la cifra que mas se mira de este reporte.
-            grupo = "COSTO" if cuenta.codigo.startswith("6") else "GASTO"
-        else:
-            continue
-        saldo = mov["debito"] - mov["credito"]
-        valor = -saldo if grupo == "INGRESO" else saldo
-        grupos[grupo].append({"cuenta_id": cid, "codigo": cuenta.codigo,
-                              "nombre": cuenta.nombre, "valor": float(valor)})
-        totales[grupo] += valor
-
-    for g in grupos.values():
-        g.sort(key=lambda x: x["codigo"])
-
-    bruta = totales["INGRESO"] - totales["COSTO"]
-    operacional = bruta - totales["GASTO"]
-
+    Nunca incluye el asiento de cierre anual: si no, el resultado de un año
+    cerrado sería cero. Conserva los campos de antes (`ingresos`, `costos`,
+    `gastos`, sus totales y márgenes)."""
+    if desde > hasta:
+        raise HTTPException(422, "La fecha inicial es posterior a la final.")
+    datos = await erp_reportes.estado_resultados(
+        db, empresa_id, desde, hasta, centro_costo_id, comparar, _nivel(nivel),
+        await _nombre_centro(db, centro_costo_id))
+    if formato != "json":
+        return erp_exportar.respuesta(datos["tabla"], formato, f"estado_resultados_{desde}_{hasta}")
+    sec = {x["clave"]: x for x in datos["secciones"]}
+    ingresos = sec["ingresos_operacionales"]["cuentas"] + sec["ingresos_no_operacionales"]["cuentas"]
+    gastos = [c for k in ("gastos_administracion", "gastos_ventas", "gastos_no_operacionales", "impuesto_renta")
+              for c in sec[k]["cuentas"]]
+    total_ing = sum(c["valor"] for c in ingresos)
+    total_costos = sec["costos"]["total"]
+    ing_op = sec["ingresos_operacionales"]["total"]
     return {
-        "desde": desde, "hasta": hasta,
-        "ingresos": grupos["INGRESO"], "total_ingresos": float(totales["INGRESO"]),
-        "costos": grupos["COSTO"], "total_costos": float(totales["COSTO"]),
-        "utilidad_bruta": float(bruta),
-        "gastos": grupos["GASTO"], "total_gastos": float(totales["GASTO"]),
-        "utilidad_operacional": float(operacional),
-        "margen_bruto": float(bruta / totales["INGRESO"] * 100)
-                        if totales["INGRESO"] else 0.0,
-        "margen_operacional": float(operacional / totales["INGRESO"] * 100)
-                              if totales["INGRESO"] else 0.0,
+        **datos, "tabla": datos["tabla"].dict(),
+        "ingresos": ingresos, "total_ingresos": total_ing,
+        "costos": sec["costos"]["cuentas"], "total_costos": total_costos,
+        "gastos": gastos, "total_gastos": sum(c["valor"] for c in gastos),
+        "margen_bruto": datos["utilidad_bruta"] / ing_op * 100 if ing_op else 0.0,
+        "margen_operacional": datos["utilidad_operacional"] / ing_op * 100 if ing_op else 0.0,
     }
 
 
@@ -1167,6 +1397,7 @@ async def listar_auditoria(
 @router.post("/contabilidad/sembrar")
 async def sembrar(
     empresa_id: int,
+    nivel: str = Query("operativo", pattern="^(operativo|completo)$"),
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(erp_permisos.parametrizar),
 ):
@@ -1179,11 +1410,260 @@ async def sembrar(
     if empresa is None:
         raise HTTPException(404, "Esa empresa no existe.")
 
-    resultado = await erp_semilla.sembrar_empresa(db, empresa_id)
+    resultado = await erp_semilla.sembrar_empresa(db, empresa_id, nivel)
     resultado["parametros"] = await erp_semilla.sembrar_parametros(db)
 
     await erp_motor.auditar(
         db, empresa_id=empresa_id, entidad="empresa", entidad_id=empresa_id,
         accion="SEMBRAR", usuario=_quien(usuario), despues=resultado)
     await db.commit()
+    return resultado
+
+
+
+# ═══ CATÁLOGO: IMPORTAR Y EXPORTAR ════════════════════════════════════════════
+
+@router.post("/contabilidad/catalogo/importar")
+async def importar_catalogo(
+    empresa_id: int,
+    modo: str = Query("previa", pattern="^(previa|aplicar)$"),
+    archivo: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    """Importa cuentas desde CSV o XLSX.
+
+    `previa` dice qué haría cada fila y no escribe nada. `aplicar` repite la
+    validación y aplica todo o nada: con un solo error responde 422 con la misma
+    lista de errores y no toca el plan.
+    """
+    filas = erp_catalogo.leer_archivo(archivo.filename or "", await archivo.read())
+    if not filas:
+        raise HTTPException(422, "El archivo no tiene filas. La primera fila debe ser el "
+                                 "encabezado, con al menos las columnas codigo y nombre.")
+    if modo == "previa":
+        return await erp_catalogo.previa_importacion(db, empresa_id, filas)
+    resultado = await erp_catalogo.aplicar_importacion(db, empresa_id, filas)
+    if not resultado["aplicado"]:
+        await db.rollback()
+        raise HTTPException(422, resultado)
+    await erp_motor.auditar(
+        db, empresa_id=empresa_id, entidad="empresa", entidad_id=empresa_id,
+        accion="IMPORTAR_CATALOGO", usuario=_quien(usuario),
+        despues={"archivo": archivo.filename, "crear": resultado["crear"],
+                 "actualizar": resultado["actualizar"]})
+    await db.commit()
+    return resultado
+
+
+@router.get("/contabilidad/catalogo/exportar")
+async def exportar_catalogo(
+    empresa_id: int,
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.ver_reportes),
+):
+    """El plan de cuentas en XLSX, listo para editar y volver a importar."""
+    contenido = await erp_catalogo.exportar_catalogo(db, empresa_id)
+    return Response(
+        contenido,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="plan_de_cuentas_{empresa_id}.xlsx"'})
+
+
+
+# ═══ SALDOS INICIALES ═════════════════════════════════════════════════════════
+
+class LineaSaldoInicial(BaseModel):
+    cuenta_id: Optional[int] = None
+    cuenta_codigo: Optional[str] = None
+    tercero_id: Optional[int] = None
+    tercero_identificacion: Optional[str] = None
+    centro_costo_id: Optional[int] = None
+    centro_costo_codigo: Optional[str] = None
+    debito: Decimal = Decimal("0")
+    credito: Decimal = Decimal("0")
+
+
+class CargaSaldos(BaseModel):
+    empresa_id: int
+    fecha_corte: date
+    lineas: List[LineaSaldoInicial]
+
+
+async def _cargar_saldos(db, empresa_id, fecha_corte, lineas, modo, usuario):
+    if modo == "previa":
+        return await erp_catalogo.previa_saldos(db, empresa_id, fecha_corte, lineas)
+    resultado = await erp_catalogo.aplicar_saldos(db, empresa_id, fecha_corte, lineas,
+                                                  _quien(usuario))
+    if not resultado["aplicado"]:
+        await db.rollback()
+        raise HTTPException(422, resultado)
+    await db.commit()
+    return resultado
+
+
+@router.post("/contabilidad/saldos-iniciales")
+async def cargar_saldos_iniciales(
+    data: CargaSaldos,
+    modo: str = Query("previa", pattern="^(previa|aplicar)$"),
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    """Saldos de apertura a una fecha de corte. `previa` valida y muestra la
+    diferencia; `aplicar` crea el comprobante SI y cierra el período del corte.
+    Si ya había una carga y no se ha operado después del corte, la reemplaza."""
+    return await _cargar_saldos(db, data.empresa_id, data.fecha_corte,
+                                [l.model_dump() for l in data.lineas], modo, usuario)
+
+
+@router.post("/contabilidad/saldos-iniciales/archivo")
+async def cargar_saldos_iniciales_archivo(
+    empresa_id: int, fecha_corte: date,
+    modo: str = Query("previa", pattern="^(previa|aplicar)$"),
+    archivo: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    """Lo mismo desde un CSV o XLSX con columnas cuenta, tercero (identificación),
+    centro_costo (código), debito y credito."""
+    filas = erp_catalogo.leer_archivo(archivo.filename or "", await archivo.read())
+    return await _cargar_saldos(db, empresa_id, fecha_corte,
+                                erp_catalogo.lineas_de_archivo(filas), modo, usuario)
+
+
+@router.get("/contabilidad/saldos-iniciales")
+async def ver_saldos_iniciales(
+    empresa_id: int, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.ver_reportes),
+):
+    """La carga vigente, con sus líneas; vacío si la empresa no ha cargado."""
+    comp = await erp_catalogo.saldo_inicial_vigente(db, empresa_id)
+    if comp is None:
+        return {"comprobante": None, "lineas": []}
+    lineas = (await db.execute(select(ERPComprobanteLinea).where(
+        ERPComprobanteLinea.comprobante_id == comp.id))).scalars().all()
+    cuentas = {c.id: c for c in (await db.execute(select(ERPPlanCuenta).where(
+        ERPPlanCuenta.id.in_({l.cuenta_id for l in lineas})))).scalars().all()}
+    terceros = await _terceros_de(db, {l.tercero_id for l in lineas})
+    return {
+        "comprobante": {"id": comp.id, "numero": comp.numero, "fecha_corte": comp.fecha,
+                        "total_debito": float(comp.total_debito),
+                        "total_credito": float(comp.total_credito)},
+        "lineas": [{"cuenta": cuentas[l.cuenta_id].codigo, "nombre": cuentas[l.cuenta_id].nombre,
+                    **_tercero_de_linea(l, terceros), "centro_costo_id": l.centro_costo_id,
+                    "debito": float(l.debito), "credito": float(l.credito)} for l in lineas],
+    }
+
+
+
+# ═══ CUENTAS POR ÍTEM ═════════════════════════════════════════════════════════
+
+class CuentaItemEntrada(BaseModel):
+    empresa_id: int
+    modulo: str = Field(min_length=1, max_length=20)
+    referencia: str = Field(min_length=1, max_length=100)
+    descripcion: Optional[str] = None
+    cuenta_ingreso_id: Optional[int] = None
+    cuenta_inventario_id: Optional[int] = None
+    cuenta_costo_id: Optional[int] = None
+    cuenta_devolucion_id: Optional[int] = None
+
+
+_COLUMNAS_ITEM = ("cuenta_ingreso_id", "cuenta_inventario_id", "cuenta_costo_id",
+                  "cuenta_devolucion_id")
+
+
+def _fila_item(f: ERPCuentaItem) -> dict:
+    return {"id": f.id, "empresa_id": f.empresa_id, "modulo": f.modulo,
+            "referencia": f.referencia, "item_ref": f"{f.modulo}:{f.referencia}",
+            "descripcion": f.descripcion, **{c: getattr(f, c) for c in _COLUMNAS_ITEM}}
+
+
+@router.get("/contabilidad/cuentas-item")
+async def listar_cuentas_item(
+    empresa_id: int, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.ver_reportes),
+):
+    filas = (await db.execute(select(ERPCuentaItem).where(
+        ERPCuentaItem.empresa_id == empresa_id).order_by(
+        ERPCuentaItem.modulo, ERPCuentaItem.referencia))).scalars().all()
+    return [_fila_item(f) for f in filas]
+
+
+@router.put("/contabilidad/cuentas-item")
+async def guardar_cuentas_item(
+    data: CuentaItemEntrada, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    """Crea o reemplaza las cuentas de una referencia («WMS:LLANTA-295»)."""
+    modulo = data.modulo.strip().upper()
+    for columna in _COLUMNAS_ITEM:
+        cuenta_id = getattr(data, columna)
+        if not cuenta_id:
+            continue
+        c = await db.get(ERPPlanCuenta, cuenta_id)
+        if c is None or (c.empresa_id is not None and c.empresa_id != data.empresa_id):
+            raise HTTPException(422, f"La cuenta de {columna} no existe en la empresa.")
+        if c.acepta_movimientos is False:
+            raise HTTPException(422, f"La cuenta {c.codigo} es agrupadora: elija una subcuenta.")
+    fila = (await db.execute(select(ERPCuentaItem).where(
+        ERPCuentaItem.empresa_id == data.empresa_id, ERPCuentaItem.modulo == modulo,
+        ERPCuentaItem.referencia == data.referencia.strip()))).scalar_one_or_none()
+    antes = _fila_item(fila) if fila else None
+    if fila is None:
+        fila = ERPCuentaItem(empresa_id=data.empresa_id, modulo=modulo,
+                             referencia=data.referencia.strip())
+        db.add(fila)
+    fila.descripcion = data.descripcion
+    for columna in _COLUMNAS_ITEM:
+        setattr(fila, columna, getattr(data, columna))
+    await db.flush()
+    await erp_motor.auditar(
+        db, empresa_id=data.empresa_id, entidad="cuenta_item", entidad_id=fila.id,
+        accion="GUARDAR", usuario=_quien(usuario), antes=antes, despues=_fila_item(fila))
+    await db.commit()
+    return _fila_item(fila)
+
+
+@router.delete("/contabilidad/cuentas-item/{item_id}", status_code=204)
+async def borrar_cuentas_item(
+    item_id: int, db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    fila = await db.get(ERPCuentaItem, item_id)
+    if fila is None:
+        raise HTTPException(404, "No existe esa configuración.")
+    await erp_motor.auditar(
+        db, empresa_id=fila.empresa_id, entidad="cuenta_item", entidad_id=fila.id,
+        accion="BORRAR", usuario=_quien(usuario), antes=_fila_item(fila))
+    await db.delete(fila)
+    await db.commit()
+
+
+
+# ═══ RECONTABILIZAR ═══════════════════════════════════════════════════════════
+
+class Recontabilizar(BaseModel):
+    empresa_id: int
+    desde: date
+
+
+@router.post("/contabilidad/recontabilizar")
+async def recontabilizar(
+    data: Recontabilizar,
+    modo: str = Query("previa", pattern="^(previa|aplicar)$"),
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(erp_permisos.parametrizar),
+):
+    """Vuelve a resolver las cuentas de los asientos automáticos desde `desde`.
+
+    Para usar después de cambiar la parametrización, las cuentas propias de un
+    tercero o de un ítem, o la vigencia de la jerarquía. Solo períodos abiertos;
+    los importes no cambian. `previa` lista lo que cambiaría.
+    """
+    resultado = await erp_motor.recontabilizar(
+        db, data.empresa_id, data.desde, aplicar=modo == "aplicar",
+        usuario=_quien(usuario), commit_por_lote=modo == "aplicar")
+    if modo == "aplicar":
+        await db.commit()
     return resultado

@@ -23,6 +23,7 @@ from typing import Dict, List, Optional, Tuple
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import erp_catalogo
 from app.infrastructure.models.erp import (
     NaturalezaCuenta, TipoCuenta, ERPEmpresa, ERPPlanCuenta,
 )
@@ -92,8 +93,12 @@ PUC: List[Tuple[str, str, TipoCuenta, NaturalezaCuenta, bool]] = [
     ("233595", "Otros costos y gastos por pagar", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
     ("2365", "RETENCIÓN EN LA FUENTE", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, False),
     ("236540", "Compras", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
-    ("236525", "Honorarios", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
-    ("236530", "Servicios", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
+    # Decreto 2650: 236515 honorarios, 236525 servicios, 236530 arrendamientos.
+    # Hasta noviembre de 2026 la semilla tenía honorarios en la 236525 y
+    # servicios en la 236530: `_corregir_2365` arregla las empresas ya sembradas.
+    ("236515", "Honorarios", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
+    ("236525", "Servicios", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
+    ("236530", "Arrendamientos", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
     ("2367", "IMPUESTO A LAS VENTAS RETENIDO", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, False),
     ("236701", "IVA retenido", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
     ("2368", "IMPUESTO DE INDUSTRIA Y COMERCIO RETENIDO", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, False),
@@ -103,10 +108,20 @@ PUC: List[Tuple[str, str, TipoCuenta, NaturalezaCuenta, bool]] = [
     ("237006", "Aportes a fondo de pensiones", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
     ("2380", "ACREEDORES VARIOS", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, False),
     ("238095", "Otros acreedores", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
+    # Lo que el cliente paga antes de recibir el producto o el servicio. Es un
+    # pasivo hasta que se aplica a su factura.
+    ("28", "OTROS PASIVOS", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, False),
+    ("2805", "ANTICIPOS Y AVANCES RECIBIDOS", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, False),
+    ("280505", "De clientes", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
     ("24", "IMPUESTOS, GRAVÁMENES Y TASAS", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, False),
     ("2408", "IMPUESTO SOBRE LAS VENTAS POR PAGAR", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, False),
     ("240805", "IVA generado", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
     ("240810", "IVA descontable", TipoCuenta.PASIVO, NaturalezaCuenta.DEBITO, True),
+    ("240815", "IVA por devoluciones en ventas", TipoCuenta.PASIVO, NaturalezaCuenta.DEBITO, True),
+    ("240820", "IVA por devoluciones en compras", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
+    # El INC va en la 2495 «Otros»: en el PUC la 2412 es industria y comercio.
+    ("2495", "OTROS", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, False),
+    ("249505", "Impuesto nacional al consumo", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
     ("2412", "DE INDUSTRIA Y COMERCIO", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, False),
     ("241205", "Impuesto de industria y comercio", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, True),
     ("25", "OBLIGACIONES LABORALES", TipoCuenta.PASIVO, NaturalezaCuenta.CREDITO, False),
@@ -123,8 +138,16 @@ PUC: List[Tuple[str, str, TipoCuenta, NaturalezaCuenta, bool]] = [
     ("36", "RESULTADOS DEL EJERCICIO", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, False),
     ("3605", "UTILIDAD DEL EJERCICIO", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, False),
     ("360505", "Utilidad del ejercicio", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, True),
+    # El cierre anual lleva la pérdida acá (débito), no a la 360505 en negativo.
+    ("3610", "PÉRDIDA DEL EJERCICIO", TipoCuenta.PATRIMONIO, NaturalezaCuenta.DEBITO, False),
+    ("361005", "Pérdida del ejercicio", TipoCuenta.PATRIMONIO, NaturalezaCuenta.DEBITO, True),
     ("37", "RESULTADOS DE EJERCICIOS ANTERIORES", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, False),
+    ("3705", "UTILIDADES ACUMULADAS", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, False),
     ("370505", "Utilidades acumuladas", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, True),
+    ("3710", "PÉRDIDAS ACUMULADAS", TipoCuenta.PATRIMONIO, NaturalezaCuenta.DEBITO, False),
+    ("371005", "Pérdidas acumuladas", TipoCuenta.PATRIMONIO, NaturalezaCuenta.DEBITO, True),
+    # La contrapartida de la carga de saldos iniciales cuando no cuadra.
+    ("370510", "Ajustes por saldos iniciales", TipoCuenta.PATRIMONIO, NaturalezaCuenta.CREDITO, True),
 
     # ── 4. INGRESOS ──
     ("4", "INGRESOS", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, False),
@@ -136,6 +159,7 @@ PUC: List[Tuple[str, str, TipoCuenta, NaturalezaCuenta, bool]] = [
     ("4175", "TRANSPORTE, ALMACENAMIENTO Y COMUNICACIONES", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, False),
     ("417505", "Servicio de transporte", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, True),
     ("417510", "Almacenamiento y bodegaje", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, True),
+    ("42", "NO OPERACIONALES", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, False),
     ("4210", "FINANCIEROS", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, False),
     ("421005", "Intereses", TipoCuenta.INGRESO, NaturalezaCuenta.CREDITO, True),
     ("4275", "DEVOLUCIONES EN VENTAS", TipoCuenta.INGRESO, NaturalezaCuenta.DEBITO, False),
@@ -164,6 +188,12 @@ PUC: List[Tuple[str, str, TipoCuenta, NaturalezaCuenta, bool]] = [
     ("513595", "Otros servicios", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
     ("5160", "DEPRECIACIONES", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, False),
     ("516005", "Gasto por depreciación", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
+    # Castigo de cartera («Cerrar sin pago» en la factura de venta): el gasto va
+    # aquí y el control de lo castigado en 832510 / 860510 (confirmado por
+    # contabilidad el 2026-11-15). Se cambia desde las reglas contables.
+    ("5199", "PROVISIONES", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, False),
+    ("519910", "Deudores (castigo de cartera)", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
+    ("53", "NO OPERACIONALES", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, False),
     ("5305", "FINANCIEROS", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, False),
     ("530505", "Gastos bancarios", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
     ("530520", "Intereses", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
@@ -171,6 +201,8 @@ PUC: List[Tuple[str, str, TipoCuenta, NaturalezaCuenta, bool]] = [
     ("539995", "Gastos diversos", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
     ("5315", "GASTOS EXTRAORDINARIOS", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, False),
     ("531595", "Faltantes y bajas de inventario", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
+    # El gasto de las retenciones que la empresa asume en vez de descontarlas.
+    ("531520", "Impuestos asumidos", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
 
     # ── 6. COSTOS ──
     ("6", "COSTOS DE VENTAS", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, False),
@@ -181,6 +213,17 @@ PUC: List[Tuple[str, str, TipoCuenta, NaturalezaCuenta, bool]] = [
     ("617505", "Costo del servicio de transporte", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
     ("617510", "Combustibles y lubricantes", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
     ("617515", "Peajes", TipoCuenta.EGRESO, NaturalezaCuenta.DEBITO, True),
+    # ── 8. CUENTAS DE ORDEN DEUDORAS ──
+    # No entran al balance ni a resultados (los informes filtran por tipo): son
+    # el control de lo que salió de los libros, p. ej. la cartera castigada,
+    # que se sigue cobrando aunque ya no figure como activo.
+    ("8", "CUENTAS DE ORDEN DEUDORAS", TipoCuenta.ORDEN, NaturalezaCuenta.DEBITO, False),
+    ("83", "DEUDORAS DE CONTROL", TipoCuenta.ORDEN, NaturalezaCuenta.DEBITO, False),
+    ("8325", "ACTIVOS CASTIGADOS", TipoCuenta.ORDEN, NaturalezaCuenta.DEBITO, False),
+    ("832510", "Activos castigados – Deudores", TipoCuenta.ORDEN, NaturalezaCuenta.DEBITO, True),
+    ("86", "DEUDORAS DE CONTROL POR CONTRA (CR)", TipoCuenta.ORDEN, NaturalezaCuenta.CREDITO, False),
+    ("8605", "ACTIVOS CASTIGADOS (CR)", TipoCuenta.ORDEN, NaturalezaCuenta.CREDITO, False),
+    ("860510", "Activos castigados – Deudores (CR)", TipoCuenta.ORDEN, NaturalezaCuenta.CREDITO, True),
 ]
 
 
@@ -202,6 +245,15 @@ REGLAS: List[tuple] = [
     ("VENTA_NOTA_CREDITO", "cartera", "130505", "CREDITO"),
     ("VENTA_NOTA_CREDITO", "ingreso", "427500", "DEBITO"),
     ("VENTA_NOTA_CREDITO", "iva_generado", "240805", "DEBITO"),
+
+    ("VENTA_NOTA_DEBITO", "cartera", "130505", "DEBITO"),
+    ("VENTA_NOTA_DEBITO", "ingreso", "413500", "CREDITO"),
+    ("VENTA_NOTA_DEBITO", "iva_generado", "240805", "CREDITO"),
+
+    ("CASTIGO_CARTERA", "gasto_castigo", "519910", "DEBITO"),
+    ("CASTIGO_CARTERA", "cartera", "130505", "CREDITO"),
+    ("CASTIGO_CARTERA", "control_castigo", "832510", "DEBITO"),
+    ("CASTIGO_CARTERA", "contra_castigo", "860510", "CREDITO"),
 
     ("COMPRA_FACTURA", "proveedor", "220505", "CREDITO"),
     ("COMPRA_FACTURA", "gasto", "539995", "DEBITO"),
@@ -226,12 +278,79 @@ REGLAS: List[tuple] = [
     ("RECAUDO_CLIENTE", "caja", "110505", "DEBITO"),
     ("RECAUDO_CLIENTE", "cartera", "130505", "CREDITO"),
     ("RECAUDO_CLIENTE", "retefuente", "135515", "DEBITO"),
+    ("RECAUDO_CLIENTE", "reteiva", "135517", "DEBITO"),
+    ("RECAUDO_CLIENTE", "reteica", "135518", "DEBITO"),
     ("RECAUDO_CLIENTE", "descuento", "539995", "DEBITO"),
+
+    ("ANTICIPO_CLIENTE", "banco", "111005", "DEBITO"),
+    ("ANTICIPO_CLIENTE", "caja", "110505", "DEBITO"),
+    ("ANTICIPO_CLIENTE", "retefuente", "135515", "DEBITO"),
+    ("ANTICIPO_CLIENTE", "reteiva", "135517", "DEBITO"),
+    ("ANTICIPO_CLIENTE", "reteica", "135518", "DEBITO"),
+    ("ANTICIPO_CLIENTE", "anticipo", "280505", "CREDITO"),
+
+    ("OTRO_INGRESO", "banco", "111005", "DEBITO"),
+    ("OTRO_INGRESO", "caja", "110505", "DEBITO"),
+    ("OTRO_INGRESO", "retefuente", "135515", "DEBITO"),
+    ("OTRO_INGRESO", "reteiva", "135517", "DEBITO"),
+    ("OTRO_INGRESO", "reteica", "135518", "DEBITO"),
+
+    ("APLICACION_ANTICIPO", "anticipo", "280505", "DEBITO"),
+    ("APLICACION_ANTICIPO", "cartera", "130505", "CREDITO"),
 
     ("PAGO_PROVEEDOR", "proveedor", "220505", "DEBITO"),
     ("PAGO_PROVEEDOR", "banco", "111005", "CREDITO"),
     ("PAGO_PROVEEDOR", "caja", "110505", "CREDITO"),
     ("PAGO_PROVEEDOR", "descuento", "421005", "CREDITO"),
+    # Las retenciones con su concepto van a la cuenta practicada de la
+    # retención; estas generales son el respaldo cuando no la tiene.
+    ("PAGO_PROVEEDOR", "retefuente", "236540", "CREDITO"),
+    ("PAGO_PROVEEDOR", "reteica", "236801", "CREDITO"),
+    ("PAGO_PROVEEDOR", "reteiva", "236701", "CREDITO"),
+    ("PAGO_PROVEEDOR", "retencion_asumida", "531520", "DEBITO"),
+    ("COMPRA_FACTURA", "retencion_asumida", "531520", "DEBITO"),
+
+    # Gastos · Pagos. Las retenciones con concepto van a la cuenta practicada
+    # de su retención; estas generales son el respaldo. La `contrapartida` de
+    # OTRO_EGRESO no tiene regla: siempre llega con la cuenta que eligió el
+    # usuario.
+    ("ANTICIPO_PROVEEDOR", "anticipo", "133005", "DEBITO"),
+    ("ANTICIPO_PROVEEDOR", "banco", "111005", "CREDITO"),
+    ("ANTICIPO_PROVEEDOR", "caja", "110505", "CREDITO"),
+    ("ANTICIPO_PROVEEDOR", "retefuente", "236540", "CREDITO"),
+    ("ANTICIPO_PROVEEDOR", "reteiva", "236701", "CREDITO"),
+    ("ANTICIPO_PROVEEDOR", "reteica", "236801", "CREDITO"),
+    ("ANTICIPO_PROVEEDOR", "retencion_asumida", "531520", "DEBITO"),
+
+    ("OTRO_EGRESO", "iva_descontable", "240810", "DEBITO"),
+    ("OTRO_EGRESO", "banco", "111005", "CREDITO"),
+    ("OTRO_EGRESO", "caja", "110505", "CREDITO"),
+    ("OTRO_EGRESO", "retefuente", "236540", "CREDITO"),
+    ("OTRO_EGRESO", "reteiva", "236701", "CREDITO"),
+    ("OTRO_EGRESO", "reteica", "236801", "CREDITO"),
+    ("OTRO_EGRESO", "retencion_asumida", "531520", "DEBITO"),
+
+    ("APLICACION_ANTICIPO_PROVEEDOR", "proveedor", "220505", "DEBITO"),
+    ("APLICACION_ANTICIPO_PROVEEDOR", "anticipo", "133005", "CREDITO"),
+
+    # Gastos · Facturas de compra: la nota débito y el documento soporte son
+    # una compra más; la nota crédito y la nota de ajuste, su contrario. El IVA
+    # de una devolución va a «IVA por devoluciones en compras».
+    *[(ev, papel, cta, nat) for ev in ("COMPRA_NOTA_DEBITO", "COMPRA_DOCUMENTO_SOPORTE")
+      for papel, cta, nat in (
+          ("proveedor", "220505", "CREDITO"), ("gasto", "539995", "DEBITO"),
+          ("inventario", "143505", "DEBITO"), ("iva_descontable", "240810", "DEBITO"),
+          ("retefuente", "236540", "CREDITO"), ("reteica", "236801", "CREDITO"),
+          ("reteiva", "236701", "CREDITO"), ("retencion_asumida", "531520", "DEBITO"),
+          ("por_facturar", "220510", "DEBITO"))],
+    *[(ev, papel, cta, nat) for ev in ("COMPRA_NOTA_CREDITO", "COMPRA_NOTA_AJUSTE_DS")
+      for papel, cta, nat in (
+          ("proveedor", "220505", "DEBITO"), ("anticipo", "133005", "DEBITO"),
+          ("gasto", "539995", "CREDITO"),
+          ("inventario", "143505", "CREDITO"), ("iva_descontable", "240820", "CREDITO"),
+          ("retefuente", "236540", "DEBITO"), ("reteica", "236801", "DEBITO"),
+          ("reteiva", "236701", "DEBITO"), ("retencion_asumida", "531520", "CREDITO"),
+          ("por_facturar", "220510", "CREDITO"))],
 
     ("INVENTARIO_SALIDA", "costo_venta", "613500", "DEBITO"),
     ("INVENTARIO_SALIDA", "inventario", "143505", "CREDITO"),
@@ -283,6 +402,18 @@ REGLAS: List[tuple] = [
     ("POS_DEVOLUCION", "iva_generado", "240805", "DEBITO"),
     ("POS_DEVOLUCION", "costo_venta", "613500", "CREDITO"),
     ("POS_DEVOLUCION", "inventario", "143505", "DEBITO"),
+    # La diferencia de una carga de saldos iniciales descuadrada.
+    ("SALDOS_INICIALES", "ajuste_saldos_iniciales", "370510", "CREDITO"),
+
+    # Cierre anual: las cuentas de resultado se cancelan con cuenta explícita;
+    # la diferencia va a la utilidad (crédito) o a la pérdida (débito) del
+    # ejercicio. El traslado las pasa a resultados de ejercicios anteriores.
+    ("CIERRE_ANUAL", "utilidad_ejercicio", "360505", "CREDITO"),
+    ("CIERRE_ANUAL", "perdida_ejercicio", "361005", "DEBITO"),
+    ("TRASLADO_RESULTADO", "utilidad_ejercicio", "360505", "DEBITO"),
+    ("TRASLADO_RESULTADO", "utilidades_acumuladas", "370505", "CREDITO"),
+    ("TRASLADO_RESULTADO", "perdidas_acumuladas", "371005", "DEBITO"),
+    ("TRASLADO_RESULTADO", "perdida_ejercicio", "361005", "CREDITO"),
 ]
 
 
@@ -296,59 +427,183 @@ REGLAS: List[tuple] = [
 # mínima va en UVT porque así la fija la norma; el motor la convierte a pesos con
 # la UVT del año del documento.
 
-IMPUESTOS: List[Tuple[str, str, str, str, str, str, bool]] = [
-    ("IVA", "General 19%", "19.0", "0", "iva_generado", "240805", False),
-    ("IVA", "Reducida 5%", "5.0", "0", "iva_generado", "240805", False),
-    ("IVA", "Excluido", "0.0", "0", "iva_generado", "240805", False),
+#
+# Las reglas de IVA se quedan acá solo para el simulador (`liquidar_documento`):
+# el IVA que grava una línea sale del catálogo de impuestos (IMPUESTOS_CATALOGO).
+#
+# Las retenciones son las 13 precargadas de Alegra (mapeo-alegra.md §8), con
+# cuenta practicada (2365/2367/2368), soportada (1355) y de gasto asumido
+# (531520). Las 7 que ya traía la semilla conservan su tarifa y su base; las
+# nuevas van con base 0. Todas dicen que hay que verificarlas: la DIAN cambia
+# tarifas y bases, y la semilla no afirma cuáles rigen.
 
-    ("RETEFUENTE", "Compras generales", "2.5", "27", "retefuente", "236540", True),
-    ("RETEFUENTE", "Servicios generales", "4.0", "4", "retefuente", "236530", True),
-    ("RETEFUENTE", "Honorarios", "11.0", "0", "retefuente", "236525", True),
-    ("RETEFUENTE", "Arrendamientos", "3.5", "27", "retefuente", "236540", True),
-    ("RETEFUENTE", "Transporte de carga", "1.0", "4", "retefuente", "236530", True),
+NOTA_VERIFICAR = "Verificar base y tarifa contra la norma vigente."
 
-    ("RETEIVA", "General", "15.0", "0", "reteiva", "236701", True),
-    ("RETEICA", "General", "0.414", "0", "reteica", "236801", True),
+# (impuesto, concepto, tarifa, base mínima en UVT, papel, cuenta practicada,
+#  cuenta soportada, excluye autorretenedor)
+IMPUESTOS: List[Tuple[str, str, str, str, str, str, Optional[str], bool]] = [
+    ("IVA", "General 19%", "19.0", "0", "iva_generado", "240805", None, False),
+    ("IVA", "Reducida 5%", "5.0", "0", "iva_generado", "240805", None, False),
+    ("IVA", "Excluido", "0.0", "0", "iva_generado", "240805", None, False),
+
+    ("RETEFUENTE", "Compras generales", "2.5", "27", "retefuente", "236540", "135515", True),
+    ("RETEFUENTE", "Compras, no declarante", "3.5", "0", "retefuente", "236540", "135515", True),
+    ("RETEFUENTE", "Servicios generales", "4.0", "4", "retefuente", "236525", "135515", True),
+    ("RETEFUENTE", "Servicios en general, no declarante", "6.0", "0", "retefuente", "236525", "135515", True),
+    ("RETEFUENTE", "Honorarios", "11.0", "0", "retefuente", "236515", "135515", True),
+    ("RETEFUENTE", "Honorarios y comisiones, persona natural", "10.0", "0", "retefuente", "236515", "135515", True),
+    ("RETEFUENTE", "Arrendamientos", "3.5", "27", "retefuente", "236530", "135515", True),
+    ("RETEFUENTE", "Arrendamiento de bienes muebles", "4.0", "0", "retefuente", "236530", "135515", True),
+    ("RETEFUENTE", "Servicios de aseo y vigilancia", "2.0", "0", "retefuente", "236525", "135515", True),
+    ("RETEFUENTE", "Hoteles y restaurantes", "3.5", "0", "retefuente", "236525", "135515", True),
+    ("RETEFUENTE", "Transporte de carga", "1.0", "4", "retefuente", "236525", "135515", True),
+
+    ("RETEIVA", "General", "15.0", "0", "reteiva", "236701", "135517", True),
+    ("RETEICA", "General", "0.414", "0", "reteica", "236801", "135518", True),
 ]
+CUENTA_ASUMIDA = "531520"
+
+# El catálogo de impuestos que gravan las líneas.
+# (código, nombre, tipo, tarifa, descontable, código DIAN,
+#  cuenta ventas, compras, devoluciones en ventas, devoluciones en compras)
+IMPUESTOS_CATALOGO: List[tuple] = [
+    ("IVA19", "IVA 19 %", "IVA", "19", True, "01", "240805", "240810", "240815", "240820"),
+    ("IVA5", "IVA 5 %", "IVA", "5", True, "01", "240805", "240810", "240815", "240820"),
+    ("IVAEXE", "IVA exento", "IVA", "0", True, "01", "240805", "240810", "240815", "240820"),
+    ("IVAEXC", "IVA excluido", "IVA", "0", True, None, "240805", "240810", "240815", "240820"),
+    # El INC no es descontable: en una compra va al costo o al gasto.
+    ("INC8", "INC 8 %", "INC", "8", False, "04", "249505", "249505", "249505", "249505"),
+]
+
+# La corrección de la 2365 en empresas sembradas antes: (código, nombre que le
+# puso la semilla vieja, nombre correcto). Y a qué cuenta pasa cada retención que
+# apuntaba a la cuenta vieja: {concepto: (código viejo, código nuevo)}.
+CORRECCION_2365 = (("236525", "Honorarios", "Servicios"),
+                   ("236530", "Servicios", "Arrendamientos"))
+REAPUNTE_2365 = {
+    "Honorarios": ("236525", "236515"),
+    "Servicios generales": ("236530", "236525"),
+    "Transporte de carga": ("236530", "236525"),
+    "Arrendamientos": ("236540", "236530"),
+}
 
 
 # ─── La siembra ───────────────────────────────────────────────────────────────
 
-async def sembrar_empresa(db: AsyncSession, empresa_id: int) -> Dict[str, int]:
+# ─── Cuentas que exigen tercero ───────────────────────────────────────────────
+#
+# Cartera, anticipos, retenciones, proveedores, costos por pagar, impuestos y
+# anticipos recibidos: ahí cada saldo es de alguien, y sin ese alguien no hay
+# exógena, certificados ni auxiliar por tercero. Va por prefijo y alcanza a
+# todas las subcuentas.
+#
+# La 220510 «Recibidos por facturar» queda fuera a propósito: es transitoria
+# —la salda la factura del proveedor— y la recepción de bodega sin orden de
+# compra no sabe todavía quién es el proveedor.
+PREFIJOS_EXIGE_TERCERO = ("1305", "1330", "1355", "2205", "2335", "2365",
+                          "2367", "2368", "2408", "2805")
+EXCEPCIONES_EXIGE_TERCERO = ("220510",)
+
+
+def exige_tercero_por_codigo(codigo: str) -> bool:
+    return (codigo.startswith(PREFIJOS_EXIGE_TERCERO)
+            and not codigo.startswith(EXCEPCIONES_EXIGE_TERCERO))
+
+
+async def marcar_exige_tercero(db: AsyncSession, empresa_id: int) -> int:
+    """Marca, una sola vez por empresa, las cuentas que exigen tercero.
+
+    Una sola vez: si después el contador desmarca una, la siguiente siembra no
+    la vuelve a marcar. La constancia de que ya se hizo es su propia entrada de
+    auditoría, que además dice qué cuentas se marcaron.
+    """
+    from app.core import erp_motor
+    from app.infrastructure.models.erp import ERPAuditoria
+
+    hecha = (await db.execute(select(ERPAuditoria.id).where(
+        ERPAuditoria.empresa_id == empresa_id, ERPAuditoria.entidad == "empresa",
+        ERPAuditoria.entidad_id == empresa_id,
+        ERPAuditoria.accion == "MARCA_EXIGE_TERCERO").limit(1))).first()
+    if hecha:
+        return 0
+    cuentas = (await db.execute(select(ERPPlanCuenta).where(
+        ERPPlanCuenta.empresa_id == empresa_id))).scalars().all()
+    marcadas = [c for c in cuentas
+                if exige_tercero_por_codigo(c.codigo) and not c.exige_tercero]
+    for c in marcadas:
+        c.exige_tercero = True
+    await erp_motor.auditar(
+        db, empresa_id=empresa_id, entidad="empresa", entidad_id=empresa_id,
+        accion="MARCA_EXIGE_TERCERO", usuario="sistema (siembra)",
+        despues={"cuentas": sorted(c.codigo for c in marcadas)})
+    return len(marcadas)
+
+
+async def sembrar_empresa(db: AsyncSession, empresa_id: int,
+                         nivel: str = "operativo") -> Dict[str, int]:
     """Deja una empresa lista para contabilizar.
 
     Es idempotente: se puede llamar sobre una empresa que ya tiene cuentas y no
     duplica ni pisa lo que alguien haya cambiado. Eso importa porque se llama al
     arrancar y porque el administrador puede querer completar el plan de una
     empresa vieja sin perder sus ajustes.
+
+    `nivel`: «operativo» siembra las subcuentas con que se opera; «completo»
+    agrega además clases, grupos y cuentas de 4 dígitos del PUC (Decreto 2650),
+    como agrupadoras: la empresa abre debajo las subcuentas que necesite.
     """
+    if nivel not in ("operativo", "completo"):
+        raise ValueError(f"Nivel de siembra desconocido: {nivel}")
     cuentas: Dict[str, ERPPlanCuenta] = {
         c.codigo: c for c in (await db.execute(select(ERPPlanCuenta).where(
             ERPPlanCuenta.empresa_id == empresa_id))).scalars().all()
     }
 
+    plan = list(PUC)
+    if nivel == "completo":
+        operativos = {f[0] for f in plan}
+        plan += [(c, n, t, nat, False) for c, n, t, nat in erp_catalogo.leer_puc()
+                 if c not in operativos]
+    # Por largo de código: cada padre se crea antes que sus hijos.
+    plan.sort(key=lambda f: (len(f[0]), f[0]))
+
     nuevas = 0
-    for codigo, nombre, tipo, naturaleza, mueve in PUC:
+    for codigo, nombre, tipo, naturaleza, mueve in plan:
         if codigo in cuentas:
             continue
-        # El padre es el código sin los dos últimos dígitos. La jerarquía sale de
-        # la propia codificación del PUC, así que no hay que declararla aparte ni
+        # El padre es el prefijo existente más largo. La jerarquía sale de la
+        # propia codificación del PUC, así que no hay que declararla aparte ni
         # puede quedar inconsistente con los códigos.
-        padre = None
-        for largo in (len(codigo) - 2, len(codigo) - 1):
-            if largo > 0 and codigo[:largo] in cuentas:
-                padre = cuentas[codigo[:largo]]
-                break
+        codigo_padre = erp_catalogo.padre_por_prefijo(codigo, cuentas)
+        padre = cuentas[codigo_padre] if codigo_padre else None
 
         cuenta = ERPPlanCuenta(
             empresa_id=empresa_id, codigo=codigo, nombre=nombre, tipo=tipo,
             naturaleza=naturaleza, nivel=len(codigo),
             cuenta_padre_id=padre.id if padre else None,
-            es_auxiliar=mueve, acepta_movimientos=mueve, norma="NIIF")
+            es_auxiliar=mueve, acepta_movimientos=mueve, norma="NIIF",
+            exige_tercero=exige_tercero_por_codigo(codigo))
         db.add(cuenta)
         await db.flush()
         cuentas[codigo] = cuenta
         nuevas += 1
+
+    # Padres que ahora pueden ser más precisos: la 370505 nació huérfana porque
+    # la semilla no traía la 3705, y la 4210 colgaba de la clase 4 porque no
+    # traía el grupo 42. Se apunta al prefijo existente más largo cuando el padre
+    # falta o es un prefijo más corto; un padre que no es prefijo del código lo
+    # puso alguien a propósito y no se toca.
+    por_id = {c.id: c for c in cuentas.values()}
+    for codigo, cuenta in cuentas.items():
+        if len(codigo) <= 1:
+            continue
+        codigo_padre = erp_catalogo.padre_por_prefijo(codigo, cuentas)
+        if not codigo_padre:
+            continue
+        actual = por_id.get(cuenta.cuenta_padre_id)
+        if actual is None or (codigo.startswith(actual.codigo)
+                              and len(actual.codigo) < len(codigo_padre)):
+            cuenta.cuenta_padre_id = cuentas[codigo_padre].id
 
     # ── Reglas contables ──
     existentes = {
@@ -375,26 +630,136 @@ async def sembrar_empresa(db: AsyncSession, empresa_id: int) -> Dict[str, int]:
             activa=True))
         reglas += 1
 
-    # ── Reglas tributarias ──
-    hay_impuestos = (await db.execute(select(ERPReglaImpuesto.id).where(
-        ERPReglaImpuesto.empresa_id == empresa_id).limit(1))).first()
-    impuestos = 0
-    if not hay_impuestos:
-        # Desde el 1 de enero del año en curso: fechar la vigencia más atrás
-        # afirmaría que estas tarifas ya regían entonces, y eso no lo sabemos.
-        desde = date(date.today().year, 1, 1)
-        for imp, concepto, tarifa, uvt, papel, codigo, excluye in IMPUESTOS:
-            cuenta = cuentas.get(codigo)
-            db.add(ERPReglaImpuesto(
+    # ── Lo tributario ──
+    revisar = await _corregir_2365(db, empresa_id, cuentas)
+    impuestos = await _sembrar_retenciones(db, empresa_id, cuentas)
+    catalogo = await _sembrar_catalogo_impuestos(db, empresa_id, cuentas)
+    from app.core import erp_tipos_comprobante
+    tipos = await erp_tipos_comprobante.sembrar(db, empresa_id)
+    from app.core import erp_reportes
+    flujo = await erp_reportes.sembrar_flujo(db, empresa_id)
+
+    await db.flush()
+    marcadas = await marcar_exige_tercero(db, empresa_id)
+    # El tercero de los documentos sin cliente identificado.
+    from app.core import erp_motor
+    await erp_motor.tercero_generico(db, empresa_id)
+
+    return {"cuentas": nuevas, "reglas": reglas, "impuestos": impuestos,
+            "catalogo_impuestos": catalogo, "exige_tercero": marcadas,
+            "tipos_comprobante": tipos, "flujo_conceptos": flujo,
+            # Cuentas 2365 con el nombre viejo de la semilla que no se
+            # renombraron porque ya tienen movimientos: las decide el contador.
+            "revisar_2365": revisar}
+
+
+def _id(cuentas: Dict[str, ERPPlanCuenta], codigo: Optional[str]) -> Optional[int]:
+    c = cuentas.get(codigo) if codigo else None
+    return c.id if c else None
+
+
+async def _corregir_2365(db: AsyncSession, empresa_id: int,
+                         cuentas: Dict[str, ERPPlanCuenta]) -> List[str]:
+    """Renombra la 236525 y la 236530 de las empresas sembradas con los nombres
+    viejos, si no tienen movimientos, y reapunta las retenciones de la semilla
+    a la cuenta correcta.
+
+    Las dos van juntas: si una tiene movimientos no se renombra ninguna, porque
+    renombrar solo la 236530 dejaría «Servicios generales» apuntando a una
+    cuenta que ya se llama «Arrendamientos». Las que conservan el nombre viejo
+    se devuelven para que el contador decida."""
+    viejas = [(cuentas[codigo], nuevo) for codigo, viejo, nuevo in CORRECCION_2365
+              if codigo in cuentas and cuentas[codigo].nombre == viejo]
+    revisar: List[str] = []
+    for c, _ in viejas:
+        if await erp_catalogo.tiene_movimientos(db, c.id):
+            revisar.append(c.codigo)
+    if revisar:
+        # Ni nombres ni retenciones: mover las nuevas a la 236515 partiría el
+        # saldo de honorarios en dos cuentas. Lo decide el contador.
+        return [c.codigo for c, _ in viejas]
+    for c, nuevo in viejas:
+        c.nombre = nuevo
+    correctas = {codigo for codigo, _, nuevo in CORRECCION_2365
+                 if cuentas.get(codigo) is not None and cuentas[codigo].nombre == nuevo}
+    correctas |= {c for c in ("236515", "236540") if c in cuentas}
+    for r in (await db.execute(select(ERPReglaImpuesto).where(
+            ERPReglaImpuesto.empresa_id == empresa_id,
+            ERPReglaImpuesto.impuesto == "RETEFUENTE",
+            ERPReglaImpuesto.concepto.in_(tuple(REAPUNTE_2365))))).scalars():
+        viejo, nuevo = REAPUNTE_2365[r.concepto]
+        if viejo not in cuentas or nuevo not in correctas:
+            continue
+        if (r.cuenta_practicada_id or r.cuenta_id) == cuentas[viejo].id:
+            r.cuenta_practicada_id = cuentas[nuevo].id
+    return revisar
+
+
+async def _sembrar_retenciones(db: AsyncSession, empresa_id: int,
+                               cuentas: Dict[str, ERPPlanCuenta]) -> int:
+    """Las reglas tributarias que falten, por (impuesto, concepto). A las que ya
+    existen solo se les llenan las cuentas vacías: su tarifa, su base y su
+    vigencia las pudo haber cambiado el contador."""
+    existentes: Dict[tuple, list] = {}
+    for r in (await db.execute(select(ERPReglaImpuesto).where(
+            ERPReglaImpuesto.empresa_id == empresa_id))).scalars().all():
+        existentes.setdefault((r.impuesto, r.concepto), []).append(r)
+    # Desde el 1 de enero del año en curso: fechar la vigencia más atrás
+    # afirmaría que estas tarifas ya regían entonces, y eso no lo sabemos.
+    desde = date(date.today().year, 1, 1)
+    asumida = _id(cuentas, CUENTA_ASUMIDA)
+    nuevas = 0
+    for imp, concepto, tarifa, uvt, papel, practicada, soportada, excluye in IMPUESTOS:
+        es_retencion = imp.startswith("RETE")
+        vigencias = existentes.get((imp, concepto), [])
+        if not vigencias:
+            r = ERPReglaImpuesto(
                 empresa_id=empresa_id, impuesto=imp, concepto=concepto,
                 tarifa=tarifa, base_minima_uvt=uvt, base_minima_pesos=0,
-                vigente_desde=desde, vigente_hasta=None,
-                papel=papel, cuenta_id=cuenta.id if cuenta else None,
+                vigente_desde=desde, vigente_hasta=None, papel=papel,
+                cuenta_id=_id(cuentas, practicada) if not es_retencion else None,
+                por_mil=imp == "RETEICA",
                 excluye_autorretenedor=excluye, activa=True,
-                descripcion=f"{imp} · {concepto}"))
-            impuestos += 1
+                descripcion=f"{imp} · {concepto}. {NOTA_VERIFICAR}" if es_retencion
+                            else f"{imp} · {concepto}")
+            db.add(r)
+            vigencias = [r]
+            nuevas += 1
+        if es_retencion:
+            # Se llenan TODAS las vigencias del concepto, no solo la última.
+            for regla in vigencias:
+                regla.cuenta_practicada_id = (regla.cuenta_practicada_id or regla.cuenta_id
+                                              or _id(cuentas, practicada))
+                regla.cuenta_soportada_id = regla.cuenta_soportada_id or _id(cuentas, soportada)
+                regla.cuenta_asumida_id = regla.cuenta_asumida_id or asumida
+    return nuevas
 
-    return {"cuentas": nuevas, "reglas": reglas, "impuestos": impuestos}
+
+async def _sembrar_catalogo_impuestos(db: AsyncSession, empresa_id: int,
+                                      cuentas: Dict[str, ERPPlanCuenta]) -> int:
+    """El catálogo de impuestos de la empresa: crea los que falten por código y
+    a los que existen solo les llena las cuentas vacías."""
+    from app.infrastructure.models.erp import ERPTipoImpuesto, TipoImpuestoEnum
+
+    existentes = {t.codigo: t for t in (await db.execute(select(ERPTipoImpuesto).where(
+        ERPTipoImpuesto.empresa_id == empresa_id))).scalars().all()}
+    nuevos = 0
+    for (codigo, nombre, tipo, tarifa, descontable, dian,
+         ventas, compras, dev_ventas, dev_compras) in IMPUESTOS_CATALOGO:
+        t = existentes.get(codigo)
+        if t is None:
+            t = ERPTipoImpuesto(
+                empresa_id=empresa_id, codigo=codigo, nombre=nombre,
+                tipo=TipoImpuestoEnum.IVA if tipo == "IVA" else TipoImpuestoEnum.OTRO,
+                tipo_texto=tipo, porcentaje=tarifa, descontable=descontable,
+                codigo_dian=dian, activo=True)
+            db.add(t)
+            nuevos += 1
+        t.cuenta_ventas_id = t.cuenta_ventas_id or _id(cuentas, ventas)
+        t.cuenta_compras_id = t.cuenta_compras_id or _id(cuentas, compras)
+        t.cuenta_dev_ventas_id = t.cuenta_dev_ventas_id or _id(cuentas, dev_ventas)
+        t.cuenta_dev_compras_id = t.cuenta_dev_compras_id or _id(cuentas, dev_compras)
+    return nuevos
 
 
 async def sembrar_parametros(db: AsyncSession) -> int:

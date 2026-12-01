@@ -160,7 +160,12 @@
       "agsServicios": "Services",
       "agsEquipo": "Équipe",
       "catalogos": "Catalogues",
-      "terminalPlanta": "Terminal d'atelier"
+      "terminalPlanta": "Terminal d'atelier",
+      "facturaVenta": "Facture de vente",
+      "pagosRecibidos": "Paiements reçus",
+      "pagosEgresos": "Paiements",
+      "facturasCompra": "Factures d'achat",
+      "documentoSoporte": "Document justificatif"
     },
     "section": {
       "principal": "Principal",
@@ -226,7 +231,9 @@
       "contabilidad": "Comptabilité",
       "cuentas": "Comptes",
       "fiscal": "Fiscal",
-      "corporativo": "Corporatif"
+      "corporativo": "Corporatif",
+      "ingresos": "Revenus",
+      "gastos": "Dépenses"
     },
     "ws": {
       "control": "Contrôle des Palettes",

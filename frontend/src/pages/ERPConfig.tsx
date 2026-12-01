@@ -14,6 +14,11 @@ import toast from 'react-hot-toast'
 import { COLOR_MODULO } from '@/config/marca'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import { mensajeDeError } from '@/utils/errorApi'
+import { SelectorEmpresa, useEmpresaERP } from './erp/nucleo'
+import { PanelNumeracionesContables, PanelTiposComprobante } from './erp/cierre'
+import { PanelConceptosFlujo } from './erp/reportes'
+import { PanelRenglones } from './erp/fiscal'
+import { PanelExogena } from './erp/exogena'
 const ERP_COLOR = COLOR_MODULO
 
 interface ConfigGeneral {
@@ -68,6 +73,7 @@ const EMPTY_TASA = { moneda_origen: 'USD', moneda_destino: 'COP', tasa: '', fech
 
 export default function ERPConfig() {
   const qc = useQueryClient()
+  const { empresas, empresaId, elegir } = useEmpresaERP()
   const [tab, setTab] = useState(0)
   const [openTasa, setOpenTasa] = useState(false)
   const [tasaForm, setTasaForm] = useState({ ...EMPTY_TASA })
@@ -134,9 +140,23 @@ export default function ERPConfig() {
             <Tab label="Integraciones" />
             <Tab label="Numeración" />
             <Tab label="Catálogos" />
+            <Tab label="Tipos de comprobante" />
+            <Tab label="Flujo de efectivo" />
+            <Tab label="Formularios fiscales" />
+            <Tab label="Exógena" />
         </Tabs>
 
         {tab === 4 && <AdminCatalogos modulo="ERP" color={COLOR_MODULO} />}
+        {(tab === 3 || (tab >= 5 && tab <= 8)) && (
+          <Box sx={{ p: 2, pb: 0 }}>
+            <Box sx={{ mb: 2 }}><SelectorEmpresa empresas={empresas} empresaId={empresaId} elegir={elegir} /></Box>
+            {tab === 5 ? <PanelTiposComprobante empresaId={empresaId} />
+              : tab === 6 ? <PanelConceptosFlujo empresaId={empresaId} />
+              : tab === 7 ? <PanelRenglones empresaId={empresaId} />
+              : tab === 8 ? <PanelExogena empresaId={empresaId} />
+                : <PanelNumeracionesContables empresaId={empresaId} />}
+          </Box>
+        )}
         </Box>
 
         {/* Tab 0: General config */}
@@ -276,7 +296,7 @@ export default function ERPConfig() {
         {tab === 3 && (
           <Box sx={{ overflowX: 'auto' }}>
             <Typography sx={{ fontSize: 12.5, color: '#64748B', px: 2, pt: 2 }}>
-              Talonarios de comprobantes contables. El consecutivo se reinicia cada año y lo asigna el sistema al contabilizar.
+              Contadores por año de cada prefijo (lo que ya se emitió).
             </Typography>
             <Table size="small">
               <TableHead>

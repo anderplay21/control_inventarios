@@ -4,16 +4,16 @@ Núcleo financiero, administrativo, tributario y contable corporativo.
 """
 from fastapi import APIRouter, Depends, Query, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_, text
+from sqlalchemy import select, func, and_, or_, text
 from sqlalchemy.orm import selectinload
 from typing import Optional, List
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import hashlib
 import logging
 
-from app.core import erp_motor
+from app.core import erp_catalogo, erp_motor, erp_terceros_lineas
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_admin
 from app.infrastructure.models.usuario import Usuario
@@ -48,6 +48,9 @@ class EmpresaCreate(BaseModel):
     norma_contable: str = "IFRS"
     es_holding: bool = False
     holding_id: Optional[int] = None
+    # Desde qué fecha mandan las cuentas propias de ítems y terceros sobre la
+    # parametrización general. Vacía = solo la parametrización.
+    jerarquia_cuentas_desde: Optional[date] = None
 
 class EmpresaResponse(EmpresaCreate):
     id: int
@@ -58,18 +61,30 @@ class EmpresaResponse(EmpresaCreate):
 class PlanCuentaCreate(BaseModel):
     codigo: str
     nombre: str
-    tipo: TipoCuenta
-    naturaleza: NaturalezaCuenta
+    # Vacíos = se deducen de la clase del código (1 activo débito, 2 pasivo…).
+    tipo: Optional[TipoCuenta] = None
+    naturaleza: Optional[NaturalezaCuenta] = None
     nivel: int = 1
     cuenta_padre_id: Optional[int] = None
     es_auxiliar: bool = False
     acepta_movimientos: bool = True
     empresa_id: Optional[int] = None
+    # Vacío = la hereda de la cuenta padre (la indicada o la de prefijo más largo).
+    exige_tercero: Optional[bool] = None
 
 class PlanCuentaResponse(PlanCuentaCreate):
     id: int
     activo: bool
+    tipo: TipoCuenta
+    naturaleza: NaturalezaCuenta
+    exige_tercero: bool = False
     model_config = {"from_attributes": True}
+
+
+class PlanCuentaUpdate(BaseModel):
+    nombre: Optional[str] = None
+    acepta_movimientos: Optional[bool] = None
+    exige_tercero: Optional[bool] = None
 
 
 class CentroCostoCreate(BaseModel):
@@ -93,7 +108,10 @@ class ComprobanteLineaCreate(BaseModel):
     debito: float = 0
     credito: float = 0
     concepto: Optional[str] = None
-    tercero: Optional[str] = None
+    tercero_id: Optional[int] = None
+    # Obsoleto: el tercero va por `tercero_id`. Si llega texto se intenta
+    # resolver por identificación o razón social; si no se puede, es un 422.
+    tercero: Optional[str] = Field(None, json_schema_extra={"deprecated": True})
 
 class ComprobanteCreate(BaseModel):
     numero: str
@@ -160,15 +178,51 @@ class MovimientoBancarioResponse(MovimientoBancarioCreate):
 
 
 class TipoImpuestoCreate(BaseModel):
+    """Un impuesto del catálogo de la empresa. `tipo` es el enum viejo (solo
+    IVA u OTRO); `tipo_texto` (IVA, INC, ICUI, ICL, OTRO) es el que manda."""
+    empresa_id: Optional[int] = None
     nombre: str
     codigo: str
-    tipo: TipoImpuestoEnum
+    tipo: Optional[TipoImpuestoEnum] = None
+    tipo_texto: Optional[str] = None
     porcentaje: float = 0
     pais: str = "Colombia"
+    descontable: bool = True
+    cuenta_ventas_id: Optional[int] = None
+    cuenta_compras_id: Optional[int] = None
+    cuenta_dev_ventas_id: Optional[int] = None
+    cuenta_dev_compras_id: Optional[int] = None
+    codigo_dian: Optional[str] = None
     descripcion: Optional[str] = None
 
-class TipoImpuestoResponse(TipoImpuestoCreate):
+class TipoImpuestoUpdate(BaseModel):
+    nombre: Optional[str] = None
+    porcentaje: Optional[float] = None
+    descontable: Optional[bool] = None
+    cuenta_ventas_id: Optional[int] = None
+    cuenta_compras_id: Optional[int] = None
+    cuenta_dev_ventas_id: Optional[int] = None
+    cuenta_dev_compras_id: Optional[int] = None
+    codigo_dian: Optional[str] = None
+    descripcion: Optional[str] = None
+    activo: Optional[bool] = None
+
+class TipoImpuestoResponse(BaseModel):
     id: int
+    empresa_id: Optional[int] = None
+    nombre: str
+    codigo: str
+    tipo: Optional[TipoImpuestoEnum] = None
+    tipo_texto: Optional[str] = None
+    porcentaje: float = 0
+    pais: Optional[str] = None
+    descontable: bool = True
+    cuenta_ventas_id: Optional[int] = None
+    cuenta_compras_id: Optional[int] = None
+    cuenta_dev_ventas_id: Optional[int] = None
+    cuenta_dev_compras_id: Optional[int] = None
+    codigo_dian: Optional[str] = None
+    descripcion: Optional[str] = None
     activo: bool
     model_config = {"from_attributes": True}
 
@@ -183,7 +237,9 @@ class LineaFacturaCreate(BaseModel):
     centro_costo_id: Optional[int] = None
 
 class FacturaClienteCreate(BaseModel):
-    numero: str
+    # OBSOLETO: el número sale de la resolución vigente. Se acepta para no romper
+    # a quien lo siga enviando, pero se ignora.
+    numero: Optional[str] = None
     cliente_nombre: str
     cliente_nit: Optional[str] = None
     cliente_email: Optional[str] = None
@@ -219,6 +275,9 @@ class FacturaProveedorCreate(BaseModel):
     numero_proveedor: str
     proveedor_nombre: str
     proveedor_nit: Optional[str] = None
+    # El proveedor en el maestro de terceros. Vacío: se busca por NIT y, si no
+    # existe, se crea marcado como proveedor.
+    tercero_id: Optional[int] = None
     fecha: date
     # Vacío: fecha + días de crédito de la configuración (CxP).
     fecha_vencimiento: Optional[date] = None
@@ -260,6 +319,8 @@ class PagoCreate(BaseModel):
 class PagoResponse(PagoCreate):
     id: int
     estado: EstadoPago
+    # El comprobante de egreso (pagos a proveedor) al que pertenece.
+    egreso_id: Optional[int] = None
     model_config = {"from_attributes": True}
 
 
@@ -570,6 +631,10 @@ async def actualizar_empresa(empresa_id: int, data: EmpresaCreate, db: AsyncSess
     if not emp:
         raise HTTPException(404, "Empresa no encontrada")
     for k, v in data.model_dump().items():
+        # La vigencia de la jerarquía solo cambia si viene: una pantalla que no
+        # la conoce no debe apagarla al guardar el resto de la empresa.
+        if k == "jerarquia_cuentas_desde" and k not in data.model_fields_set:
+            continue
         setattr(emp, k, v)
     await db.commit()
     await db.refresh(emp)
@@ -595,14 +660,55 @@ async def listar_cuentas(
 
 @router.post("/contabilidad/cuentas", response_model=PlanCuentaResponse, status_code=201)
 async def crear_cuenta(data: PlanCuentaCreate, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(require_admin)):
-    existing = await db.execute(select(ERPPlanCuenta).where(ERPPlanCuenta.codigo == data.codigo))
-    if existing.scalar_one_or_none():
-        raise HTTPException(409, f"Ya existe la cuenta con código {data.codigo}")
-    cuenta = ERPPlanCuenta(**data.model_dump())
+    """Crea una cuenta en la jerarquía del PUC.
+
+    El padre se deduce del código —el prefijo existente más largo, a lo sumo dos
+    dígitos arriba— y no del cuerpo: un padre declarado a mano puede contradecir
+    el código, y entonces el balance agrupado deja de sumar."""
+    codigo = (data.codigo or "").strip()
+    if not erp_catalogo.codigo_valido(codigo):
+        raise HTTPException(422, f"El código «{data.codigo}» no es válido: solo dígitos, empezando por una clase del 1 al 9.")
+    existentes = await erp_catalogo.codigos_de(db, data.empresa_id)
+    if codigo in existentes:
+        raise HTTPException(409, f"Ya existe la cuenta con código {codigo}")
+    padre = None
+    if len(codigo) > 1:
+        codigo_padre = erp_catalogo.padre_requerido(codigo, existentes)
+        if codigo_padre is None:
+            raise HTTPException(422, f"Falta la cuenta padre de {codigo}: créela primero "
+                                     f"(la {codigo[:max(1, len(codigo) - 2)]}).")
+        padre = existentes[codigo_padre]
+    datos = data.model_dump()
+    datos.update(
+        codigo=codigo, cuenta_padre_id=padre.id if padre else None, nivel=len(codigo),
+        tipo=data.tipo or erp_catalogo.tipo_por_codigo(codigo),
+        naturaleza=data.naturaleza or erp_catalogo.naturaleza_por_codigo(codigo))
+    if datos.get("exige_tercero") is None:
+        datos["exige_tercero"] = bool(padre and padre.exige_tercero)
+    cuenta = ERPPlanCuenta(**datos)
     db.add(cuenta)
     await db.commit()
     await db.refresh(cuenta)
     return cuenta
+
+
+@router.put("/contabilidad/cuentas/{cuenta_id}", response_model=PlanCuentaResponse)
+async def editar_cuenta(cuenta_id: int, data: PlanCuentaUpdate, db: AsyncSession = Depends(get_db),
+                        current_user: Usuario = Depends(require_admin)):
+    """Cambia nombre, movimiento o exigencia de tercero. El código no se edita:
+    cambiarlo movería la cuenta de lugar en la jerarquía."""
+    c = await db.get(ERPPlanCuenta, cuenta_id)
+    if not c:
+        raise HTTPException(404, "Cuenta no encontrada")
+    if data.acepta_movimientos is False and c.acepta_movimientos is not False             and await erp_catalogo.tiene_movimientos(db, c.id):
+        raise HTTPException(422, f"La cuenta {c.codigo} tiene movimientos: no puede pasar a "
+                                 f"agrupadora. Abra una subcuenta y reclasifique primero.")
+    for campo, valor in data.model_dump(exclude_none=True).items():
+        setattr(c, campo, valor)
+    await db.commit()
+    await db.refresh(c)
+    return c
+
 
 @router.delete("/contabilidad/cuentas/{cuenta_id}", status_code=204)
 async def eliminar_cuenta(cuenta_id: int, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(require_admin)):
@@ -671,22 +777,36 @@ async def listar_comprobantes(
 
 @router.post("/contabilidad/comprobantes", response_model=ComprobanteResponse, status_code=201)
 async def crear_comprobante(data: ComprobanteCreate, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    total_d = sum(l.debito for l in data.lineas)
-    total_c = sum(l.credito for l in data.lineas)
-    if abs(total_d - total_c) > 0.01:
-        raise HTTPException(400, "El comprobante no cuadra: débitos ≠ créditos")
-    periodo = data.fecha.strftime("%Y-%m")
-    comp = ERPComprobante(
-        **{k: v for k, v in data.model_dump(exclude={"lineas"}).items()},
-        total_debito=total_d, total_credito=total_c, periodo=periodo,
-        creado_por=current_user.nombre,
-    )
-    db.add(comp)
-    await db.flush()
-    for ldata in data.lineas:
-        linea = ERPComprobanteLinea(comprobante_id=comp.id, **ldata.model_dump())
-        db.add(linea)
-    await db.commit()
+    """Ruta anterior del comprobante manual. Delega en el comprobante manual
+    del catálogo de tipos (`/contabilidad/comprobantes/v2`): el `numero` que
+    llegue se ignora y lo asigna la numeración preferida del tipo. Queda en
+    borrador, como antes, hasta contabilizarlo."""
+    from app.core import erp_tipos_comprobante
+    empresa_id = await _empresa_de(db, data.empresa_id)
+    lineas = []
+    for n, l in enumerate(data.lineas, start=1):
+        tercero_id = l.tercero_id
+        if tercero_id is None and l.tercero and l.tercero.strip():
+            tercero_id = await erp_terceros_lineas.resolver_texto_tercero(
+                db, empresa_id, l.tercero)
+            if tercero_id is None:
+                raise HTTPException(422, {
+                    "contabilidad": f"El tercero «{l.tercero}» de la línea {n} no existe. "
+                                    f"Regístrelo en Terceros o elíjalo de la lista.",
+                    "linea": n, "tercero": "no encontrado"})
+        lineas.append({"cuenta_id": l.cuenta_id, "tercero_id": tercero_id, "centro_costo_id": l.centro_costo_id,
+                       "descripcion": l.concepto, "debito": l.debito, "credito": l.credito})
+    codigo = erp_tipos_comprobante.CODIGO_DE_TIPO_VIEJO.get(data.tipo.value, "CD")
+    if codigo in erp_tipos_comprobante.SOLO_ASISTENTE:
+        codigo = "AC"
+    try:
+        comp = await erp_tipos_comprobante.comprobante_manual(
+            db, empresa_id=empresa_id, codigo_tipo=codigo, fecha=data.fecha, concepto=data.concepto,
+            lineas=lineas, usuario=current_user.nombre, codigo=data.referencia, contabilizar=False)
+        await db.commit()
+    except HTTPException:
+        await db.rollback()
+        raise
     await db.refresh(comp)
     return comp
 
@@ -697,6 +817,9 @@ async def contabilizar_comprobante(comp_id: int, db: AsyncSession = Depends(get_
         raise HTTPException(404, "Comprobante no encontrado")
     if comp.estado != EstadoComprobante.BORRADOR:
         raise HTTPException(400, "Solo se pueden contabilizar comprobantes en estado BORRADOR")
+    # El período pudo cerrarse entre el borrador y la contabilización.
+    if comp.empresa_id:
+        await erp_motor.exigir_periodo_abierto(db, comp.empresa_id, comp.fecha)
     comp.estado = EstadoComprobante.CONTABILIZADO
     comp.contabilizado_por = current_user.nombre
     comp.contabilizado_en = datetime.now(timezone.utc)
@@ -774,18 +897,87 @@ async def registrar_movimiento(data: MovimientoBancarioCreate, db: AsyncSession 
 
 # ── IMPUESTOS ─────────────────────────────────────────────────────────────────
 
+# Los tipos del enum viejo que en realidad son retenciones: ya no van en el
+# catálogo de impuestos sino en el de retenciones (/tributacion/reglas).
+_TIPOS_RETENCION = {TipoImpuestoEnum.RETENCION_FUENTE, TipoImpuestoEnum.RETENCION_IVA,
+                    TipoImpuestoEnum.RETENCION_ICA, TipoImpuestoEnum.INDUSTRIA_COMERCIO,
+                    TipoImpuestoEnum.TIMBRE}
+_CUENTAS_IMPUESTO = ("cuenta_ventas_id", "cuenta_compras_id", "cuenta_dev_ventas_id",
+                     "cuenta_dev_compras_id")
+
+
+async def _empresa_impuestos(db: AsyncSession, empresa_id: Optional[int]) -> int:
+    """La empresa del catálogo: la indicada o la primera (las pantallas de
+    factura no siempre mandan empresa)."""
+    from app.core.erp_ventas import empresa_de
+    return (await empresa_de(db, empresa_id)).id
+
+
+async def _validar_cuentas_impuesto(db: AsyncSession, empresa_id: int, datos: dict) -> None:
+    for campo in _CUENTAS_IMPUESTO:
+        cuenta_id = datos.get(campo)
+        if not cuenta_id:
+            continue
+        c = await db.get(ERPPlanCuenta, cuenta_id)
+        if c is None or c.empresa_id not in (None, empresa_id):
+            raise HTTPException(422, "Esa cuenta no existe en la empresa.")
+        if not c.acepta_movimientos:
+            raise HTTPException(422, f"La cuenta {c.codigo} es agrupadora: elija una subcuenta.")
+
+
 @router.get("/tributacion/impuestos", response_model=List[TipoImpuestoResponse])
-async def listar_impuestos(db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    r = await db.execute(select(ERPTipoImpuesto).where(ERPTipoImpuesto.activo == True).order_by(ERPTipoImpuesto.nombre))
-    return list(r.scalars().all())
+async def listar_impuestos(empresa_id: Optional[int] = Query(None),
+                           incluir_inactivos: bool = Query(False),
+                           db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
+    """El catálogo de impuestos de la empresa (sin las retenciones). Los
+    impuestos sin empresa son anteriores a la migración y se siguen mostrando."""
+    try:
+        eid = await _empresa_impuestos(db, empresa_id)
+    except HTTPException:
+        return []
+    q = select(ERPTipoImpuesto).where(or_(ERPTipoImpuesto.empresa_id == eid,
+                                          ERPTipoImpuesto.empresa_id.is_(None)))
+    if not incluir_inactivos:
+        q = q.where(ERPTipoImpuesto.activo == True)  # noqa: E712
+    r = await db.execute(q.order_by(ERPTipoImpuesto.nombre))
+    return [t for t in r.scalars().all() if t.tipo not in _TIPOS_RETENCION]
 
 @router.post("/tributacion/impuestos", response_model=TipoImpuestoResponse, status_code=201)
 async def crear_impuesto(data: TipoImpuestoCreate, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(require_admin)):
-    existing = await db.execute(select(ERPTipoImpuesto).where(ERPTipoImpuesto.codigo == data.codigo))
-    if existing.scalar_one_or_none():
-        raise HTTPException(409, f"Ya existe impuesto con código {data.codigo}")
-    imp = ERPTipoImpuesto(**data.model_dump())
+    from app.infrastructure.models.erp import TIPOS_IMPUESTO
+    if data.tipo in _TIPOS_RETENCION:
+        raise HTTPException(422, "Las retenciones se configuran en el catálogo de retenciones "
+                                 "(Tributación → Retenciones), no como impuesto.")
+    tipo_texto = (data.tipo_texto or (data.tipo.value if data.tipo else "IVA")).upper()
+    if tipo_texto not in TIPOS_IMPUESTO:
+        raise HTTPException(422, f"Tipo de impuesto desconocido: {tipo_texto}. "
+                                 f"Use {', '.join(TIPOS_IMPUESTO)}.")
+    eid = await _empresa_impuestos(db, data.empresa_id)
+    codigo = data.codigo.strip().upper()
+    if (await db.execute(select(ERPTipoImpuesto.id).where(
+            ERPTipoImpuesto.empresa_id == eid, ERPTipoImpuesto.codigo == codigo))).first():
+        raise HTTPException(409, f"Ya existe un impuesto con código {codigo} en la empresa.")
+    datos = data.model_dump(exclude={"empresa_id", "tipo", "tipo_texto", "codigo"})
+    await _validar_cuentas_impuesto(db, eid, datos)
+    imp = ERPTipoImpuesto(**datos, empresa_id=eid, codigo=codigo, tipo_texto=tipo_texto,
+                          tipo=TipoImpuestoEnum.IVA if tipo_texto == "IVA" else TipoImpuestoEnum.OTRO)
     db.add(imp)
+    await db.commit()
+    await db.refresh(imp)
+    return imp
+
+@router.put("/tributacion/impuestos/{imp_id}", response_model=TipoImpuestoResponse)
+async def editar_impuesto(imp_id: int, data: TipoImpuestoUpdate, db: AsyncSession = Depends(get_db),
+                          current_user: Usuario = Depends(require_admin)):
+    """Edita un impuesto. Las facturas emitidas guardan su base, tarifa y valor,
+    así que cambiar la tarifa no las altera."""
+    imp = await db.get(ERPTipoImpuesto, imp_id)
+    if not imp:
+        raise HTTPException(404, "Impuesto no encontrado")
+    cambios = data.model_dump(exclude_unset=True)
+    await _validar_cuentas_impuesto(db, imp.empresa_id, cambios)
+    for k, v in cambios.items():
+        setattr(imp, k, v)
     await db.commit()
     await db.refresh(imp)
     return imp
@@ -906,19 +1098,24 @@ async def _empresa_de(db, empresa_id: Optional[int]) -> int:
 
 
 async def _asiento(db, *, empresa_id, evento, tipo, fecha, concepto, referencia,
-                   lineas, usuario, documento_tipo=None, documento_id=None):
+                   lineas, usuario, documento_tipo=None, documento_id=None,
+                   tercero_id=None):
     """Puente hacia el motor contable, conservando la firma cómoda de acá.
 
     `lineas` es una lista de (papel, débito, crédito, tercero). Si algo impide
     contabilizar —período cerrado, regla sin configurar, descuadre— levanta
     `ErrorContable`, que es un 422 y tumba la transacción: el documento tampoco
     se guarda. Es deliberado, y es lo contrario de lo que hacía antes.
+
+    `tercero_id` va en todas las líneas: estos documentos tienen una sola otra
+    parte (el proveedor), y las cuentas de proveedores e impuestos lo exigen.
     """
     empresa_id = await _empresa_de(db, empresa_id)
     return await erp_motor.asentar(
         db, empresa_id=empresa_id, evento=evento, tipo=tipo, fecha=fecha,
         concepto=concepto,
-        lineas=[erp_motor.Linea(papel, debito=deb, credito=cred, concepto=tercero)
+        lineas=[erp_motor.Linea(papel, debito=deb, credito=cred, concepto=tercero,
+                                tercero_id=tercero_id)
                 for papel, deb, cred, tercero in lineas if (deb or cred)],
         usuario=usuario, documento_tipo=documento_tipo, documento_id=documento_id,
         documento_numero=referencia)
@@ -926,55 +1123,22 @@ async def _asiento(db, *, empresa_id, evento, tipo, fecha, concepto, referencia,
 
 @router.post("/cxc/facturas", response_model=FacturaClienteResponse, status_code=201)
 async def crear_factura_cliente(data: FacturaClienteCreate, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    existing = await db.execute(select(ERPFacturaCliente).where(ERPFacturaCliente.numero == data.numero))
-    if existing.scalar_one_or_none():
-        raise HTTPException(409, f"Ya existe factura con número {data.numero}")
-    subtotal = 0.0
-    total_imp = 0.0
-    for l in data.lineas:
-        base = l.cantidad * l.precio_unitario * (1 - l.descuento_pct / 100)
-        imp = 0.0
-        if l.impuesto_id:
-            t = await db.get(ERPTipoImpuesto, l.impuesto_id)
-            if t:
-                imp = base * float(t.porcentaje) / 100
-        subtotal += base
-        total_imp += imp
-    total = subtotal + total_imp
-    if data.fecha_vencimiento is None:
-        data.fecha_vencimiento = data.fecha + timedelta(days=(await _get_config(db)).dias_vencimiento_cxc)
-    fc = ERPFacturaCliente(
-        **{k: v for k, v in data.model_dump(exclude={"lineas"}).items()},
-        subtotal=subtotal, total_impuestos=total_imp, total=total, saldo=total,
-    )
-    fc.empresa_id = await _empresa_de(db, fc.empresa_id)
-    db.add(fc)
-    await db.flush()
-    for ldata in data.lineas:
-        base = ldata.cantidad * ldata.precio_unitario * (1 - ldata.descuento_pct / 100)
-        imp = 0.0
-        if ldata.impuesto_id:
-            t = await db.get(ERPTipoImpuesto, ldata.impuesto_id)
-            if t:
-                imp = base * float(t.porcentaje) / 100
-        linea = ERPLineaFacturaCliente(
-            factura_id=fc.id, **{k: v for k, v in ldata.model_dump().items()},
-            subtotal=base, total_impuesto=imp, total=base + imp,
-        )
-        db.add(linea)
-    await _asiento(
-        db, empresa_id=fc.empresa_id, evento="VENTA_FACTURA",
-        tipo=TipoComprobante.DIARIO, fecha=fc.fecha,
-        concepto=f"Factura de venta {fc.numero} - {fc.cliente_nombre}",
-        referencia=fc.numero, documento_tipo="factura_cliente", documento_id=fc.id,
-        lineas=[("cartera", total, 0, fc.cliente_nombre),
-                ("ingreso", 0, subtotal, fc.cliente_nombre),
-                ("iva_generado", 0, total_imp, fc.cliente_nombre)],
-        usuario=current_user.nombre,
-    )
-    await db.commit()
-    await db.refresh(fc)
-    return fc
+    """Ruta antigua de creación. Delega en el servicio de Ingresos · Factura de
+    venta para que haya una sola forma de emitir: numeración por resolución,
+    CUFE real y el mismo asiento. El `numero` que llegue se ignora."""
+    from app.api.v1.endpoints.erp_ventas import emitir_y_guardar
+    from app.core.erp_ventas import FacturaVentaEntrada, LineaVentaEntrada
+
+    datos = FacturaVentaEntrada(
+        empresa_id=data.empresa_id, tipo_documento="FACTURA_VENTA", fecha=data.fecha,
+        fecha_vencimiento=data.fecha_vencimiento, moneda=data.moneda,
+        centro_costo_id=data.centro_costo_id, proyecto_id=data.proyecto_id,
+        cliente_identificacion=data.cliente_nit, cliente_nombre=data.cliente_nombre,
+        cliente_email=data.cliente_email, concepto=data.concepto,
+        lineas=[LineaVentaEntrada(descripcion=l.descripcion, cantidad=l.cantidad,
+                                  precio_unitario=l.precio_unitario, descuento_pct=l.descuento_pct,
+                                  impuesto_id=l.impuesto_id) for l in data.lineas])
+    return await emitir_y_guardar(db, datos, current_user.nombre)
 
 @router.get("/cxc/aging")
 async def aging_cuentas_cobrar(db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
@@ -1059,51 +1223,38 @@ async def resumen_por_pagar(
 
 @router.post("/cxp/facturas", response_model=FacturaProveedorResponse, status_code=201)
 async def crear_factura_proveedor(data: FacturaProveedorCreate, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    neto = data.total - data.retenciones
-    if data.fecha_vencimiento is None:
-        data.fecha_vencimiento = data.fecha + timedelta(days=(await _get_config(db)).dias_vencimiento_cxp)
-    rec = None
-    if data.recepcion_wms_id:
-        from app.infrastructure.models.wms import WMSRecepcion
-        rec = (await db.execute(select(WMSRecepcion).where(WMSRecepcion.id == data.recepcion_wms_id)
-                                .with_for_update())).scalar_one_or_none()
-        if rec is None or rec.estado != "COMPLETA":
-            raise HTTPException(422, "La recepción no existe o no está completa.")
-        if rec.factura_proveedor_id:
-            raise HTTPException(409, f"La recepción {rec.numero_recepcion} ya tiene su factura de proveedor.")
-    fp = ERPFacturaProveedor(**data.model_dump(exclude={"recepcion_wms_id"}), neto_pagar=neto, saldo=neto)
-    fp.empresa_id = await _empresa_de(db, fp.empresa_id)
-    db.add(fp)
-    await db.flush()
-    # Asiento automático: Db Gasto+IVA / Cr Proveedores (neto) + Retenciones
-    subt = float(fp.subtotal or (float(fp.total) - float(fp.total_impuestos or 0)))
-    iva = float(fp.total_impuestos or 0)
-    # Mercancía recibida en la bodega: la factura salda lo que la recepción dejó
-    # por facturar, y solo la diferencia de precio (si la hay) va a gasto.
-    por_facturar = 0.0
-    if rec is not None:
-        from app.core import wms_contable
-        por_facturar = float(await wms_contable.valor_por_facturar(db, rec))
-        rec.factura_proveedor_id = fp.id
-    gasto = round(subt - por_facturar, 2)
-    await _asiento(
-        db, empresa_id=fp.empresa_id, evento="COMPRA_FACTURA",
-        tipo=TipoComprobante.DIARIO, fecha=fp.fecha,
-        concepto=f"Factura de compra {fp.numero_proveedor} - {fp.proveedor_nombre}",
-        referencia=fp.numero_proveedor, documento_tipo="factura_proveedor",
-        documento_id=fp.id,
-        # El IVA de una compra va al DÉBITO como descontable: es un derecho
-        # contra la DIAN, no un ingreso. La cuenta la pone la regla.
-        lineas=[("por_facturar", por_facturar, 0, fp.proveedor_nombre),
-                ("gasto", max(gasto, 0), max(-gasto, 0), fp.proveedor_nombre),
-                ("iva_descontable", iva, 0, fp.proveedor_nombre),
-                ("retefuente", 0, float(fp.retenciones or 0), fp.proveedor_nombre),
-                ("proveedor", 0, neto, fp.proveedor_nombre)],
-        usuario=current_user.nombre,
-    )
-    await db.commit()
+    """Ruta anterior de CxP. Delega en Gastos · Facturas de compra con una sola
+    línea (a la recepción si viene, o a la cuenta de la regla `gasto`), con las
+    mismas validaciones: número único por proveedor, asiento por línea y
+    retenciones separadas."""
+    from app.core import erp_compras
+    from app.infrastructure.models.erp_nucleo import ERPTercero
+
+    empresa_id = await _empresa_de(db, data.empresa_id)
+    try:
+        # El proveedor queda como tercero: por id, o por NIT (creándolo si falta).
+        if data.tercero_id:
+            tercero = await db.get(ERPTercero, data.tercero_id)
+            if tercero is None or tercero.empresa_id != empresa_id or not tercero.activo:
+                raise HTTPException(422, "Ese proveedor no existe en la empresa o está inactivo.")
+            tercero_id = tercero.id
+        else:
+            tercero_id = await erp_terceros_lineas.tercero_proveedor(
+                db, empresa_id, data.proveedor_nit, data.proveedor_nombre)
+        datos = await erp_compras.desde_cuerpo_anterior(
+            db, empresa_id, tercero_id, numero=data.numero_proveedor, fecha=data.fecha,
+            fecha_vencimiento=data.fecha_vencimiento, subtotal=data.subtotal,
+            total_impuestos=data.total_impuestos, retenciones=data.retenciones, total=data.total,
+            moneda=data.moneda, centro_costo_id=data.centro_costo_id,
+            orden_compra_id=data.orden_compra_id, concepto=data.concepto,
+            recepcion_ref=data.recepcion_wms_id)
+        fp = await erp_compras.crear_factura(db, datos, current_user.nombre)
+        await db.commit()
+    except HTTPException:
+        await db.rollback()
+        raise
     await db.refresh(fp)
-    fp.recepcion_wms_id = rec.id if rec else None
+    fp.recepcion_wms_id = data.recepcion_wms_id
     return fp
 
 
@@ -1156,48 +1307,61 @@ async def listar_pagos(
 
 @router.post("/pagos", response_model=PagoResponse, status_code=201)
 async def registrar_pago(data: PagoCreate, db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    pago = ERPPago(**data.model_dump(), estado=EstadoPago.PROCESADO)
-    # La empresa del pago es la de la factura que paga.
-    factura = (await db.get(ERPFacturaCliente, data.factura_cliente_id) if data.factura_cliente_id
-               else await db.get(ERPFacturaProveedor, data.factura_proveedor_id) if data.factura_proveedor_id
-               else None)
-    pago.empresa_id = await _empresa_de(db, pago.empresa_id or (factura.empresa_id if factura else None))
-    db.add(pago)
-    # Se vacía ya: el asiento referencia `pago.id`, y sin esto es None.
-    await db.flush()
-    # Actualizar saldo factura
     if data.factura_cliente_id:
+        # El cobro de una factura de venta pasa por la misma validación que el
+        # pago rápido: antes un pago mayor que el saldo dejaba el saldo en cero
+        # pero el asiento por el monto completo.
+        from app.core.erp_ventas import PagoVentaEntrada, registrar_recaudo
         fc = await db.get(ERPFacturaCliente, data.factura_cliente_id)
-        if fc:
-            nuevo_saldo = max(0, float(fc.saldo) - data.monto)
-            fc.saldo = nuevo_saldo
-            fc.estado = EstadoFactura.PAGADA if nuevo_saldo == 0 else EstadoFactura.PARCIALMENTE_PAGADA
-    if data.factura_proveedor_id:
-        fp = await db.get(ERPFacturaProveedor, data.factura_proveedor_id)
-        if fp:
-            nuevo_saldo = max(0, float(fp.saldo) - data.monto)
-            fp.saldo = nuevo_saldo
-            fp.estado = EstadoFactura.PAGADA if nuevo_saldo == 0 else EstadoFactura.PARCIALMENTE_PAGADA
-    # Asiento automático del pago
-    if data.factura_cliente_id:
-        # Recaudo: Db Bancos / Cr Clientes
-        await _asiento(db, empresa_id=pago.empresa_id, evento="RECAUDO_CLIENTE",
-            tipo=TipoComprobante.INGRESO, fecha=pago.fecha,
-            concepto="Recaudo pago cliente",
-            referencia=getattr(pago, "referencia", None) or "",
-            documento_tipo="pago", documento_id=pago.id,
-            lineas=[("banco", data.monto, 0, None), ("cartera", 0, data.monto, None)],
-            usuario=current_user.nombre)
-    elif data.factura_proveedor_id:
-        # Egreso: Db Proveedores / Cr Bancos
-        await _asiento(db, empresa_id=pago.empresa_id, evento="PAGO_PROVEEDOR",
-            tipo=TipoComprobante.EGRESO, fecha=pago.fecha,
-            concepto="Pago a proveedor",
-            referencia=getattr(pago, "referencia", None) or "",
-            documento_tipo="pago", documento_id=pago.id,
-            lineas=[("proveedor", data.monto, 0, None), ("banco", 0, data.monto, None)],
-            usuario=current_user.nombre)
-    await db.commit()
+        if fc is None:
+            raise HTTPException(404, "Factura no encontrada")
+        try:
+            pago = await registrar_recaudo(db, fc, PagoVentaEntrada(
+                monto=data.monto, cuenta_bancaria_id=data.cuenta_bancaria_id, fecha=data.fecha,
+                metodo_pago=data.metodo_pago, referencia=data.referencia, numero=data.numero),
+                current_user.nombre)
+            await db.commit()
+        except HTTPException:
+            await db.rollback()
+            raise
+        await db.refresh(pago)
+        return pago
+
+    if data.tipo != TipoPago.PAGO:
+        raise HTTPException(422, "Un cobro sin factura de venta se registra en Ingresos · "
+                                 "Pagos recibidos (/erp/ingresos/pagos-recibidos).")
+    if not data.factura_proveedor_id:
+        raise HTTPException(422, "Un pago sin factura de proveedor se registra como comprobante "
+                                 "de egreso en Gastos · Pagos (/erp/gastos/pagos).")
+    # El pago a una factura de proveedor es un egreso de una sola factura: misma
+    # validación de saldo (un sobrepago se rechaza con 422, ya no se trunca),
+    # mismo consecutivo CEG, mismo movimiento bancario. El `numero` que llegue
+    # se ignora.
+    from app.core import erp_egresos, erp_permisos
+    await erp_permisos.registrar_pagos(current_user, db)
+    fp = await db.get(ERPFacturaProveedor, data.factura_proveedor_id)
+    if fp is None or not fp.activo:
+        raise HTTPException(404, "Factura de proveedor no encontrada")
+    try:
+        tercero = await erp_egresos.tercero_de_factura(db, fp)
+        tercero_id = tercero.id if tercero else await erp_terceros_lineas.tercero_proveedor(
+            db, fp.empresa_id, fp.proveedor_nit, fp.proveedor_nombre)
+        egr = await erp_egresos.crear(db, erp_egresos.EgresoEntrada(
+            empresa_id=fp.empresa_id, tipo_egreso="PAGO_FACTURA", tercero_id=tercero_id,
+            cuenta_bancaria_id=data.cuenta_bancaria_id, fecha=data.fecha, medio_pago=None,
+            moneda=data.moneda or fp.moneda or "COP", referencia=data.referencia,
+            comentario=data.concepto,
+            facturas=[erp_egresos.AplicacionEntrada(factura_id=fp.id, monto=Decimal(str(data.monto)))],
+            # Una integración no puede confirmar en pantalla: el sobregiro se
+            # registra como antes.
+            confirmar_sobregiro=True), current_user.nombre)
+        pago = (await db.execute(select(ERPPago).where(ERPPago.egreso_id == egr.id))).scalar_one()
+        if data.metodo_pago:
+            pago.metodo_pago = data.metodo_pago
+        await db.commit()
+    except HTTPException:
+        await db.rollback()
+        raise
     await db.refresh(pago)
     return pago
 
@@ -1235,7 +1399,7 @@ async def listar_presupuestos(
                 FROM erp_comprobante_lineas l
                 JOIN erp_comprobantes c ON c.id = l.comprobante_id
                 JOIN erp_plan_cuentas pc ON pc.id = l.cuenta_id
-                WHERE c.estado = 'CONTABILIZADO'
+                WHERE c.estado IN ('CONTABILIZADO', 'ANULADO')
                   AND left(pc.codigo, 1) IN ('5', '6')
                   AND extract(year from c.fecha) = ANY(:anios)
                 GROUP BY 1, 2
@@ -1552,6 +1716,9 @@ class ConfigGeneralUpdate(BaseModel):
     dias_vencimiento_cxp: Optional[int] = None
     aprobacion_compras: Optional[bool] = None
     aprobacion_presupuesto: Optional[bool] = None
+    # Configuración avanzada de impuestos.
+    tributacion_multiples_impuestos: Optional[bool] = None
+    tributacion_retenciones_asumidas: Optional[bool] = None
 
 
 @router.get("/config/general")
@@ -1616,26 +1783,33 @@ async def config_integraciones(db: AsyncSession = Depends(get_db), current_user:
 
 @router.get("/config/numeraciones")
 async def config_numeraciones(db: AsyncSession = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    """Los talonarios de comprobantes con su último número usado (erp_consecutivos)."""
-    nombres = {"CD": "Comprobante de diario", "RC": "Recibo de caja", "CE": "Comprobante de egreso"}
+    """Los talonarios con su último número usado (erp_consecutivos), nombrados
+    desde el catálogo de tipos de comprobante (AC «Ajuste contable», no solo el
+    prefijo). Los talonarios de documentos (RCJ, CEG, FC…) van con su nombre."""
+    otros = {"RCJ": "Recibo de caja", "CEG": "Comprobante de egreso (Gastos · Pagos)",
+             "FC": "Factura de compra (registro interno)"}
     filas = (await db.execute(text("""
-        SELECT c.prefijo, c.anio, c.ultimo, e.razon_social AS empresa
-        FROM erp_consecutivos c LEFT JOIN erp_empresas e ON e.id = c.empresa_id
+        SELECT c.prefijo, c.anio, c.ultimo, c.ultimo + 1 AS siguiente, e.razon_social AS empresa,
+               t.codigo AS tipo_codigo, t.nombre AS tipo_nombre, n.nombre AS numeracion, n.preferida
+        FROM erp_consecutivos c
+        LEFT JOIN erp_empresas e ON e.id = c.empresa_id
+        LEFT JOIN erp_numeraciones_contables n ON n.empresa_id = c.empresa_id AND n.prefijo = c.prefijo
+        LEFT JOIN erp_tipos_comprobante t ON t.id = n.tipo_comprobante_id
         ORDER BY c.anio DESC, e.razon_social, c.prefijo
     """))).mappings().all()
-    return [{**dict(f), "tipo_documento": nombres.get(f["prefijo"], f["prefijo"])} for f in filas]
+    return [{**dict(f), "tipo_documento": f["tipo_nombre"] or otros.get(f["prefijo"], f["prefijo"])} for f in filas]
 
 
 # ── REPORTES ──────────────────────────────────────────────────────────────────
 
 async def _sum_lineas(db, anio, *, tipo=None, cod_like=None, signo=1, acumulado=False):
-    """Suma de líneas de comprobantes CONTABILIZADOS (libro mayor).
+    """Suma de líneas de los comprobantes en libros (libro mayor; ver ESTADOS_EN_LIBROS).
     signo +1 => débito-crédito (cuentas de naturaleza débito: activo/gasto);
     signo -1 => crédito-débito (pasivo/patrimonio/ingreso)."""
     expr = (func.sum(ERPComprobanteLinea.debito - ERPComprobanteLinea.credito) if signo > 0
             else func.sum(ERPComprobanteLinea.credito - ERPComprobanteLinea.debito))
     q = select(func.coalesce(expr, 0)).join(ERPComprobante).join(ERPPlanCuenta).where(
-        ERPComprobante.estado == EstadoComprobante.CONTABILIZADO
+        ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS)
     )
     if acumulado:
         q = q.where(func.substr(ERPComprobante.periodo, 1, 4) <= str(anio))
@@ -1648,7 +1822,7 @@ async def _sum_lineas(db, anio, *, tipo=None, cod_like=None, signo=1, acumulado=
     return float((await db.execute(q)).scalar() or 0)
 
 
-@router.get("/reportes/estado-resultados")
+@router.get("/reportes/estado-resultados", deprecated=True)  # Reemplazada por /erp/contabilidad/...
 async def estado_resultados(
     anio: Optional[int] = Query(None),
     mes: Optional[int] = Query(None),
@@ -1696,7 +1870,7 @@ async def estado_resultados(
     }
 
 
-@router.get("/reportes/balance-general")
+@router.get("/reportes/balance-general", deprecated=True)  # Reemplazada por /erp/contabilidad/...
 async def balance_general(
     anio: Optional[int] = Query(None),
     db: AsyncSession = Depends(get_db),
@@ -1730,7 +1904,7 @@ async def balance_general(
     }
 
 
-@router.get("/reportes/flujo-caja")
+@router.get("/reportes/flujo-caja", deprecated=True)  # Reemplazada por /erp/contabilidad/...
 async def flujo_caja(
     anio: Optional[int] = Query(None),
     db: AsyncSession = Depends(get_db),
