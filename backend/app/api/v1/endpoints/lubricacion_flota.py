@@ -1155,3 +1155,239 @@ async def ajustes_vigentes(db: AsyncSession = Depends(get_db)):
         "motivo": a.motivo, "ajustado_por": a.ajustado_por,
         "cuando": a.updated_at or a.created_at,
     } for a in filas]
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 8. Tendencias: cada variable contra el recorrido del equipo, en líneas
+#
+# La dispersión responde «qué le pasa a la flota con el kilometraje»; esta
+# responde «cómo viene CADA equipo», que es como se lee un historial de aceite:
+# una línea por compartimento, una gráfica por variable.
+#
+# EL EJE X LO MANDA EL MEDIDOR DEL EQUIPO
+# Un camión se lleva en kilómetros, una excavadora en horas y un reductor en
+# días. Mezclarlos en un mismo eje no tiene sentido, así que se grafica una
+# unidad a la vez (la que tenga más muestras, si no se pide otra) y se dice
+# cuántas quedaron fuera por llevarse en otra. La unidad de cada equipo es la
+# misma que usa la operación (`unidad_efectiva`): si el compartimento se lleva
+# en horas pero el equipo solo tiene odómetro, va en kilómetros.
+#
+# POR QUÉ POCAS LÍNEAS Y UNA BANDA
+# Con mil equipos, mil líneas son un borrón. Se dibujan los equipos escogidos
+# (por defecto, los de más muestras) y detrás la mediana de la flota con su
+# rango típico (P25–P75) por tramo de recorrido: así se ve de un golpe si un
+# equipo se sale de lo que hacen los demás a la misma altura.
+# ══════════════════════════════════════════════════════════════════════════════
+
+MAX_SERIES_TENDENCIA = 8
+SERIES_POR_DEFECTO = 6
+TRAMOS_TENDENCIA = 24
+MINIMO_TRAMO = 5
+
+
+@router.get("/tendencias")
+async def tendencias(
+    dias: int = Query(1460, ge=90, le=3650),
+    eje: str = Query("medidor", pattern="^(medidor|fecha)$"),
+    unidad: Optional[str] = Query(None, pattern="^(KM|HORAS|DIAS)$"),
+    series: Optional[str] = Query(
+        None, description="Ids de compartimento separados por coma; vacío = los de más muestras"),
+    f: FiltroFlota = Depends(),
+    db: AsyncSession = Depends(get_db),
+):
+    from sqlalchemy import ARRAY, Float, Integer, bindparam, text
+    from app.api.v1.endpoints.lubricacion_operacion import unidad_efectiva
+
+    desde = datetime.utcnow() - timedelta(days=dias)
+    # Columnas, no objetos: con miles de muestras los objetos ORM son lo que
+    # tumba al worker (ver core/paginacion.py).
+    q = (select(LubeMuestra.id, LubeMuestra.fecha_toma, LubeMuestra.medidor_equipo,
+                LubeMuestra.numero, LubeCompartimento.id, LubeCompartimento.nombre,
+                EAMActivo.codigo, EAMActivo.placa, EAMActivo.odometro_actual,
+                EAMActivo.horometro_actual, LubeTipoCompartimento.codigo,
+                LubeTipoCompartimento.nombre, LubeTipoCompartimento.unidad_vida)
+         .join(LubeCompartimento, LubeCompartimento.id == LubeMuestra.compartimento_id)
+         .join(EAMActivo, EAMActivo.id == LubeCompartimento.activo_id)
+         .join(LubeTipoCompartimento,
+               LubeTipoCompartimento.id == LubeCompartimento.tipo_compartimento_id)
+         .where(and_(LubeMuestra.estado != "ANULADA", LubeMuestra.fecha_toma >= desde)))
+    filas = (await (await db.connection()).execute(f.aplicar(q))).all()
+
+    vacio: Dict[str, Any] = {
+        "filtro": f.como_dict(), "eje": eje, "unidad": unidad, "unidades": {},
+        "parametros": [], "series": [], "disponibles": [], "familias": [],
+        "muestras": 0, "fuera_de_unidad": 0, "sin_medidor": 0}
+    if not filas:
+        return vacio
+
+    # La unidad de cada compartimento y cuántas muestras hay en cada una.
+    unidad_de: Dict[int, str] = {}
+    conteo_unidad: Dict[str, int] = defaultdict(int)
+    for fila in filas:
+        cid = fila[4]
+        if cid not in unidad_de:
+            unidad_de[cid] = unidad_efectiva(fila[12], fila[8], fila[9])
+        conteo_unidad[unidad_de[cid]] += 1
+    if eje == "medidor" and unidad not in conteo_unidad:
+        unidad = max(conteo_unidad, key=lambda u: conteo_unidad[u])
+
+    # El punto X de cada muestra.
+    primera_fecha: Dict[int, datetime] = {}
+    for fila in sorted(filas, key=lambda r: r[1]):
+        primera_fecha.setdefault(fila[4], fila[1])
+    x_de: Dict[int, float] = {}
+    info: Dict[int, Dict[str, Any]] = {}
+    fuera_de_unidad = sin_medidor = 0
+    familias = set()
+    for (mid, fecha, med, num, cid, cnom, cod, placa, _o, _h, tcod, tnom, _uv) in filas:
+        if eje == "fecha":
+            x = fecha.timestamp() * 1000
+        else:
+            if unidad_de[cid] != unidad:
+                fuera_de_unidad += 1
+                continue
+            if unidad == "DIAS":
+                x = (fecha - primera_fecha[cid]).total_seconds() / 86400
+            elif med is None:
+                sin_medidor += 1
+                continue
+            else:
+                x = float(med)
+        x_de[mid] = round(x, 1)
+        familias.add(tcod or "SIN_TIPO")
+        s = info.setdefault(cid, {"id": cid, "equipo": cod, "placa": placa,
+                                  "compartimento": cnom, "tipo": tcod,
+                                  "tipo_nombre": tnom, "muestras": []})
+        s["muestras"].append((x_de[mid], mid, fecha, num))
+
+    if not x_de:
+        vacio.update(unidades=dict(conteo_unidad), unidad=unidad, muestras=len(filas),
+                     fuera_de_unidad=fuera_de_unidad, sin_medidor=sin_medidor)
+        return vacio
+
+    disponibles = sorted(
+        ({"id": s["id"], "etiqueta": f"{s['equipo']} · {s['compartimento']}",
+          "muestras": len(s["muestras"])} for s in info.values()),
+        key=lambda d: (-d["muestras"], d["etiqueta"]))
+    pedidas = [int(x) for x in (series or "").split(",") if x.strip().isdigit()]
+    elegidas = [i for i in pedidas if i in info][:MAX_SERIES_TENDENCIA]
+    if not pedidas:
+        elegidas = [d["id"] for d in disponibles if d["muestras"] >= 2][:SERIES_POR_DEFECTO]
+
+    catalogo = {p.id: p for p in (await db.execute(select(LubeParametro))).scalars().all()}
+
+    # Los valores de los equipos dibujados (pocas muestras: van completos).
+    ids_elegidas = [mid for cid in elegidas for (_x, mid, _f, _n) in info[cid]["muestras"]]
+    valores: Dict[int, Dict[int, Any]] = defaultdict(dict)
+    if ids_elegidas:
+        for mid, pid, valor, estado in (await (await db.connection()).execute(
+            select(LubeResultado.muestra_id, LubeResultado.parametro_id,
+                   LubeResultado.valor, LubeResultado.estado)
+            .where(and_(en_lista(LubeResultado.muestra_id, ids_elegidas),
+                        LubeResultado.valor.isnot(None))))).all():
+            valores[pid][mid] = (float(valor), estado or "NORMAL")
+
+    # La banda de la flota, agregada en la base: son cientos de miles de valores.
+    # Los extremos del eje se cortan en P1 y P99 del recorrido, porque un
+    # odómetro mal digitado (9.999.999) estiraría el eje y aplastaría todo.
+    xs = sorted(x_de.values())
+    lo = xs[int(0.01 * (len(xs) - 1))]
+    hi = xs[int(0.99 * (len(xs) - 1))]
+    banda: Dict[int, List[Dict[str, float]]] = defaultdict(list)
+    if hi > lo:
+        ids = list(x_de)
+        consulta = text("""
+            WITH m AS (SELECT * FROM unnest(:ids, :xs) AS m(id, x))
+            SELECT r.parametro_id, width_bucket(m.x, :lo, :hi, :n) AS tramo,
+                   avg(m.x), count(*),
+                   percentile_cont(0.25) WITHIN GROUP (ORDER BY r.valor),
+                   percentile_cont(0.5)  WITHIN GROUP (ORDER BY r.valor),
+                   percentile_cont(0.75) WITHIN GROUP (ORDER BY r.valor)
+            FROM m JOIN eam_lube_resultado r ON r.muestra_id = m.id
+            WHERE r.valor IS NOT NULL AND m.x >= :lo AND m.x <= :hi
+            GROUP BY 1, 2 HAVING count(*) >= :minimo ORDER BY 1, 2
+        """).bindparams(bindparam("ids", type_=ARRAY(Integer)),
+                        bindparam("xs", type_=ARRAY(Float)))
+        for pid, _tramo, xm, n, p25, p50, p75 in (await db.execute(consulta, {
+                "ids": ids, "xs": [x_de[i] for i in ids], "lo": lo, "hi": hi + 1e-6,
+                "n": TRAMOS_TENDENCIA, "minimo": MINIMO_TRAMO})).all():
+            banda[pid].append({"x": round(float(xm), 1), "n": int(n), "p25": round(float(p25), 3),
+                               "p50": round(float(p50), 3), "p75": round(float(p75), 3)})
+
+    # Las líneas de límite, solo si todo el segmento es de una misma familia:
+    # el límite de hierro de un motor no dice nada sobre un hidráulico.
+    limites: Dict[str, Dict[str, Any]] = {}
+    if len(familias) == 1:
+        familia = next(iter(familias))
+        criterio = await _criterio(db)
+        limites = dict(criterio.limites(familia))
+        # Los metales, contra la flota de la familia completa (no el segmento
+        # filtrado: un camión no puede ser su propia referencia).
+        pob: Dict[str, List[float]] = defaultdict(list)
+        for cod, v in (await (await db.connection()).execute(
+            select(LubeParametro.codigo, LubeResultado.valor)
+            .join(LubeResultado, LubeResultado.parametro_id == LubeParametro.id)
+            .join(LubeMuestra, LubeMuestra.id == LubeResultado.muestra_id)
+            .join(LubeCompartimento, LubeCompartimento.id == LubeMuestra.compartimento_id)
+            .join(LubeTipoCompartimento,
+                  LubeTipoCompartimento.id == LubeCompartimento.tipo_compartimento_id)
+            .where(and_(LubeTipoCompartimento.codigo == familia,
+                        LubeMuestra.estado != "ANULADA",
+                        LubeResultado.valor.isnot(None),
+                        LubeParametro.codigo.in_(list(GRUPO_DESGASTE)))))).all():
+            pob[cod].append(float(v))
+        limites.update(limites_estadisticos(pob, criterio))
+
+    # Una lectura del equipo muy por encima de lo que registra la flota es un
+    # dígito de más (13.364.000 km en un camión): dibujarla aplasta la línea del
+    # equipo contra el borde. Se deja fuera y se cuenta.
+    tope_x = hi * 1.5 if eje == "medidor" and hi > 0 else None
+    fuera_de_eje = {mid for cid in elegidas for (x, mid, _f, _n) in info[cid]["muestras"]
+                    if tope_x is not None and (x > tope_x or x < 0)}
+
+    orden_grupo = {"DESGASTE": 0, "CONTAMINACION": 1, "PROPIEDAD": 2, "ADITIVO": 3}
+    parametros = []
+    for pid, p in catalogo.items():
+        if p.es_texto or (pid not in banda and pid not in valores):
+            continue
+        lineas = []
+        for cid in elegidas:
+            propios = valores.get(pid, {})
+            pts = [{"x": x, "y": propios[mid][0], "estado": propios[mid][1],
+                    "fecha": fecha, "numero": num, "muestra_id": mid}
+                   for (x, mid, fecha, num) in sorted(info[cid]["muestras"], key=lambda t: t[0])
+                   if mid in propios and mid not in fuera_de_eje]
+            if pts:
+                lineas.append({"id": cid, "puntos": pts})
+        n_banda = sum(b["n"] for b in banda.get(pid, []))
+        if not lineas and n_banda < MINIMO_TRAMO * 2:
+            continue
+        lim = limites.get(p.codigo) or {}
+        con_limite = lim.get("precaucion") is not None or lim.get("condena") is not None
+        parametros.append({
+            "codigo": p.codigo, "nombre": p.nombre, "unidad": p.unidad, "grupo": p.grupo,
+            "origen_probable": p.origen_probable,
+            "lineas": lineas, "banda": banda.get(pid, []), "valores_flota": n_banda,
+            "limite": {"precaucion": lim.get("precaucion"), "condena": lim.get("condena"),
+                       "direccion": lim.get("direccion"), "criterio": lim.get("criterio")}
+            if con_limite else None,
+            "_orden": (orden_grupo.get(p.grupo, 9), p.orden or 0, p.nombre),
+        })
+    parametros.sort(key=lambda x: x.pop("_orden"))
+
+    return {
+        "filtro": f.como_dict(), "eje": eje, "unidad": unidad if eje == "medidor" else None,
+        "unidades": dict(conteo_unidad),
+        "series": [{"id": cid, "equipo": info[cid]["equipo"], "placa": info[cid]["placa"],
+                    "compartimento": info[cid]["compartimento"],
+                    "tipo": info[cid]["tipo_nombre"], "muestras": len(info[cid]["muestras"])}
+                   for cid in elegidas],
+        "disponibles": disponibles[:400],
+        "familias": sorted(familias),
+        "parametros": parametros,
+        "muestras": len(x_de), "fuera_de_unidad": fuera_de_unidad, "sin_medidor": sin_medidor,
+        "lecturas_atipicas": sorted(
+            ({"equipo": info[cid]["equipo"], "numero": num, "x": x}
+             for cid in elegidas for (x, mid, _f, num) in info[cid]["muestras"]
+             if mid in fuera_de_eje), key=lambda a: (a["equipo"], a["x"])),
+    }

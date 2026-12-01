@@ -507,6 +507,46 @@ export interface AjusteVigente {
 
 /* ═══════════════════════════════════════════════════════════════════════════ */
 
+/* Tendencias: cada variable contra el recorrido del equipo ════════════════ */
+
+export type EjeTendencia = 'medidor' | 'fecha'
+export type UnidadTendencia = 'KM' | 'HORAS' | 'DIAS'
+
+export interface PuntoTendencia {
+  x: number; y: number; estado: string
+  fecha: string; numero: string; muestra_id: number
+}
+
+export interface ParametroTendencia {
+  codigo: string; nombre: string; unidad?: string | null; grupo?: string | null
+  origen_probable?: string | null
+  lineas: { id: number; puntos: PuntoTendencia[] }[]
+  banda: { x: number; n: number; p25: number; p50: number; p75: number }[]
+  valores_flota: number
+  limite: { precaucion?: number | null; condena?: number | null
+            direccion?: string | null; criterio?: string | null } | null
+}
+
+export interface SerieTendencia {
+  id: number; equipo: string; placa?: string | null; compartimento: string
+  tipo?: string | null; muestras: number
+}
+
+export interface Tendencias {
+  filtro: FiltroFlota
+  eje: EjeTendencia
+  unidad: UnidadTendencia | null
+  unidades: Partial<Record<UnidadTendencia, number>>
+  series: SerieTendencia[]
+  disponibles: { id: number; etiqueta: string; muestras: number }[]
+  familias: string[]
+  parametros: ParametroTendencia[]
+  muestras: number
+  fuera_de_unidad: number
+  sin_medidor: number
+  lecturas_atipicas: { equipo: string; numero: string; x: number }[]
+}
+
 const get = <T,>(ruta: string, params?: Record<string, unknown>) =>
   apiClient.get<T>(B + ruta, { params }).then(r => r.data)
 
@@ -531,6 +571,13 @@ export const interpretacionApi = {
     get<Evolucion>('/evolucion', conFiltro(f, { dias })),
   dispersion: (f?: FiltroFlota, dias = 1460) =>
     get<Dispersion>('/dispersion', conFiltro(f, { dias })),
+  tendencias: (f: FiltroFlota | undefined, o: {
+    dias: number; eje: EjeTendencia; unidad?: UnidadTendencia | null; series?: number[]
+  }) =>
+    get<Tendencias>('/tendencias', conFiltro(f, {
+      dias: o.dias, eje: o.eje, unidad: o.unidad || undefined,
+      series: o.series?.length ? o.series.join(',') : undefined,
+    })),
   extension: (f?: FiltroFlota, dias = 1460) =>
     get<{ familias: FamiliaExtension[]; muestras: number }>(
       '/extension', conFiltro(f, { dias })),

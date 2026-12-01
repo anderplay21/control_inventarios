@@ -128,7 +128,7 @@ export function FiltrosFlota({ valor, onCambio, opciones, cargando, resumen }: P
       </Stack>
 
       <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
-        <Selector etiqueta="Tipo de vehículo" campo="tipo" ancho={185}
+        <Selector etiqueta="Grupo (tipo de equipo)" campo="tipo" ancho={185}
           opciones={opciones?.tipos ?? []} valor={valor} onEscoger={escoger} />
         <Selector etiqueta="Marca" campo="marca"
           opciones={opciones?.marcas ?? []} valor={valor} onEscoger={escoger} />

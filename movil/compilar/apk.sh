@@ -40,10 +40,21 @@ MSYS_NO_PATHCONV=1 docker run --rm \
 
     npx expo prebuild --platform android --no-install --clean >/dev/null
     echo >> android/gradle.properties   # el archivo generado no termina en salto de línea
+    # En GitHub Actions la máquina tiene 7 GB para todo: Gradle con 6 GB más el
+    # demonio de Kotlin y Metro la agotaban, y el sistema mataba a Gradle
+    # («Gradle build daemon disappeared unexpectedly», admin-v1.0.5). En CI va
+    # con menos memoria, Kotlin dentro del mismo proceso y dos tareas a la vez.
+    if [ -n "${EN_CI:-}" ]; then
+      MEMORIA="-Xmx3584m -XX:MaxMetaspaceSize=768m"; PARALELO=false; EXTRA_GRADLE="kotlin.compiler.execution.strategy=in-process
+org.gradle.workers.max=2"
+    else
+      MEMORIA="-Xmx6g -XX:MaxMetaspaceSize=1g"; PARALELO=true; EXTRA_GRADLE=""
+    fi
     cat >> android/gradle.properties <<EOF
-org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g
-org.gradle.parallel=true
+org.gradle.jvmargs=$MEMORIA
+org.gradle.parallel=$PARALELO
 reactNativeArchitectures=$ARQUITECTURAS
+$EXTRA_GRADLE
 EOF
     (cd android && ./gradlew --no-daemon -q assembleRelease)
 

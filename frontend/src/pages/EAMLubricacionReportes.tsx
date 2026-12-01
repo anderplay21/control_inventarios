@@ -59,7 +59,7 @@ import {
   ArrowDownward, ArrowUpward, CancelOutlined, CheckCircle,
   Dashboard as DashboardIcon, EditOutlined, EventBusy, ExpandLess, ExpandMore,
   GridOn, HelpOutline, InsertChartOutlined, MenuBook, PictureAsPdf, RestartAlt, Schedule,
-  Science, ScatterPlot, Speed, TableChart, TrendingUp, TuneRounded,
+  Science, ScatterPlot, ShowChart, Speed, TableChart, TrendingUp, TuneRounded,
   WarningAmber,
 } from '@mui/icons-material'
 import {
@@ -70,6 +70,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { FiltrosFlota } from '@/components/lube/FiltrosFlota'
+import { Tendencias } from '@/components/lube/Tendencias'
 import {
   COLOR_ESTADO, COLOR_GRUPO, COLOR_NATURALEZA, ETIQUETA_GRUPO,
   ETIQUETA_NATURALEZA, colorCorrelacion, interpretacionApi, km,
@@ -93,7 +94,7 @@ const clave = (que: string, f: FiltroFlota, extra?: unknown) =>
   ['lube', que, JSON.stringify(f), extra] as const
 
 const PESTANAS = ['Cobertura', 'Tablero', 'Conclusiones', 'Por placa', 'Correlación',
-  'Contra kilometraje', 'Extensión del intervalo', 'Criterios y normas']
+  'Tendencias', 'Contra kilometraje', 'Extensión del intervalo', 'Criterios y normas']
 
 export default function EAMLubricacionReportes() {
   const [tab, setTab] = useState(0)
@@ -157,6 +158,7 @@ export default function EAMLubricacionReportes() {
           <Tab icon={<WarningAmber sx={{ fontSize: 16 }} />} iconPosition="start" label="Conclusiones" />
           <Tab icon={<TrendingUp sx={{ fontSize: 16 }} />} iconPosition="start" label="Por placa" />
           <Tab icon={<GridOn sx={{ fontSize: 16 }} />} iconPosition="start" label="Correlación" />
+          <Tab icon={<ShowChart sx={{ fontSize: 16 }} />} iconPosition="start" label="Tendencias" />
           <Tab icon={<InsertChartOutlined sx={{ fontSize: 16 }} />} iconPosition="start" label="Contra kilometraje" />
           <Tab icon={<Schedule sx={{ fontSize: 16 }} />} iconPosition="start" label="Extensión del intervalo" />
           <Tab icon={<MenuBook sx={{ fontSize: 16 }} />} iconPosition="start" label="Criterios y normas" />
@@ -197,9 +199,10 @@ export default function EAMLubricacionReportes() {
         {tab === 2 && <Conclusiones f={filtro} />}
         {tab === 3 && <PorPlaca f={filtro} />}
         {tab === 4 && <Correlacion f={filtro} />}
-        {tab === 5 && <ContraKilometraje f={filtro} />}
-        {tab === 6 && <Extension f={filtro} />}
-        {tab === 7 && <Criterios f={filtro} />}
+        {tab === 5 && <Tendencias f={filtro} />}
+        {tab === 6 && <ContraKilometraje f={filtro} />}
+        {tab === 7 && <Extension f={filtro} />}
+        {tab === 8 && <Criterios f={filtro} />}
         </Box>
       </Box>
     </Layout>

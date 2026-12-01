@@ -12,7 +12,8 @@ Lubr-IA no interpreta «de memoria»: cada valor que le den pasa por
 la empresa). Así lo que dice el chat y lo que dice el informe son lo mismo, y
 el modelo explica y conversa sobre un diagnóstico que no inventó.
 """
-from typing import Any, Dict, List
+import re
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select, text
 
@@ -34,6 +35,7 @@ aceite), pregúntalo o dilo como limitación.
 - Si te nombran una muestra por su número, usa ver_muestra; si te nombran un equipo, buscar_activos y \
 lubricacion_equipo para ver su historia: la tendencia pesa más que el valor suelto.
 - Si preguntan por qué un límite es ese, usa criterio_lubricacion y cita la fuente (tabla o norma).
+- Para explicar el porqué —mecanismos de desgaste, de dónde sale un contaminante, cómo se mide o se muestrea, qué viscosidad o qué grasa conviene, buenas prácticas— usa consultar_biblioteca: son los libros y manuales que escogió el asesor (tribología, Noria MLT/MLA, análisis de aceite, fichas). Cita título y página, explica con tus palabras y no copies párrafos. La biblioteca da fundamento, no criterio: si un libro trae un límite distinto al de interpretar_resultados, manda el de la plataforma y puedes mencionar la diferencia.
 - Para registrar una muestra, un cambio de aceite o un relleno, usa las herramientas de registro: el sistema \
 muestra una tarjeta para Confirmar antes de ejecutar.
 
@@ -49,7 +51,7 @@ sin tendencia que lo respalde."""
 
 # Las herramientas que ve Lubr-IA (las de lubricación existentes + las propias).
 NOMBRES = (
-    "interpretar_resultados", "ver_muestra", "criterio_lubricacion",
+    "interpretar_resultados", "ver_muestra", "criterio_lubricacion", "consultar_biblioteca",
     "buscar_activos", "lubricacion_equipo", "lubricacion_de_equipo", "pendientes_lubricacion",
     "catalogo_lubricacion", "generar_reporte", "ver_adjunto",
     "registrar_muestra_aceite", "registrar_cambio_aceite", "registrar_relleno",
@@ -204,6 +206,80 @@ HERRAMIENTAS = [
         _obj({"parametro": {"type": "string"}, "tipo_compartimento": {"type": "string"}}),
         permiso=("eam",), consultar=_criterio_lub),
 ]
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# La biblioteca técnica
+#
+# Los libros y manuales que escogió el asesor (tribología, Noria MLT/MLA,
+# análisis de aceite, fichas), partidos en fragmentos con su página. La carga
+# `tools/biblioteca_lubricacion.py`. Es lo que le da a Lubr-IA fundamento para
+# explicar el porqué —mecanismos de desgaste, muestreo, selección de
+# viscosidad— citando de dónde lo saca. NO reemplaza el criterio de
+# diagnóstico: los límites y las reglas siguen saliendo de
+# `interpretar_resultados` (Tormos, ASTM y la flota).
+# ══════════════════════════════════════════════════════════════════════════════
+
+TABLA_BIBLIOTECA = "public.lube_biblioteca_fragmento"
+EXTRACTO = 1200     # caracteres por pasaje: se cita, no se reproduce el libro
+
+
+def _como_o(consulta: str) -> str:
+    """«hollín motor diésel» → «hollin or motor or diesel»: una pregunta en
+    lenguaje natural casi nunca trae TODAS sus palabras en un mismo pasaje, y
+    el orden por relevancia ya premia los que traen más."""
+    sin_tildes = consulta.lower().translate(str.maketrans("áéíóúüñ", "aeiouun"))
+    palabras = [p for p in re.findall(r"[a-z0-9]+", sin_tildes) if len(p) > 2]
+    return " or ".join(dict.fromkeys(palabras))
+
+
+async def buscar_en_biblioteca(db: Any, consulta: str, consulta_en: Optional[str],
+                               limite: int = 5) -> List[Dict[str, Any]]:
+    existe = (await db.execute(text("SELECT to_regclass(:t)"), {"t": TABLA_BIBLIOTECA})).scalar()
+    if not existe:
+        return []
+    es, en = _como_o(consulta or ""), _como_o(consulta_en or consulta or "")
+    if not es and not en:
+        return []
+    filas = (await db.execute(text(f"""
+        WITH q AS (SELECT websearch_to_tsquery('spanish', :es) || websearch_to_tsquery('english', :en) AS q)
+        SELECT f.titulo, f.categoria, f.idioma, f.pagina, f.pagina_fin, f.texto,
+               ts_rank_cd(f.tsv, q.q, 32) AS rango
+        FROM {TABLA_BIBLIOTECA} f, q
+        WHERE f.tsv @@ q.q
+        ORDER BY rango DESC LIMIT :n"""), {"es": es, "en": en, "n": max(1, min(limite, 8))})).all()
+    salida = []
+    for titulo, categoria, idioma, p1, p2, texto, rango in filas:
+        paginas = f"{p1}" if not p2 or p2 == p1 else f"{p1}–{p2}"
+        salida.append({"titulo": titulo, "categoria": categoria, "idioma": idioma,
+                       "paginas": paginas, "rango": round(float(rango), 3),
+                       "extracto": texto[:EXTRACTO] + ("…" if len(texto) > EXTRACTO else "")})
+    return salida
+
+
+async def _biblioteca(c: Contexto, a: dict) -> dict:
+    pasajes = await buscar_en_biblioteca(c.db, a.get("consulta") or "", a.get("consulta_en"),
+                                         int(a.get("limite") or 5))
+    if not pasajes:
+        return {"resultado": "La biblioteca no trae pasajes sobre eso (o no está cargada). "
+                             "Responda con el criterio de la plataforma y dígalo."}
+    return {"pasajes": pasajes,
+            "como_citar": "Cite título y página, p. ej. «(Noria — MLT I y II, p. 112)». Explique con sus "
+                          "palabras; no copie párrafos enteros."}
+
+
+HERRAMIENTAS.append(Herramienta(
+    "consultar_biblioteca",
+    "Busca en la biblioteca técnica de lubricación (libros de tribología, Noria MLT/MLA, manuales de análisis "
+    "y muestreo de aceite, fichas de lubricantes) y devuelve pasajes con título y página. Úsala para explicar "
+    "conceptos y fundamentos: mecanismos de desgaste, origen de un contaminante, métodos de ensayo y "
+    "muestreo, selección de viscosidad o de grasa, buenas prácticas. La mitad de los libros está en inglés: "
+    "pase también consulta_en con los términos técnicos en inglés.",
+    _obj({"consulta": {"type": "string", "description": "Términos en español, p. ej. «hollín motor diésel dispersante»"},
+          "consulta_en": {"type": "string", "description": "Los mismos términos en inglés, p. ej. «soot diesel engine dispersant»"},
+          "limite": {"type": "integer", "description": "Cuántos pasajes (1 a 8, por defecto 5)"}},
+         ["consulta"]),
+    permiso=("eam",), consultar=_biblioteca))
 
 
 def filtrar(herramientas: List[Any]) -> List[Any]:
