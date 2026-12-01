@@ -6,19 +6,19 @@ Complementa la sección 10 de [mapeo-alegra.md](mapeo-alegra.md). Esa sección s
 
 Leyenda: ✅ existe y funciona · 🟡 existe a medias · ❌ no existe.
 
-## Estado al 30 de noviembre de 2026
+## Estado al 1 de diciembre de 2026
 
-Las siete prioridades están implementadas, con pruebas de integración y humo en verde. De P4 a P7 falta la revisión en el navegador:
+Las siete prioridades están implementadas, revisadas en el navegador y archivadas en OpenSpec:
 
 | # | Change | Estado | Commit |
 |---|---|---|---|
 | 1 | `erp-tercero-en-asientos` | ✅ Archivado | `fb190d2` |
 | 2 | `erp-catalogo-cuentas-y-saldos-iniciales` | ✅ Archivado | `b12f8d9` |
 | 3 | `erp-impuestos-y-retenciones` | ✅ Archivado | `7c3d21d` |
-| 4 | `erp-pagos-egresos` | 🟡 Implementado; falta revisar en el navegador la pantalla Gastos › Pagos y el detalle de CxP (tareas 5.x). Sus specs ya están en `openspec/specs/erp/` | `9fcffea` |
-| 5 | `erp-compras-documento-soporte` | 🟡 Implementado; validada la importación con tres XML reales anonimizados. Falta revisar en el navegador las pantallas de compras (tareas 7.x) y validar el CUDS del documento soporte contra el anexo técnico de la DIAN | `5f70cf0` · `6869af9` |
-| 6 | `erp-tipos-comprobante-y-cierre-anual` | 🟡 Implementado (17/21 tareas); falta revisar en el navegador tipos y numeraciones, el comprobante manual, la pestaña Cierre contable y la opción «Cierre anual» del balance (tareas 6.x) | `833a313` |
-| 7 | `erp-reportes-financieros-y-fiscales` | 🟡 Implementado (23/28 tareas); falta revisar en el navegador los reportes por categoría, el flujo de efectivo, los reportes por tercero, los formularios 300/350 y la exógena con los certificados (4.1, 4.2, 5.3, 6.5 y 7.8). Las plantillas XML de exógena se cargan por año desde el anexo técnico de la DIAN | `cb9c813` · `086d62f` · `3b30efa` |
+| 4 | `erp-pagos-egresos` | ✅ Archivado (revisado en el navegador) | `9fcffea` |
+| 5 | `erp-compras-documento-soporte` | ✅ Archivado (revisado en el navegador; la revisión corrigió la reversión de retenciones en la nota crédito). Falta validar el CUDS contra el anexo técnico de la DIAN | `5f70cf0` · `6869af9` · `1434a21` |
+| 6 | `erp-tipos-comprobante-y-cierre-anual` | ✅ Archivado (revisado en el navegador) | `833a313` |
+| 7 | `erp-reportes-financieros-y-fiscales` | ✅ Archivado (27/28 tareas). Queda de la 7.8 el envío masivo de certificados por correo; las plantillas XML de exógena se cargan por año desde el anexo técnico de la DIAN | `cb9c813` · `086d62f` · `3b30efa` · `a1714a0` |
 
 Las secciones 1 y 2 describen el código al 18 de noviembre. Se dejan como estaban y cada hallazgo indica si ya se resolvió. Las tablas de las secciones 3 y 4 sí reflejan el estado actual.
 
@@ -99,9 +99,9 @@ Cada prioridad tiene su change de OpenSpec en `openspec/changes/`:
 | 1 | `erp-tercero-en-asientos` | — | ✅ Archivado |
 | 2 | `erp-catalogo-cuentas-y-saldos-iniciales` | 1 | ✅ Archivado |
 | 3 | `erp-impuestos-y-retenciones` | 2 (cuentas de la semilla) | ✅ Archivado |
-| 4 | `erp-pagos-egresos` | 1 y 3 | 🟡 Falta la revisión en el navegador |
-| 5 | `erp-compras-documento-soporte` | 1, 3 y 4 (tercero en la factura de proveedor) | 🟡 Falta la revisión en el navegador y el CUDS |
-| 6 | `erp-tipos-comprobante-y-cierre-anual` | 1 (el cierre por tercero) | 🟡 Falta la revisión en el navegador |
-| 7 | `erp-reportes-financieros-y-fiscales` | 1 y 3. Los estados comparativos pueden adelantarse | 🟡 Falta la revisión en el navegador y las plantillas de exógena |
+| 4 | `erp-pagos-egresos` | 1 y 3 | ✅ Archivado |
+| 5 | `erp-compras-documento-soporte` | 1, 3 y 4 (tercero en la factura de proveedor) | ✅ Archivado; falta el CUDS |
+| 6 | `erp-tipos-comprobante-y-cierre-anual` | 1 (el cierre por tercero) | ✅ Archivado |
+| 7 | `erp-reportes-financieros-y-fiscales` | 1 y 3. Los estados comparativos pueden adelantarse | ✅ Archivado; quedan el envío de certificados y las plantillas de exógena |
 
 Los changes 1 y 6 tocan `ERPComprobante` y `ERPComprobanteLinea`, así que conviene archivar el 1 antes de empezar el 6 (ya está archivado). Los estados comparativos del 7 no dependen de nada y pueden avanzar en paralelo con el 2 y el 3.
