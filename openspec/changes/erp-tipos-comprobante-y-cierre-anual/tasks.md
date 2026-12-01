@@ -32,10 +32,10 @@
 
 ## 6. Frontend
 
-- [ ] 6.1 En `ERPConfig.tsx`: pantallas Tipos de comprobante y Numeraciones contables, con alta, edición, desactivación y preferida. Verificar en el navegador contra la API y que `npm run build` compila.
-- [ ] 6.2 En `ERPContabilidad.tsx`: rehacer el formulario de comprobante con tipo y numeración del catálogo (sin el tipo fijo `'DIARIO' | 'INGRESO' | …`), tercero por búsqueda, documento, descripción, centro de costo, totales con diferencia y «Guardar y crear otro». Verificar en el navegador un AC cuadrado y el mensaje de diferencia.
-- [ ] 6.3 Pantalla Cierre contable: tabla de 13 filas, asistente «Cerrar año» con la lista de motivos cuando falla, reabrir con motivo, bloquear con confirmación, trasladar resultado y la verificación por tercero con «Reclasificar». Verificar en el navegador un cierre y su reapertura.
-- [ ] 6.4 Agregar la opción «Cierre anual» al balance de prueba en `ERPReportes.tsx` y los textos en los archivos de idioma. Verificar que con la opción apagada las clases 4 a 7 muestran el movimiento del año.
+- [x] 6.1 En `ERPConfig.tsx`: pantallas Tipos de comprobante y Numeraciones contables, con alta, edición, desactivación y preferida. Verificar en el navegador contra la API y que `npm run build` compila.
+- [x] 6.2 En `ERPContabilidad.tsx`: rehacer el formulario de comprobante con tipo y numeración del catálogo (sin el tipo fijo `'DIARIO' | 'INGRESO' | …`), tercero por búsqueda, documento, descripción, centro de costo, totales con diferencia y «Guardar y crear otro». Verificar en el navegador un AC cuadrado y el mensaje de diferencia.
+- [x] 6.3 Pantalla Cierre contable: tabla de 13 filas, asistente «Cerrar año» con la lista de motivos cuando falla, reabrir con motivo, bloquear con confirmación, trasladar resultado y la verificación por tercero con «Reclasificar». Verificar en el navegador un cierre y su reapertura.
+- [x] 6.4 Agregar la opción «Cierre anual» al balance de prueba en `ERPReportes.tsx` y los textos en los archivos de idioma. Verificar que con la opción apagada las clases 4 a 7 muestran el movimiento del año.
 
 ## 7. Integración
 
