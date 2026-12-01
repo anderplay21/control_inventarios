@@ -271,7 +271,7 @@ export interface ResumenSoporte {
 }
 
 // Quien escribió desde el formulario de la landing sin ser cliente.
-export type EstadoProspecto = 'NUEVO' | 'CONTACTADO' | 'DESCARTADO'
+export type EstadoProspecto = 'NUEVO' | 'CONTACTADO' | 'DESCARTADO' | 'EN_CRM'
 
 export interface Prospecto {
   id: number
@@ -1048,6 +1048,8 @@ export interface Sesion {
   token: string
   usuario: string
   empresa: string
+  /** Los módulos de la operadora (para las pantallas del CRM); falta en sesiones viejas. */
+  modulos?: string[]
 }
 
 export const sesion = {
@@ -1129,7 +1131,7 @@ export const consolaApi = {
       throw new Error(
         'Esa empresa no opera la plataforma. Esta consola es solo para quien la administra.')
     }
-    return { token: data.access_token, usuario, empresa }
+    return { token: data.access_token, usuario, empresa, modulos: data.modulos ?? ['*'] }
   },
 
   empresas: () => api.get<Empresa[]>('/plataforma/empresas').then(r => r.data),
@@ -1271,6 +1273,11 @@ export const soporteApi = {
 
   cambiarEstadoProspecto: (id: number, estado: EstadoProspecto) =>
     api.put<Prospecto>(`/soporte/prospectos/${id}`, { estado }).then(r => r.data),
+
+  /** Lo crea como lead en el CRM de la operadora (sin duplicar) y lo marca EN_CRM. */
+  pasarAlCrm: (id: number) =>
+    api.post<{ prospecto: Prospecto; lead_id: number; lead_codigo: string; ya_estaba: boolean }>(
+      `/soporte/prospectos/${id}/crm`).then(r => r.data),
 }
 
 export const agilApi = {

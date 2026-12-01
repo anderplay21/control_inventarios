@@ -20,6 +20,7 @@ import { sesion, pulsoConsola, salirConsola, CLAVE_SESION_CONSOLA } from './api'
 import { ControlInactividad } from '@/utils/inactividad'
 import Ingreso from './Ingreso'
 import Empresas from './Empresas'
+import CRM from './CRM'
 import Contabilidad from './Contabilidad'
 import Soporte from './Soporte'
 import Gestion from './Gestion'
@@ -72,6 +73,7 @@ function Consola() {
           }}
         >
           <Tab label="Empresas" />
+          <Tab label="CRM" />
           <Tab label="Contabilidad" />
           <Tab label="Soporte" />
           <Tab label="Proyectos" />
@@ -84,13 +86,14 @@ function Consola() {
 
       <Box sx={{ p: 3, maxWidth: 1280, mx: 'auto' }}>
         {pestana === 0 && <Empresas />}
-        {pestana === 1 && <Contabilidad />}
-        {pestana === 2 && <Soporte />}
-        {pestana === 3 && <Gestion />}
-        {pestana === 4 && <Equipo />}
-        {pestana === 5 && <Landing />}
-        {pestana === 6 && <Fallos />}
-        {pestana === 7 && <Bitacora />}
+        {pestana === 1 && <CRM />}
+        {pestana === 2 && <Contabilidad />}
+        {pestana === 3 && <Soporte />}
+        {pestana === 4 && <Gestion />}
+        {pestana === 5 && <Equipo />}
+        {pestana === 6 && <Landing />}
+        {pestana === 7 && <Fallos />}
+        {pestana === 8 && <Bitacora />}
       </Box>
 
       <Typography variant="caption" sx={{

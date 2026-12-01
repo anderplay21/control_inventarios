@@ -28,7 +28,7 @@ from sqlalchemy import select, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.database import get_db_plataforma
+from app.core.database import AsyncSessionLocal, get_db_plataforma
 from app.core.security import decode_token
 from app.infrastructure.models.plataforma import PlataformaCliente
 from app.infrastructure.models.soporte import (
@@ -36,6 +36,7 @@ from app.infrastructure.models.soporte import (
     ESTADOS, CRITICIDADES, IMPACTOS,
 )
 from app.infrastructure.models.prospecto import LandingProspecto, ESTADOS_PROSPECTO
+from app.infrastructure.models.crm import CRMLead, EstadoLeadEnum
 from app.core.permisos_consola import Miembro, exigir
 
 router = APIRouter(prefix="/soporte", tags=["Soporte"])
@@ -476,6 +477,9 @@ async def cambiar_estado_prospecto(
     if nuevo not in ESTADOS_PROSPECTO:
         raise HTTPException(
             400, f"Estado inválido. Use uno de: {', '.join(ESTADOS_PROSPECTO)}.")
+    if nuevo == "EN_CRM":
+        # Ese estado afirma que existe el lead: solo lo pone «Pasar al CRM».
+        raise HTTPException(400, "Para pasarlo al CRM use el botón «Pasar al CRM».")
     prospecto = await db.get(LandingProspecto, prospecto_id)
     if not prospecto:
         raise HTTPException(404, "Esa solicitud no existe")
@@ -484,6 +488,68 @@ async def cambiar_estado_prospecto(
     prospecto.atendido_en = datetime.utcnow()
     await db.commit(); await db.refresh(prospecto)
     return prospecto
+
+
+def _codigo_lead(prospecto_id: int) -> str:
+    """El código del lead que sale de un prospecto: fijo, para no duplicarlo."""
+    return f"WEB-{prospecto_id:05d}"
+
+
+class ProspectoEnCRM(BaseModel):
+    prospecto: ProspectoResponse
+    lead_id: int
+    lead_codigo: str
+    ya_estaba: bool
+
+
+@router.post("/prospectos/{prospecto_id}/crm", response_model=ProspectoEnCRM)
+async def pasar_prospecto_al_crm(
+    prospecto_id: int,
+    db: AsyncSession = Depends(get_db_plataforma),
+    quien: Miembro = Depends(exigir("soporte.atender")),
+):
+    """Crea el lead en el CRM de la empresa operadora y marca el prospecto EN_CRM.
+
+    El lead se busca por un código derivado del prospecto, así que pulsar dos
+    veces (o desde dos pestañas) no crea dos leads: la segunda vez lo encuentra.
+    """
+    prospecto = await db.get(LandingProspecto, prospecto_id)
+    if not prospecto:
+        raise HTTPException(404, "Esa solicitud no existe")
+    esquema = (await db.execute(select(PlataformaCliente.esquema).where(
+        PlataformaCliente.es_operador.is_(True)))).scalar()
+    if not esquema:
+        raise HTTPException(409, "No hay empresa operadora para recibir el lead")
+
+    codigo = _codigo_lead(prospecto.id)
+    async with AsyncSessionLocal(info={"esquema": esquema}) as crm:
+        lead = (await crm.execute(select(CRMLead).where(CRMLead.codigo == codigo))).scalar_one_or_none()
+        ya_estaba = lead is not None
+        if lead is None:
+            notas = prospecto.mensaje
+            if prospecto.origen:
+                notas = f"{notas}\n\n— Enviado desde {prospecto.origen}"
+            lead = CRMLead(
+                codigo=codigo,
+                empresa=(prospecto.empresa or prospecto.nombre)[:200],
+                contacto=prospecto.nombre[:120],
+                email=(prospecto.correo or "")[:120] or None,
+                telefono=prospecto.telefono,
+                fuente="Página web",
+                # Escribió por iniciativa propia: no es un contacto en frío.
+                estado=EstadoLeadEnum.TIBIO,
+                notas=notas,
+            )
+            crm.add(lead)
+            await crm.commit()
+            await crm.refresh(lead)
+
+    prospecto.estado = "EN_CRM"
+    prospecto.atendido_por = quien.usuario
+    prospecto.atendido_en = datetime.utcnow()
+    await db.commit(); await db.refresh(prospecto)
+    return ProspectoEnCRM(prospecto=ProspectoResponse.model_validate(prospecto),
+                          lead_id=lead.id, lead_codigo=lead.codigo, ya_estaba=ya_estaba)
 
 
 @router.post("/cola/{ticket_id}/mensajes", response_model=TicketDetalle)

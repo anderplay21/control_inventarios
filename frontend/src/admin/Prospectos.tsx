@@ -8,20 +8,22 @@
 import { useState } from 'react'
 import {
   Box, Card, Typography, Stack, TextField, MenuItem, Chip, Skeleton,
-  Table, TableBody, TableCell, TableHead, TableRow, Tooltip, IconButton,
+  Table, TableBody, TableCell, TableHead, TableRow, Tooltip, IconButton, Button,
 } from '@mui/material'
-import { ContactMail, Refresh } from '@mui/icons-material'
+import { ContactMail, Handshake, Refresh } from '@mui/icons-material'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { PALETA, ESTADO, COLOR_MODULO } from '@/config/marca'
 import { soporteApi, mensajeDeError, type EstadoProspecto, type Prospecto } from './api'
 
-const ESTADOS: EstadoProspecto[] = ['NUEVO', 'CONTACTADO', 'DESCARTADO']
+// «En el CRM» no se elige en la lista: lo pone el botón, que es el que crea el lead.
+const ESTADOS: EstadoProspecto[] = ['NUEVO', 'CONTACTADO', 'DESCARTADO', 'EN_CRM']
+const ELEGIBLES: EstadoProspecto[] = ['NUEVO', 'CONTACTADO', 'DESCARTADO']
 const NOMBRE_ESTADO: Record<EstadoProspecto, string> = {
-  NUEVO: 'Nuevo', CONTACTADO: 'Contactado', DESCARTADO: 'Descartado',
+  NUEVO: 'Nuevo', CONTACTADO: 'Contactado', DESCARTADO: 'Descartado', EN_CRM: 'En el CRM',
 }
 const COLOR_ESTADO: Record<EstadoProspecto, string> = {
-  NUEVO: COLOR_MODULO, CONTACTADO: ESTADO.exito, DESCARTADO: PALETA.acero,
+  NUEVO: COLOR_MODULO, CONTACTADO: ESTADO.exito, DESCARTADO: PALETA.acero, EN_CRM: PALETA.tinta,
 }
 
 // La fecha de llegada viene con zona y la de atención sin ella (en UTC): se
@@ -49,6 +51,18 @@ export default function Prospectos() {
     onSuccess: (p) => {
       toast.success(`${p.nombre}: ${NOMBRE_ESTADO[p.estado].toLowerCase()}`)
       qc.invalidateQueries({ queryKey: ['soporte-prospectos'] })
+    },
+    onError: (e) => toast.error(mensajeDeError(e)),
+  })
+
+  const alCrm = useMutation({
+    mutationFn: (id: number) => soporteApi.pasarAlCrm(id),
+    onSuccess: (r) => {
+      toast.success(r.ya_estaba
+        ? `${r.prospecto.nombre} ya estaba en el CRM como ${r.lead_codigo}`
+        : `${r.prospecto.nombre} quedó en el CRM como lead ${r.lead_codigo}`)
+      qc.invalidateQueries({ queryKey: ['soporte-prospectos'] })
+      qc.invalidateQueries({ queryKey: ['crm'] })
     },
     onError: (e) => toast.error(mensajeDeError(e)),
   })
@@ -117,7 +131,7 @@ export default function Prospectos() {
                 <TableCell sx={{ minWidth: 170 }}>
                   <TextField
                     select size="small" fullWidth value={p.estado}
-                    disabled={cambiar.isPending}
+                    disabled={cambiar.isPending || p.estado === 'EN_CRM'}
                     onChange={e => cambiar.mutate({ id: p.id, nuevo: e.target.value as EstadoProspecto })}
                     SelectProps={{
                       renderValue: (v) => (
@@ -129,8 +143,16 @@ export default function Prospectos() {
                       ),
                     }}
                   >
-                    {ESTADOS.map(e => <MenuItem key={e} value={e}>{NOMBRE_ESTADO[e]}</MenuItem>)}
+                    {ESTADOS.map(e => (
+                      <MenuItem key={e} value={e} disabled={!ELEGIBLES.includes(e)}>{NOMBRE_ESTADO[e]}</MenuItem>
+                    ))}
                   </TextField>
+                  {p.estado !== 'EN_CRM' && (
+                    <Button size="small" fullWidth startIcon={<Handshake />} sx={{ mt: 0.75, textTransform: 'none' }}
+                      disabled={alCrm.isPending} onClick={() => alCrm.mutate(p.id)}>
+                      Pasar al CRM
+                    </Button>
+                  )}
                   {p.atendido_por && (
                     <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
                       {p.atendido_por} · {cuando(p.atendido_en)}
