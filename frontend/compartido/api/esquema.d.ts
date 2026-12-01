@@ -3299,6 +3299,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/eam/lube/informes/tendencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Informe Tendencias
+         * @description La pestaña «Tendencias» en PDF, con los mismos filtros y los mismos equipos.
+         */
+        get: operations["informe_tendencias_api_v1_eam_lube_informes_tendencias_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/eam/lube/interpretacion/cadena-causal": {
         parameters: {
             query?: never;
@@ -21875,6 +21895,47 @@ export interface operations {
             path: {
                 mid: number;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    informe_tendencias_api_v1_eam_lube_informes_tendencias_get: {
+        parameters: {
+            query?: {
+                dias?: number;
+                eje?: string;
+                unidad?: string | null;
+                series?: string | null;
+                marca?: string | null;
+                linea?: string | null;
+                modelo?: string | null;
+                tipo?: string | null;
+                motor?: string | null;
+                placa?: string | null;
+                compartimento?: string | null;
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

@@ -14,7 +14,7 @@ y la pantalla no pueden decir cosas distintas. El dibujo está en
 """
 import asyncio
 import io
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints.eam_neumaticos_tableros import _empresa
 from app.api.v1.endpoints.lubricacion_analitica import pendientes
-from app.api.v1.endpoints.lubricacion_flota import FiltroFlota, programa
+from app.api.v1.endpoints.lubricacion_flota import FiltroFlota, limites_de_familia, programa, tendencias
 from app.api.v1.endpoints.lubricacion_interpretacion import cobertura, tablero
 from app.api.v1.endpoints.lubricacion_operacion import obtener_muestra, unidad_efectiva
 from app.core import informe_lubricacion_pdf as ilp
@@ -34,7 +34,8 @@ from app.core.pdf_marca import Encabezado
 from app.infrastructure.models.eam import EAMActivo
 from app.infrastructure.models.lubricacion import (
     LubeAsesor, LubeCarga, LubeCompartimento, LubeDiagnostico, LubeLaboratorio,
-    LubeModoFalla, LubeMuestra, LubeProducto, LubeTipoCompartimento,
+    LubeMetodoMuestreo, LubeModoFalla, LubeMuestra, LubeParametro, LubeProducto, LubeResultado,
+    LubeTipoCompartimento,
 )
 from app.infrastructure.models.usuario import Usuario
 
@@ -197,19 +198,131 @@ async def informe_muestra(mid: int, db: AsyncSession = Depends(get_db),
         diagnostico = {"modo_falla": modo.nombre if modo else None, "conclusion": diag.conclusion,
                        "recomendacion": diag.recomendacion}
 
+    # La serie del compartimento hasta esta muestra, con todos sus valores: es
+    # lo que dibujan las gráficas de «cómo viene» y la columna «anterior».
+    previas = (await db.execute(
+        select(LubeMuestra.id, LubeMuestra.numero, LubeMuestra.fecha_toma, LubeMuestra.medidor_equipo,
+               LubeMuestra.horas_aceite, LubeMuestra.severidad)
+        .where(LubeMuestra.compartimento_id == comp.id, LubeMuestra.estado != "ANULADA",
+               LubeMuestra.fecha_toma <= muestra.fecha_toma)
+        .order_by(LubeMuestra.fecha_toma.desc()).limit(10))).all()
+    valores: dict = {}
+    if previas:
+        for mid_, cod, v, est in (await db.execute(
+            select(LubeResultado.muestra_id, LubeParametro.codigo, LubeResultado.valor, LubeResultado.estado)
+            .join(LubeParametro, LubeParametro.id == LubeResultado.parametro_id)
+            .where(LubeResultado.muestra_id.in_([x[0] for x in previas]),
+                   LubeResultado.valor.isnot(None)))).all():
+            valores.setdefault(mid_, ({}, {}))
+            valores[mid_][0][cod] = float(v)
+            valores[mid_][1][cod] = est
+    serie = [{"muestra_id": i, "numero": n, "fecha": f, "medidor": med, "vida": vida, "severidad": sev,
+              "valores": valores.get(i, ({}, {}))[0], "estados": valores.get(i, ({}, {}))[1]}
+             for i, n, f, med, vida, sev in reversed(previas)]
+
+    familia = (tipo.codigo if tipo else None) or "MOT"
+    limites = await limites_de_familia(db, familia)
+    carga_d: dict = {}
+    if muestra.carga_id:
+        carga = await db.get(LubeCarga, muestra.carga_id)
+        if carga:
+            carga_d["intervalo"] = carga.intervalo_cambio
+            carga_d["llenado"] = carga.fecha_llenado
+            if carga.producto_id:
+                prod = await db.get(LubeProducto, carga.producto_id)
+                carga_d["grado"] = (prod.grado_sae or prod.grado_iso) if prod else None
+    metodo = await db.get(LubeMetodoMuestreo, muestra.metodo_id) if muestra.metodo_id else None
+    motor = " · ".join(x for x in (act.motor_marca, act.motor_linea) if x) or None
+
     empresa, logo = await _empresa(db)
     enc = Encabezado(empresa=empresa, periodo=ilp.fecha(muestra.fecha_toma), generado_por=_quien(yo),
                      generado_en=datetime.now(), logo=logo)
     datos = ilp.DatosMuestra(
         muestra=m, fila=fila, historial=historial, diagnostico=diagnostico,
         activo={"placa": act.placa or act.codigo, "nombre": act.nombre, "marca": act.marca,
-                "linea": act.linea, "modelo": act.modelo},
+                "linea": act.linea, "modelo": act.modelo, "anio": act.anio, "motor": motor,
+                "tipo": (act.tipo_activo or "").replace("_", " ").capitalize() or None},
         producto=producto, laboratorio=lab.nombre if lab else None,
         unidad_vida=unidad_efectiva(tipo.unidad_vida if tipo else None,
-                                    act.odometro_actual, act.horometro_actual))
+                                    act.odometro_actual, act.horometro_actual),
+        limites=limites, serie=serie,
+        compartimento={"tipo": familia, "capacidad": comp.capacidad_litros,
+                       "frecuencia": comp.frecuencia_muestreo, "critico": comp.critico},
+        carga=carga_d, metodo=getattr(metodo, "nombre", None))
     contenido = await asyncio.to_thread(ilp.generar_muestra, datos,
                                         _asesor_pdf(await db.get(LubeAsesor, 1)), enc)
     return _pdf(contenido, f"analisis-aceite-{muestra.numero}.pdf")
+
+
+# Lo que mejor cuenta la salud de cada familia, en el orden en que se lee.
+PARAMETROS_EVOLUCION = {
+    "MOT": ("fe", "si", "hollin", "visc100", "tbn", "cu"),
+    "HID": ("pq", "fe", "si", "agua", "cu", "visc40"),
+}
+
+
+async def evolucion_mensual(db: AsyncSession, f: FiltroFlota, dias: int) -> dict:
+    """Mes a mes: cuántas muestras salieron críticas o en precaución, y la
+    mediana con su rango típico (P25–P75) de los parámetros clave.
+
+    Los parámetros se toman solo de la familia con más muestras del segmento:
+    la mediana del hierro de motores e hidráulicos juntos no describe a ninguno.
+    Todo se agrega en la base; al informe llegan pocas filas.
+    """
+    desde = datetime.utcnow() - timedelta(days=dias)
+    mes = func.date_trunc("month", LubeMuestra.fecha_toma).label("mes")
+
+    def base(*cols):
+        q = (select(*cols).select_from(LubeMuestra)
+             .join(LubeCompartimento, LubeCompartimento.id == LubeMuestra.compartimento_id)
+             .join(EAMActivo, EAMActivo.id == LubeCompartimento.activo_id)
+             .join(LubeTipoCompartimento,
+                   LubeTipoCompartimento.id == LubeCompartimento.tipo_compartimento_id)
+             .where(LubeMuestra.estado != "ANULADA", LubeMuestra.fecha_toma >= desde))
+        return f.aplicar(q)
+
+    sev: dict = {}
+    for m_, severidad, n in (await db.execute(
+            base(mes, LubeMuestra.severidad, func.count()).group_by(mes, LubeMuestra.severidad))).all():
+        fila = sev.setdefault(m_, {"mes": m_, "total": 0, "criticas": 0, "precaucion": 0})
+        fila["total"] += n
+        if severidad in ("CRITICO", "ACCION_INMEDIATA"):
+            fila["criticas"] += n
+        elif severidad in ("MARGINAL", "ALERTA"):
+            fila["precaucion"] += n
+
+    familias = (await db.execute(
+        base(LubeTipoCompartimento.codigo, LubeTipoCompartimento.nombre, func.count())
+        .group_by(LubeTipoCompartimento.codigo, LubeTipoCompartimento.nombre)
+        .order_by(func.count().desc()))).all()
+    parametros: dict = {}
+    familia = familias[0] if familias else None
+    if familia:
+        codigos = PARAMETROS_EVOLUCION.get((familia[0] or "").upper(), PARAMETROS_EVOLUCION["MOT"])
+        q = (base(mes, LubeParametro.codigo, LubeParametro.nombre, LubeParametro.unidad, func.count(),
+                  func.percentile_cont(0.25).within_group(LubeResultado.valor),
+                  func.percentile_cont(0.5).within_group(LubeResultado.valor),
+                  func.percentile_cont(0.75).within_group(LubeResultado.valor))
+             .join(LubeResultado, LubeResultado.muestra_id == LubeMuestra.id)
+             .join(LubeParametro, LubeParametro.id == LubeResultado.parametro_id)
+             .where(LubeTipoCompartimento.codigo == familia[0], LubeParametro.codigo.in_(codigos),
+                    LubeResultado.valor.isnot(None))
+             .group_by(mes, LubeParametro.codigo, LubeParametro.nombre, LubeParametro.unidad))
+        for m_, cod, nombre, unidad, n, p25, p50, p75 in (await db.execute(q)).all():
+            p = parametros.setdefault(cod, {"codigo": cod, "nombre": nombre, "unidad": unidad, "meses": []})
+            p["meses"].append({"mes": m_, "n": n, "p25": float(p25), "p50": float(p50), "p75": float(p75)})
+        for p in parametros.values():
+            p["meses"].sort(key=lambda x: x["mes"])
+        orden = {c: i for i, c in enumerate(codigos)}
+        parametros = dict(sorted(parametros.items(), key=lambda kv: orden.get(kv[0], 99)))
+    return {
+        "severidad": sorted(sev.values(), key=lambda x: x["mes"]),
+        "familia": familia[0] if familia else None,
+        "familia_nombre": familia[1] if familia else None,
+        "familias": len(familias),
+        "parametros": list(parametros.values()),
+        "limites": await limites_de_familia(db, familia[0]) if familia else {},
+    }
 
 
 @router.get("/flota")
@@ -254,7 +367,36 @@ async def informe_flota(
                      generado_en=datetime.now(), logo=logo)
     datos = ilp.DatosFlota(periodo=periodo, programa=prog, cobertura=cob, criticos=criticos,
                            resumen_norma=crit.get("resumen") or {}, pendientes=pend,
-                           descripcion=descripcion)
+                           descripcion=descripcion, evolucion=await evolucion_mensual(db, f, dias))
     contenido = await asyncio.to_thread(ilp.generar_flota, datos,
                                         _asesor_pdf(await db.get(LubeAsesor, 1)), enc)
     return _pdf(contenido, f"programa-aceite-{date.today():%Y%m%d}.pdf")
+
+
+@router.get("/tendencias")
+async def informe_tendencias(
+    dias: int = Query(1460, ge=90, le=3650),
+    eje: str = Query("medidor", pattern="^(medidor|fecha)$"),
+    unidad: Optional[str] = Query(None, pattern="^(KM|HORAS|DIAS)$"),
+    series: Optional[str] = None,
+    marca: Optional[str] = None, linea: Optional[str] = None, modelo: Optional[str] = None,
+    tipo: Optional[str] = None, motor: Optional[str] = None, placa: Optional[str] = None,
+    compartimento: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    yo: Usuario = Depends(get_current_user),
+):
+    """La pestaña «Tendencias» en PDF, con los mismos filtros y los mismos equipos."""
+    f = _filtro(marca=marca, linea=linea, modelo=modelo, tipo=tipo, motor=motor, placa=placa,
+                compartimento=compartimento)
+    t = await tendencias(dias=dias, eje=eje, unidad=unidad, series=series, f=f, db=db)
+    if not t.get("parametros"):
+        raise HTTPException(409, "No hay muestras con lectura del equipo en este segmento: no hay qué graficar")
+    segmento = " · ".join(v for v in (marca, linea, modelo, tipo, motor, placa, compartimento) if v)
+    periodo = f"Últimos {round(dias / 365)} años" if dias >= 730 else ("Último año" if dias >= 365 else f"Últimos {dias} días")
+    descripcion = f"{periodo}{' · ' + segmento if segmento else ' · toda la flota'}"
+    empresa, logo = await _empresa(db)
+    enc = Encabezado(empresa=empresa, periodo=descripcion, generado_por=_quien(yo),
+                     generado_en=datetime.now(), logo=logo)
+    contenido = await asyncio.to_thread(ilp.generar_tendencias, t, _asesor_pdf(await db.get(LubeAsesor, 1)),
+                                        enc, descripcion)
+    return _pdf(contenido, f"tendencias-aceite-{date.today():%Y%m%d}.pdf")

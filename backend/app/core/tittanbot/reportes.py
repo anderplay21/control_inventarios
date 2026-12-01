@@ -278,6 +278,14 @@ async def generar(ctx: Contexto, a: dict) -> Dict[str, Any]:
         params = {k: v for k, v in {"dias": a.get("dias") or 365, "marca": a.get("marca")}.items() if v}
         return await _pdf_api(ctx, "/api/v1/eam/lube/informes/flota", params,
                               f"programa-aceite-{datetime.now():%Y%m%d}.pdf", "Informe del programa de aceite (PDF)")
+    if tipo == "lubricacion_tendencias_pdf":
+        params = {k: v for k, v in {
+            "dias": a.get("dias") or 1460, "eje": a.get("eje"), "marca": a.get("marca"), "linea": a.get("linea"),
+            "motor": a.get("motor"), "tipo": a.get("tipo_vehiculo"), "placa": a.get("placa"),
+            "compartimento": (a.get("compartimento") or "").upper() or None}.items() if v}
+        return await _pdf_api(ctx, "/api/v1/eam/lube/informes/tendencias", params,
+                              f"tendencias-aceite-{datetime.now():%Y%m%d}.pdf",
+                              "Tendencias del análisis de aceite (PDF)")
     if tipo == "lubricacion_muestra_pdf":
         numero = (a.get("numero") or "").strip()
         filas = await _filas(ctx.db, "SELECT id, numero FROM eam_lube_muestra WHERE numero ILIKE :n LIMIT 1",

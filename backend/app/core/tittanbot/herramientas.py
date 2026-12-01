@@ -393,6 +393,9 @@ CATALOGO: List[Herramienta] = [
         "- lubricacion_flota_pdf: informe del programa de análisis de aceite de la flota, firmado por el asesor "
         "(dias; marca opcional).\n"
         "- lubricacion_muestra_pdf: informe de UNA muestra de aceite (numero de la muestra, p. ej. LUB-0004832).\n"
+        "- lubricacion_tendencias_pdf: tendencias del análisis de aceite: una gráfica por variable contra la "
+        "lectura del equipo (o la fecha con eje=fecha), una línea por equipo, la franja de la flota y los límites "
+        "(dias; filtros opcionales marca, linea, motor, tipo_vehiculo, compartimento MOT/HID…, placa).\n"
         "- llantas_flota_pdf: informe de estado de llantas de la flota con la última inspección: novedades, "
         "profundidad, presión y sugerencias (filtros: placa, marca de llanta, tipo_vehiculo, desde, hasta).\n"
         "- llantas_rendimiento_pdf: informes de rendimiento de llantas; informe_llantas = TABLERO (resumen), "
@@ -410,12 +413,15 @@ CATALOGO: List[Herramienta] = [
         "confirma en una frase que quedó listo; no describas su contenido.",
         _obj({
             "tipo": {"type": "string", "enum": ["ordenes_excel", "lubricacion_flota_pdf", "lubricacion_muestra_pdf",
-                                               "llantas_flota_pdf", "llantas_rendimiento_pdf", "causa_raiz_pdf",
+                                               "lubricacion_tendencias_pdf", "llantas_flota_pdf", "llantas_rendimiento_pdf", "causa_raiz_pdf",
                                                "tittanlite_pdf", "tittanlite_excel", "plan_recambio_excel", "disposicion_excel"]},
             "origen": {"type": "string", "enum": ["TITTANWARE", "LITE"]},
             "meses": {"type": "integer"},
             "informe_llantas": {"type": "string", "enum": ["TABLERO", "CPK", "KM", "KM_MM", "VIDAS", "COMPOSICION"]},
             "dias": {"type": "integer"}, "marca": {"type": "string"}, "numero": {"type": "string"},
+            "linea": {"type": "string"}, "motor": {"type": "string", "description": "«marca · línea» del motor"},
+            "compartimento": {"type": "string", "description": "Familia: MOT, HID, TRA, DIF…"},
+            "eje": {"type": "string", "enum": ["medidor", "fecha"]},
             "placa": {"type": "string"}, "tipo_vehiculo": {"type": "string"},
             "desde": {"type": "string", "description": "AAAA-MM-DD"},
             "hasta": {"type": "string", "description": "AAAA-MM-DD"},

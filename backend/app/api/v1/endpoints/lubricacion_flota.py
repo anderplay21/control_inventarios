@@ -1179,6 +1179,33 @@ async def ajustes_vigentes(db: AsyncSession = Depends(get_db)):
 # equipo se sale de lo que hacen los demás a la misma altura.
 # ══════════════════════════════════════════════════════════════════════════════
 
+async def limites_de_familia(db: AsyncSession, familia: str) -> Dict[str, Dict[str, Any]]:
+    """Los límites vigentes de una familia de compartimento, parámetro por
+    parámetro: los de norma con los ajustes de la empresa, y para los metales
+    de desgaste los percentiles de la flota de esa familia (ASTM D7720).
+
+    La población es la familia COMPLETA, no un segmento filtrado: un camión no
+    puede ser su propia referencia.
+    """
+    criterio = await _criterio(db)
+    limites = dict(criterio.limites(familia))
+    pob: Dict[str, List[float]] = defaultdict(list)
+    for cod, v in (await (await db.connection()).execute(
+        select(LubeParametro.codigo, LubeResultado.valor)
+        .join(LubeResultado, LubeResultado.parametro_id == LubeParametro.id)
+        .join(LubeMuestra, LubeMuestra.id == LubeResultado.muestra_id)
+        .join(LubeCompartimento, LubeCompartimento.id == LubeMuestra.compartimento_id)
+        .join(LubeTipoCompartimento,
+              LubeTipoCompartimento.id == LubeCompartimento.tipo_compartimento_id)
+        .where(and_(LubeTipoCompartimento.codigo == familia,
+                    LubeMuestra.estado != "ANULADA",
+                    LubeResultado.valor.isnot(None),
+                    LubeParametro.codigo.in_(list(GRUPO_DESGASTE)))))).all():
+        pob[cod].append(float(v))
+    limites.update(limites_estadisticos(pob, criterio))
+    return limites
+
+
 MAX_SERIES_TENDENCIA = 8
 SERIES_POR_DEFECTO = 6
 TRAMOS_TENDENCIA = 24
@@ -1318,25 +1345,7 @@ async def tendencias(
     # el límite de hierro de un motor no dice nada sobre un hidráulico.
     limites: Dict[str, Dict[str, Any]] = {}
     if len(familias) == 1:
-        familia = next(iter(familias))
-        criterio = await _criterio(db)
-        limites = dict(criterio.limites(familia))
-        # Los metales, contra la flota de la familia completa (no el segmento
-        # filtrado: un camión no puede ser su propia referencia).
-        pob: Dict[str, List[float]] = defaultdict(list)
-        for cod, v in (await (await db.connection()).execute(
-            select(LubeParametro.codigo, LubeResultado.valor)
-            .join(LubeResultado, LubeResultado.parametro_id == LubeParametro.id)
-            .join(LubeMuestra, LubeMuestra.id == LubeResultado.muestra_id)
-            .join(LubeCompartimento, LubeCompartimento.id == LubeMuestra.compartimento_id)
-            .join(LubeTipoCompartimento,
-                  LubeTipoCompartimento.id == LubeCompartimento.tipo_compartimento_id)
-            .where(and_(LubeTipoCompartimento.codigo == familia,
-                        LubeMuestra.estado != "ANULADA",
-                        LubeResultado.valor.isnot(None),
-                        LubeParametro.codigo.in_(list(GRUPO_DESGASTE)))))).all():
-            pob[cod].append(float(v))
-        limites.update(limites_estadisticos(pob, criterio))
+        limites = await limites_de_familia(db, next(iter(familias)))
 
     # Una lectura del equipo muy por encima de lo que registra la flota es un
     # dígito de más (13.364.000 km en un camión): dibujarla aplasta la línea del

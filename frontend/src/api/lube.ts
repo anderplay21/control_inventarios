@@ -382,4 +382,7 @@ export const informesLubeApi = {
     bajarPdf(`${I}/muestra/${id}`, undefined, `analisis-aceite-${numero ?? id}.pdf`),
   flotaPdf: (params: Record<string, any>) =>
     bajarPdf(`${I}/flota`, params, 'programa-aceite.pdf'),
+  /** La pestaña «Tendencias» en PDF, con los mismos filtros, eje y equipos. */
+  tendenciasPdf: (params: Record<string, any>) =>
+    bajarPdf(`${I}/tendencias`, params, 'tendencias-aceite.pdf'),
 }

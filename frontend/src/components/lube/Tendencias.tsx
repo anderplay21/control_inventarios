@@ -14,7 +14,7 @@
  */
 import { useMemo, useState } from 'react'
 import {
-  Alert, Autocomplete, Box, Chip, MenuItem, Stack, TextField, ToggleButton,
+  Alert, Autocomplete, Box, Button, Chip, MenuItem, Stack, TextField, ToggleButton,
   ToggleButtonGroup, Typography, alpha,
 } from '@mui/material'
 import Grid from '@mui/material/Grid2'
@@ -22,7 +22,11 @@ import {
   Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer,
   Tooltip as RTooltip, XAxis, YAxis,
 } from 'recharts'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
+import { PictureAsPdf } from '@mui/icons-material'
+import { informesLubeApi } from '@/api/lube'
+import { mensajeDeError } from '@/utils/errorApi'
 import {
   COLOR_ESTADO, COLOR_GRUPO, ETIQUETA_GRUPO, interpretacionApi,
   type EjeTendencia, type FiltroFlota, type ParametroTendencia,
@@ -88,6 +92,16 @@ export function Tendencias({ f }: { f: FiltroFlota }) {
   })
   const d = q.data
 
+  // El PDF se arma en el servidor con lo mismo que se ve: filtros, eje y equipos.
+  const pdf = useMutation({
+    mutationFn: () => informesLubeApi.tendenciasPdf(Object.fromEntries(Object.entries({
+      ...f, dias, eje, unidad: d?.unidad ?? unidad,
+      series: (d?.series ?? []).map(s => s.id).join(','),
+    }).filter(([, v]) => v))),
+    onSuccess: () => toast.success('Informe descargado'),
+    onError: (e: unknown) => toast.error(mensajeDeError(e)),
+  })
+
   const colorDe = useMemo(() => {
     const m = new Map<number, string>()
     d?.series.forEach((s, i) => m.set(s.id, COLORES[i % COLORES.length]))
@@ -147,6 +161,10 @@ export function Tendencias({ f }: { f: FiltroFlota }) {
             <MenuItem value="Todos">Todas</MenuItem>
             {Object.entries(ETIQUETA_GRUPO).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
           </TextField>
+          <Button variant="outlined" startIcon={<PictureAsPdf />} disabled={pdf.isPending || !d?.parametros.length}
+            onClick={() => pdf.mutate()} sx={{ textTransform: 'none', fontWeight: 700, ml: 'auto' }}>
+            {pdf.isPending ? 'Armando PDF…' : 'Informe PDF'}
+          </Button>
           <Autocomplete multiple size="small" sx={{ flexBasis: '100%' }}
             options={opciones} value={seleccion}
             getOptionLabel={o => o.etiqueta}
