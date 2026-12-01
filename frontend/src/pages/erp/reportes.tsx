@@ -118,10 +118,12 @@ export function Fecha({ label, valor, cambiar }: { label: string; valor: string;
 export function Opciones<T extends string | number>({ label, valor, cambiar, opciones, ancho = 190 }: {
   label: string; valor: T; cambiar: (v: T) => void; opciones: [T, string][]; ancho?: number
 }) {
+  // El id une la etiqueta con el selector: sin él, el lector de pantalla no lo nombra.
+  const id = React.useId()
   return (
     <FormControl size="small" sx={{ minWidth: ancho }}>
-      <InputLabel>{label}</InputLabel>
-      <Select label={label} value={valor} onChange={e => cambiar(e.target.value as T)}>
+      <InputLabel id={id}>{label}</InputLabel>
+      <Select labelId={id} label={label} value={valor} onChange={e => cambiar(e.target.value as T)}>
         {opciones.map(([v, t]) => <MenuItem key={String(v)} value={v}>{t}</MenuItem>)}
       </Select>
     </FormControl>

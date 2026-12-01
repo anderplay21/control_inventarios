@@ -157,7 +157,7 @@ async def test_pago_pequeno_va_a_cuantias_menores(db, empresa_sembrada):
 @pytest.mark.asyncio(loop_scope="session")
 async def test_persona_natural_sin_apellido_bloquea_el_xml(db, empresa_sembrada):
     eid = empresa_sembrada.id
-    pn = await _tercero(db, eid, "79555666", "Juan", natural=True, primer_nombre="Juan", primer_apellido=None)
+    pn = await _tercero(db, eid, "79555666", "Juan Pérez", natural=True, primer_nombre=None, primer_apellido=None)
     await _asiento(db, eid, date(2026, 6, 1), "COMPRA_FACTURA", [
         ("511025", 3_000_000, 0), ("220505", 0, 3_000_000)], tercero_id=pn)
     await _concepto(db, eid, "1001", "5002", "pago_deducible", ["5110"], "DEBITOS")
@@ -166,6 +166,7 @@ async def test_persona_natural_sin_apellido_bloquea_el_xml(db, empresa_sembrada)
     datos = await erp_exogena.generar(db, eid, "1001", 2026)
     fila = next(x for x in datos["filas"] if x["tercero_id"] == pn)
     assert "falta primer apellido" in fila["errores"] and fila["tdoc"] == "13"
+    assert fila["nombre"] == "Juan Pérez"      # sin nombres ni apellidos, se muestra la razón social
     assert datos["puede_xml"] is False
     with pytest.raises(erp_exogena.ErrorExogena):
         await erp_exogena.generar_xml(db, eid, "1001", 2026, "prueba")
@@ -178,11 +179,14 @@ async def test_persona_natural_sin_apellido_bloquea_el_xml(db, empresa_sembrada)
 async def test_movimiento_sin_tercero(db, empresa_sembrada):
     eid = empresa_sembrada.id
     comp = await _asiento(db, eid, date(2026, 2, 1), "MANUAL", [("511025", 1_200_000, 0), ("111005", 0, 1_200_000)])
+    # Un comprobante de otro año en la misma cuenta no se lista en el error de 2026.
+    viejo = await _asiento(db, eid, date(2025, 3, 1), "MANUAL", [("511025", 50_000, 0), ("111005", 0, 50_000)])
     await _concepto(db, eid, "1001", "5002", "pago_deducible", ["5110"], "DEBITOS")
     datos = await erp_exogena.generar(db, eid, "1001", 2026)
     error = datos["errores"][0]
     assert "movimiento sin tercero en la cuenta 5110" in error["mensaje"]
     assert error["valor"] == Decimal("1200000") and comp.numero in error["comprobantes"]
+    assert viejo.numero not in error["comprobantes"]
     assert datos["puede_xml"] is False
 
 

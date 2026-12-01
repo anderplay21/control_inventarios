@@ -2921,6 +2921,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Sin esto el navegador no deja leer el nombre del archivo de las
+    # descargas (Excel, PDF, XML) cuando el frontend está en otro origen.
+    expose_headers=["Content-Disposition"],
 )
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 

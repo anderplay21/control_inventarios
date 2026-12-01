@@ -20,14 +20,14 @@
 
 ## 4. Fase A/B — Pantalla
 
-- [ ] 4.1 Reorganizar `ERPReportes.tsx` en Contables, Financieros, Fiscales y Exógena, consumiendo `/erp/contabilidad/*`; controles de comparativo, nivel, centro de costo y botones Excel/PDF. Marcar deprecadas las rutas de reportes de `erp.py`. Verificar en el navegador el ER comparativo y que `npm run build` compila.
-- [ ] 4.2 Pantalla del flujo de efectivo con la diferencia sin explicar y la lista de cuentas sin concepto, y la configuración de conceptos en `ERPConfig.tsx`. Verificar en el navegador contra la API.
+- [x] 4.1 Reorganizar `ERPReportes.tsx` en Contables, Financieros, Fiscales y Exógena, consumiendo `/erp/contabilidad/*`; controles de comparativo, nivel, centro de costo y botones Excel/PDF. Marcar deprecadas las rutas de reportes de `erp.py`. Verificar en el navegador el ER comparativo y que `npm run build` compila.
+- [x] 4.2 Pantalla del flujo de efectivo con la diferencia sin explicar y la lista de cuentas sin concepto, y la configuración de conceptos en `ERPConfig.tsx`. Verificar en el navegador contra la API.
 
 ## 5. Fase C — Reportes por tercero (requiere `erp-tercero-en-asientos`)
 
 - [x] 5.1 Auxiliar por tercero paginado con arrastre (design §7) en `GET /erp/contabilidad/auxiliar-tercero`. Verificar con los escenarios «Cartera de un cliente» y «Sin tercero».
 - [x] 5.2 Balance de prueba por tercero y movimientos por cuenta agrupados por tercero, con la fila «Sin tercero». Verificar con el escenario «Movimientos sin tercero» y que los subtotales igualan el balance general.
-- [ ] 5.3 Pantallas y exportación de los tres reportes. Verificar en el navegador que no se generan sin el filtro obligatorio.
+- [x] 5.3 Pantallas y exportación de los tres reportes. Verificar en el navegador que no se generan sin el filtro obligatorio.
 
 ## 6. Fase D — Fiscales (requiere `erp-impuestos-y-retenciones`)
 
@@ -35,7 +35,7 @@
 - [x] 6.2 Reporte de impuestos y retenciones con pestañas, devoluciones y diferencia contra la contabilidad (design §8) en `GET /erp/fiscal/impuestos-retenciones`. Verificar con los escenarios «IVA generado con devolución» y «Diferencia contra la contabilidad».
 - [x] 6.3 Modelo `ERPFormularioRenglon`, tabla, CRUD de renglones por año y semilla del 300 y el 350 del año vigente validada contra la resolución DIAN (design §9). Verificar con el escenario «Renglón sin configurar».
 - [x] 6.4 Cálculo del 300 (periodicidad, redondeo a miles, detalle sin redondear) y del 350, más instantáneas `erp_formulario_borradores`. Verificar con los escenarios «Saldo a pagar», «Periodicidad cuatrimestral», «Honorarios y compras» y «Comparar con lo presentado».
-- [ ] 6.5 Pantallas de reportes fiscales y de configuración de renglones. Verificar en el navegador un 350 mensual y su descarga en PDF.
+- [x] 6.5 Pantallas de reportes fiscales y de configuración de renglones. Verificar en el navegador un 350 mensual y su descarga en PDF.
 
 ## 7. Fase E — Exógena y certificados (requiere P1 y P3)
 

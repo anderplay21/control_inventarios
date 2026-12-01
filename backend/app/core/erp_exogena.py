@@ -210,8 +210,10 @@ def _datos_tercero(t: ERPTercero) -> Dict[str, Any]:
             "pais": "169" if nacional else (t.pais or "")}
 
 
-def _nombre(d: Dict[str, Any]) -> str:
-    return d["raz"] or " ".join(x for x in (d["nom1"], d["nom2"], d["apl1"], d["apl2"]) if x)
+def _nombre(d: Dict[str, Any], respaldo: str = "") -> str:
+    """El nombre para mostrar. Si a una persona natural le faltan nombres y
+    apellidos, se muestra su razón social: la fila igual sale con su error."""
+    return d["raz"] or " ".join(x for x in (d["nom1"], d["nom2"], d["apl1"], d["apl2"]) if x) or respaldo
 
 
 async def generar(db: AsyncSession, empresa_id: int, formato: str, anio: int) -> dict:
@@ -237,7 +239,9 @@ async def generar(db: AsyncSession, empresa_id: int, formato: str, anio: int) ->
     inicio, fin = date(anio, 1, 1), date(anio, 12, 31)
     acumulado: Dict[Tuple[str, Optional[int]], Dict[str, Decimal]] = {}
     sin_tercero: Dict[int, Decimal] = {}
-    cuentas_sin_tercero: Dict[int, set] = {}
+    # Desde qué fecha se miran los movimientos sin tercero de cada cuenta: la
+    # del concepto (inicio del año), o ninguna si algún concepto usa el saldo.
+    desde_sin_tercero: Dict[int, Optional[date]] = {}
     for c in lista:
         if c.columna not in columnas:
             advertencias.append(f"El concepto {c.concepto} apunta a la columna «{c.columna}», que el formato no tiene.")
@@ -265,6 +269,10 @@ async def generar(db: AsyncSession, empresa_id: int, formato: str, anio: int) ->
                 continue
             if tercero_id is None:
                 sin_tercero[cuenta_id] = sin_tercero.get(cuenta_id, CERO) + v
+                if c.fuente == "SALDO_FINAL" or desde_sin_tercero.get(cuenta_id, inicio) is None:
+                    desde_sin_tercero[cuenta_id] = None
+                else:
+                    desde_sin_tercero[cuenta_id] = inicio
                 continue
             fila = acumulado.setdefault((c.concepto, tercero_id), {k: CERO for k in columnas})
             fila[c.columna] += v
@@ -272,12 +280,15 @@ async def generar(db: AsyncSession, empresa_id: int, formato: str, anio: int) ->
     # Movimientos sin tercero: error con los comprobantes que los tienen.
     errores: List[dict] = []
     for cuenta_id, v in sorted(sin_tercero.items(), key=lambda x: cuentas[x[0]].codigo):
+        desde_c = desde_sin_tercero.get(cuenta_id)
+        rango = ([ERPComprobante.fecha >= desde_c,
+                  func.coalesce(ERPComprobante.periodo, "").notlike("%-13")] if desde_c else [])
         comps = (await db.execute(
             select(ERPComprobante.numero).distinct()
             .join(ERPComprobanteLinea, ERPComprobanteLinea.comprobante_id == ERPComprobante.id)
             .where(ERPComprobante.empresa_id == empresa_id, ERPComprobanteLinea.cuenta_id == cuenta_id,
                    ERPComprobanteLinea.tercero_id.is_(None), ERPComprobante.fecha <= fin,
-                   ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS))
+                   ERPComprobante.estado.in_(erp_motor.ESTADOS_EN_LIBROS), *rango)
             .limit(20))).scalars().all()
         codigo = cuentas[cuenta_id].codigo
         errores.append({"cuenta": codigo, "valor": v, "comprobantes": list(comps),
@@ -303,7 +314,7 @@ async def generar(db: AsyncSession, empresa_id: int, formato: str, anio: int) ->
             continue
         t = terceros[tercero_id]
         datos = _datos_tercero(t)
-        filas.append({"concepto": concepto, "tercero_id": tercero_id, **datos, "nombre": _nombre(datos),
+        filas.append({"concepto": concepto, "tercero_id": tercero_id, **datos, "nombre": _nombre(datos, t.razon_social or ""),
                       "valores": valores, "errores": validar_tercero(t)})
     emp = await db.get(ERPEmpresa, empresa_id)
     for concepto, valores in sorted(menores.items()):
