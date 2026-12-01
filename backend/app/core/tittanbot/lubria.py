@@ -241,12 +241,17 @@ async def buscar_en_biblioteca(db: Any, consulta: str, consulta_en: Optional[str
     es, en = _como_o(consulta or ""), _como_o(consulta_en or consulta or "")
     if not es and not en:
         return []
+    # Primero los pasajes que traen TODAS las palabras (en español o en
+    # inglés); con solo «alguna», «hollín motor diésel» devolvía tablas de
+    # clasificación API que dicen «motor diésel» cien veces y nunca «hollín».
     filas = (await db.execute(text(f"""
-        WITH q AS (SELECT websearch_to_tsquery('spanish', :es) || websearch_to_tsquery('english', :en) AS q)
+        WITH q AS (SELECT websearch_to_tsquery('spanish', :es) || websearch_to_tsquery('english', :en) AS alguna,
+                          websearch_to_tsquery('spanish', replace(:es, ' or ', ' '))
+                          || websearch_to_tsquery('english', replace(:en, ' or ', ' ')) AS todas)
         SELECT f.titulo, f.categoria, f.idioma, f.pagina, f.pagina_fin, f.texto,
-               ts_rank_cd(f.tsv, q.q, 32) AS rango
+               ts_rank_cd(f.tsv, q.alguna, 32) + CASE WHEN f.tsv @@ q.todas THEN 1 ELSE 0 END AS rango
         FROM {TABLA_BIBLIOTECA} f, q
-        WHERE f.tsv @@ q.q
+        WHERE f.tsv @@ q.alguna
         ORDER BY rango DESC LIMIT :n"""), {"es": es, "en": en, "n": max(1, min(limite, 8))})).all()
     salida = []
     for titulo, categoria, idioma, p1, p2, texto, rango in filas:
