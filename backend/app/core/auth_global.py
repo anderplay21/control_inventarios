@@ -27,6 +27,12 @@ RUTAS_PUBLICAS = (
     "/api/v1/movil/renovar",
     "/api/v1/movil/version",
     "/api/v1/movil/apk/",
+    # APK exclusiva de la consola de administración (TittanAdmin) y webhook entrante de WhatsApp.
+    "/api/v1/plataforma/movil/sesion",
+    "/api/v1/plataforma/movil/renovar",
+    "/api/v1/plataforma/movil/version",
+    "/api/v1/plataforma/movil/apk/",
+    "/api/v1/plataforma/mensajeria/whatsapp/webhook",
     "/api/v1/ags/publico",             # reserva de citas por parte del cliente final
     "/api/v1/landing/contenido",       # la pagina publica la ve cualquiera
     # El formulario de contacto de la landing: quien escribe todavia no es

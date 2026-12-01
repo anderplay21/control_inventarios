@@ -27,8 +27,8 @@ flock 9
 # archivo llega por la entrada estándar. Se guarda ANTES de cualquier otra
 # cosa, porque `docker compose exec` también lee la entrada y se lo comería.
 APK_ENTRANTE=""
-# Un tercer campo opcional elige la app: «lite» publica TittanLite.
-if [[ "${SSH_ORIGINAL_COMMAND:-}" =~ ^publicar-apk\ ([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})\ ([0-9]{1,6})(\ (lite))?$ ]]; then
+# Un tercer campo opcional elige la app: «lite» publica TittanLite, «admin» publica TittanAdmin.
+if [[ "${SSH_ORIGINAL_COMMAND:-}" =~ ^publicar-apk\ ([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})\ ([0-9]{1,6})(\ (lite|admin))?$ ]]; then
   APK_VERSION="${BASH_REMATCH[1]}"
   APK_CODIGO="${BASH_REMATCH[2]}"
   APK_APP="${BASH_REMATCH[4]:-cmms}"
@@ -74,6 +74,7 @@ pedido_extra() {
     local destino="/app/uploads/movil/entrante-${APK_APP}-${APK_VERSION}.apk"
     local notas="movil/NOTAS_VERSION.txt"
     [[ "$APK_APP" == lite ]] && notas="movil/NOTAS_VERSION_LITE.txt"
+    [[ "$APK_APP" == admin ]] && notas="movil/NOTAS_VERSION_ADMIN.txt"
     $COMPOSE exec -T backend mkdir -p /app/uploads/movil
     $COMPOSE cp "$APK_ENTRANTE" "backend:${destino}"
     rm -f "$APK_ENTRANTE"

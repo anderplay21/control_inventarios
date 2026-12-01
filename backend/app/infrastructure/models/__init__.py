@@ -264,3 +264,6 @@ from app.infrastructure.models import reencauche  # noqa: F401,E402
 
 # App móvil: dispositivos vinculados (sesión de 30 días, revocable).
 from app.infrastructure.models import movil  # noqa: F401,E402
+
+# Consola del operador: bot IA, automatizaciones Telegram/WhatsApp y APK TittanAdmin.
+from app.infrastructure.models import admin_bot  # noqa: F401,E402

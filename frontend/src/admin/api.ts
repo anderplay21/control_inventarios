@@ -1333,3 +1333,166 @@ export const landingApi = {
   publicar: (contenido: Record<string, any>) =>
     api.put<EstadoLanding>('/landing/contenido', { contenido }).then(r => r.data),
 }
+
+// ─── Bot IA Admin, Automatizaciones Telegram/WhatsApp y APK TittanAdmin ──────
+
+export interface EstadoBotAdmin {
+  activo: boolean
+  proveedor?: 'gemini' | 'anthropic' | null
+  modelo?: string | null
+  detalle?: string
+  usuario: string
+  rol: string
+  permisos: string[]
+  canales_mensajeria: { TELEGRAM: boolean; WHATSAPP: boolean; CORREO: boolean }
+}
+
+export interface AccionBotAdmin {
+  herramienta: string
+  resumen: string
+}
+
+export interface RespuestaBotAdmin {
+  conversacion_id: number
+  texto: string
+  proveedor?: string
+  modelo?: string
+  accion?: AccionBotAdmin
+}
+
+export interface ConversacionBotResumen {
+  id: number
+  titulo: string
+  canal: string
+  ultimo_en: string
+  tiene_pendiente: boolean
+}
+
+export interface CanalMensajeriaAdmin {
+  id: number
+  alias: string
+  tipo: 'PERSONA' | 'GRUPO_TELEGRAM'
+  usuario_consola?: string | null
+  telefono?: string | null
+  telegram_usuario?: string | null
+  telegram_titulo?: string | null
+  telegram_vinculado: boolean
+  enlace_telegram?: string | null
+  permite_peticiones: boolean
+  activo: boolean
+}
+
+export interface AutomatizacionAdmin {
+  id: number
+  nombre: string
+  descripcion?: string | null
+  tipo: 'RESUMEN_PLATAFORMA' | 'ALERTA_FALLOS' | 'ALERTA_SOPORTE' | 'ALERTA_CARTERA' | 'PROMPT_IA'
+  canal: 'TELEGRAM' | 'WHATSAPP' | 'AMBOS'
+  destinatario_ids: number[]
+  frecuencia: 'CADA_HORA' | 'CADA_4_HORAS' | 'DIARIA' | 'SEMANAL' | 'ALERTA_EVENTO'
+  hora_colombia: string
+  dias_semana: number[]
+  prompt_personalizado?: string | null
+  solo_si_hay_novedades: boolean
+  activo: boolean
+  creado_por: string
+  ultima_ejecucion?: string | null
+  ultimo_estado?: string | null
+  ultimo_error?: string | null
+}
+
+export interface LogMensajeriaAdmin {
+  id: number
+  automatizacion_id?: number | null
+  canal: string
+  destinatario_alias: string
+  tipo: string
+  estado: string
+  resumen?: string | null
+  error?: string | null
+  fecha: string
+}
+
+export interface VersionApkAdmin {
+  version: string
+  codigo: number
+  notas: string
+  publicada: string
+  tamano: number
+  sha256: string
+  minima?: string | null
+}
+
+export interface DispositivoApkAdmin {
+  id: number
+  usuario: string
+  nombre: string
+  modelo?: string | null
+  version_app?: string | null
+  ultimo_uso: string
+  vence: string
+  revocado_en?: string | null
+  motivo?: string | null
+}
+
+export const adminBotApi = {
+  estado: () => api.get<EstadoBotAdmin>('/plataforma/bot/estado').then(r => r.data),
+  mensaje: (mensaje: string, conversacion_id: number | null = null) =>
+    api.post<RespuestaBotAdmin>('/plataforma/bot/mensaje', { mensaje, conversacion_id, canal: 'WEB' })
+      .then(r => r.data),
+  confirmar: (conversacion_id: number, aceptar: boolean) =>
+    api.post<{ conversacion_id: number; texto: string; exito: boolean }>(
+      '/plataforma/bot/confirmar', { conversacion_id, aceptar, canal: 'WEB' },
+    ).then(r => r.data),
+  conversaciones: () => api.get<ConversacionBotResumen[]>('/plataforma/bot/conversaciones').then(r => r.data),
+  conversacion: (cid: number) =>
+    api.get<{
+      id: number; titulo: string; canal: string; pendiente?: AccionBotAdmin | null
+      mensajes: { rol: 'usuario' | 'asistente'; texto: string; canal: string }[]
+    }>(`/plataforma/bot/conversaciones/${cid}`).then(r => r.data),
+  borrarConversacion: (cid: number) => api.delete(`/plataforma/bot/conversaciones/${cid}`),
+}
+
+export const adminMensajeriaApi = {
+  estado: () => api.get<{
+    canales: { TELEGRAM: boolean; WHATSAPP: boolean; CORREO: boolean }
+    bot_telegram?: string | null
+    whatsapp_webhook_configurado: boolean
+    puede_gestionar: boolean
+    ia_admin: { activo: boolean; proveedor?: string | null; modelo?: string | null; detalle?: string }
+  }>('/plataforma/mensajeria/estado').then(r => r.data),
+  preview: () => api.get<{ resumen: Record<string, any>; texto: string }>('/plataforma/mensajeria/resumen-preview')
+    .then(r => r.data),
+  canales: () => api.get<CanalMensajeriaAdmin[]>('/plataforma/mensajeria/canales').then(r => r.data),
+  crearCanal: (cuerpo: Record<string, unknown>) =>
+    api.post<CanalMensajeriaAdmin>('/plataforma/mensajeria/canales', cuerpo).then(r => r.data),
+  editarCanal: (id: number, cuerpo: Record<string, unknown>) =>
+    api.put<CanalMensajeriaAdmin>(`/plataforma/mensajeria/canales/${id}`, cuerpo).then(r => r.data),
+  borrarCanal: (id: number) => api.delete(`/plataforma/mensajeria/canales/${id}`),
+  revisarTelegram: () => api.post<{ vinculados: number }>('/plataforma/mensajeria/telegram/revisar').then(r => r.data),
+  enviarEstatus: (cuerpo: { canal: string; destinatario_ids: number[]; mensaje?: string; incluir_estatus: boolean }) =>
+    api.post<{ enviados: number; errores: number; detalles: string[]; texto: string }>(
+      '/plataforma/mensajeria/enviar-estatus', cuerpo,
+    ).then(r => r.data),
+  automatizaciones: () =>
+    api.get<AutomatizacionAdmin[]>('/plataforma/mensajeria/automatizaciones').then(r => r.data),
+  crearAutomatizacion: (cuerpo: Record<string, unknown>) =>
+    api.post<AutomatizacionAdmin>('/plataforma/mensajeria/automatizaciones', cuerpo).then(r => r.data),
+  editarAutomatizacion: (id: number, cuerpo: Record<string, unknown>) =>
+    api.put<AutomatizacionAdmin>(`/plataforma/mensajeria/automatizaciones/${id}`, cuerpo).then(r => r.data),
+  borrarAutomatizacion: (id: number) => api.delete(`/plataforma/mensajeria/automatizaciones/${id}`),
+  ejecutarAutomatizacion: (id: number) =>
+    api.post<{ estado: string; enviados?: number; errores?: number; detalles?: string[]; texto?: string }>(
+      `/plataforma/mensajeria/automatizaciones/${id}/ejecutar`,
+    ).then(r => r.data),
+  logs: (limite = 50) =>
+    api.get<LogMensajeriaAdmin[]>('/plataforma/mensajeria/logs', { params: { limite } }).then(r => r.data),
+}
+
+export const adminMovilApi = {
+  version: () => api.get<VersionApkAdmin>('/plataforma/movil/version').then(r => r.data),
+  enlaceDescarga: () => api.post<{ url: string; vence: string }>('/plataforma/movil/enlace-descarga')
+    .then(r => r.data),
+  dispositivos: () => api.get<DispositivoApkAdmin[]>('/plataforma/movil/dispositivos').then(r => r.data),
+  revocarDispositivo: (id: number) => api.delete(`/plataforma/movil/dispositivos/${id}`),
+}

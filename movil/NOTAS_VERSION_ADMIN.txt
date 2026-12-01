@@ -1,0 +1,1 @@
+TittanAdmin: consola móvil exclusiva del operador de TittanWare con tablero de estatus, gestión de empresas y cartera, soporte, fallos, automatizaciones por Telegram/WhatsApp y Copiloto IA integrado con permisos por rol.

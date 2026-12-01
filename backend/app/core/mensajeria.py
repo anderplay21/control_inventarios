@@ -78,12 +78,28 @@ async def telegram_texto(chat_id: str, texto: str) -> None:
     await _tg("sendMessage", json={"chat_id": chat_id, "text": texto})
 
 
+async def telegram_texto_con_botones(chat_id: str, texto: str, botones: list) -> None:
+    await _tg("sendMessage", json={
+        "chat_id": chat_id,
+        "text": texto,
+        "reply_markup": {"inline_keyboard": botones},
+    })
+
+
+async def telegram_responder_callback(callback_query_id: str, texto: str = "") -> None:
+    try:
+        await _tg("answerCallbackQuery", json={"callback_query_id": callback_query_id, "text": texto[:180]})
+    except Exception:  # noqa: BLE001
+        pass
+
+
 async def telegram_documento(chat_id: str, contenido: bytes, nombre: str, texto: str) -> None:
     await _tg("sendDocument", data={"chat_id": chat_id, "caption": texto[:1000]}, files={"document": (nombre, contenido)})
 
 
 # En un grupo el comando llega como «/start@TittanwareBot <código>».
 INICIO = re.compile(r"^/start(?:@\w+)?\s+([a-z0-9_]{1,40})-([A-Za-z0-9_-]{8,40})$")
+INICIO_ADMIN = re.compile(r"^/start(?:@\w+)?\s+admin-([A-Za-z0-9_-]{8,40})$")
 
 
 async def _esquemas_clientes() -> list:
@@ -162,27 +178,49 @@ async def revisar_telegram() -> int:
         offset = int(await r.get("tw:telegram:offset") or 0)
         # Espera larga: Telegram responde apenas llega un mensaje o a los 25 s.
         actualizaciones = await _tg("getUpdates", json={"offset": offset, "timeout": 25,
-                                                        "allowed_updates": ["message", "my_chat_member"]})
+                                                        "allowed_updates": ["message", "my_chat_member", "callback_query"]})
+        from app.core.admin_bot import automatizaciones as admin_auto
         for u in actualizaciones:
             await r.set("tw:telegram:offset", u["update_id"] + 1)
+            # Botones inline de confirmación del bot de la consola de administración.
+            cb = u.get("callback_query") or {}
+            if cb:
+                cb_chat = str(((cb.get("message") or {}).get("chat") or {}).get("id") or "")
+                if cb_chat and cb.get("data"):
+                    await admin_auto.atender_callback_telegram(cb_chat, str(cb["data"]), str(cb.get("id") or ""))
+                continue
             # Sacaron al bot de un grupo (o lo bloquearon en un chat): se desvincula.
             miembro = u.get("my_chat_member") or {}
             if (miembro.get("new_chat_member") or {}).get("status") in ("left", "kicked"):
-                await cambiar_chat(str((miembro.get("chat") or {}).get("id") or ""), None)
+                cid_sacado = str((miembro.get("chat") or {}).get("id") or "")
+                await cambiar_chat(cid_sacado, None)
+                await admin_auto.desvincular_telegram_admin(cid_sacado, None)
                 continue
             msj = u.get("message") or {}
             datos_chat = msj.get("chat") or {}
             chat = str(datos_chat.get("id") or "")
             if msj.get("migrate_to_chat_id"):
-                await cambiar_chat(chat, str(msj["migrate_to_chat_id"]))
+                nuevo_id = str(msj["migrate_to_chat_id"])
+                await cambiar_chat(chat, nuevo_id)
+                await admin_auto.desvincular_telegram_admin(chat, nuevo_id)
                 continue
-            m = INICIO.match((msj.get("text") or "").strip())
+            texto_msj = (msj.get("text") or "").strip()
             if not chat:
                 continue
+            m_admin = INICIO_ADMIN.match(texto_msj)
+            if m_admin:
+                bienvenida = await admin_auto.vincular_telegram_admin(m_admin.group(1), chat, datos_chat)
+                await telegram_texto(chat, bienvenida or "Ese enlace de administración no es válido o ya venció.")
+                vinculados += bool(bienvenida)
+                continue
+            m = INICIO.match(texto_msj)
             if not m:
+                es_grupo = datos_chat.get("type") in ("group", "supergroup")
+                if texto_msj and await admin_auto.atender_mensaje_telegram(chat, texto_msj, es_grupo=es_grupo):
+                    continue
                 # En un grupo no se responde a cualquier mensaje: solo a quien
                 # le habla al bot con /start.
-                if (msj.get("text") or "").startswith("/start"):
+                if texto_msj.startswith("/start"):
                     await telegram_texto(chat, "Para recibir informes abra el enlace que le compartió su empresa.")
                 continue
             bienvenida = await _vincular(m.group(1), m.group(2), chat, datos_chat)
@@ -223,6 +261,41 @@ async def _wa(ruta: str, **kw) -> Dict[str, Any]:
 def numero_whatsapp(telefono: str) -> str:
     n = "".join(ch for ch in telefono if ch.isdigit())
     return f"57{n}" if len(n) == 10 else n      # celular colombiano sin indicativo
+
+
+async def whatsapp_texto(telefono: str, texto: str) -> None:
+    """Envía un mensaje de texto por WhatsApp Cloud API.
+
+    Si está configurada `WHATSAPP_PLANTILLA_TEXTO` (plantilla aprobada con un
+    parámetro de cuerpo), la usa para poder iniciar conversación fuera de la
+    ventana de 24 horas; si no, envía texto libre.
+    """
+    if not canales()["WHATSAPP"]:
+        raise ErrorMensajeria("El WhatsApp de TittanWare no está configurado")
+    destino = numero_whatsapp(telefono)
+    if not destino:
+        raise ErrorMensajeria("Número de WhatsApp inválido")
+    if settings.WHATSAPP_PLANTILLA_TEXTO:
+        cuerpo = {
+            "messaging_product": "whatsapp",
+            "to": destino,
+            "type": "template",
+            "template": {
+                "name": settings.WHATSAPP_PLANTILLA_TEXTO,
+                "language": {"code": settings.WHATSAPP_IDIOMA or "es"},
+                "components": [
+                    {"type": "body", "parameters": [{"type": "text", "text": texto[:980]}]}
+                ],
+            },
+        }
+    else:
+        cuerpo = {
+            "messaging_product": "whatsapp",
+            "to": destino,
+            "type": "text",
+            "text": {"preview_url": False, "body": texto[:4000]},
+        }
+    await _wa(f"{settings.WHATSAPP_NUMERO_ID}/messages", json=cuerpo)
 
 
 async def whatsapp_documento(telefono: str, contenido: bytes, nombre: str, tipo: str, texto: str) -> None:

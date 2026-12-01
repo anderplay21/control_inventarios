@@ -13,6 +13,8 @@ import {
 } from '@expo-google-fonts/inter'
 import { CLARO, ProveedorTema, useTema } from '@/diseno'
 import { ProveedorSesion } from '@/datos/sesion'
+import { ProveedorSesionAdmin } from '@/datos/adminSesion'
+import { ES_ADMIN } from '@/datos/variante'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -58,9 +60,15 @@ export default function Raiz() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ProveedorTema>
-          <ProveedorSesion>
-            <Navegacion />
-          </ProveedorSesion>
+          {ES_ADMIN ? (
+            <ProveedorSesionAdmin>
+              <Navegacion />
+            </ProveedorSesionAdmin>
+          ) : (
+            <ProveedorSesion>
+              <Navegacion />
+            </ProveedorSesion>
+          )}
         </ProveedorTema>
       </SafeAreaProvider>
     </GestureHandlerRootView>

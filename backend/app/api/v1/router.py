@@ -49,6 +49,7 @@ RUTAS = (
     ("plataforma_comercial", "router", None),
     ("plataforma_contable", "router", None),
     ("plataforma_equipo", "router", None),
+    ("plataforma_bot", "router", None),
     # Contenido de la página pública. Su lectura no exige sesión.
     ("landing", "router", None),
     # Gestión de Activos (antes CMMS): catálogos, tablero, checklists, combustible…

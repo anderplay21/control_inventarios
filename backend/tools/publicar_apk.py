@@ -34,10 +34,11 @@ def main() -> None:
     a.add_argument("--codigo", type=int, required=True)
     a.add_argument("--notas", default="")
     a.add_argument("--minima")
-    a.add_argument("--app", choices=["cmms", "lite"], default="cmms")
+    a.add_argument("--app", choices=["cmms", "lite", "admin"], default="cmms")
     o = a.parse_args()
-    carpeta = CARPETA / "lite" if o.app == "lite" else CARPETA
-    prefijo = "tittanlite" if o.app == "lite" else "tittanware"
+    sub = {"cmms": None, "lite": "lite", "admin": "admin"}[o.app]
+    prefijo = {"cmms": "tittanware", "lite": "tittanlite", "admin": "tittanadmin"}[o.app]
+    carpeta = CARPETA / sub if sub else CARPETA
 
     origen = Path(o.apk)
     if not origen.is_file() or origen.read_bytes()[:2] != b"PK":

@@ -30,7 +30,7 @@ export default function Ingreso() {
     setCargando(true); setError('')
     try {
       sesion.guardar(await consolaApi.ingresar(empresa.trim().toLowerCase(), usuario.trim(), clave))
-      location.href = '/'
+      location.href = '/' + (location.search || '')
     } catch (e: any) {
       setError(mensajeDeError(e, 'No se pudo entrar'))
     } finally {

@@ -2832,11 +2832,13 @@ async def lifespan(app: FastAPI):
         # Informes PDF de flota grandes: la misma cola repartida con SKIP LOCKED.
         from app.core import informe_flota_cola
         tareas.append(asyncio.create_task(informe_flota_cola.ciclo()))
-        # El bot de Telegram de TittanWare (envío de informes de Gestión de
-        # Activos): vincula a quien abre su enlace. Un solo proceso lo lee a la
-        # vez (candado en Redis).
-        from app.core import mensajeria
-        tareas.append(asyncio.create_task(mensajeria.ciclo_telegram()))
+    # El bot de Telegram de TittanWare atiende tanto informes de clientes como
+    # la vinculación y peticiones bidireccionales de la Consola de Administración.
+    from app.core import mensajeria
+    tareas.append(asyncio.create_task(mensajeria.ciclo_telegram()))
+    # Automatizaciones programadas de estatus por Telegram y WhatsApp (Consola Admin).
+    from app.core.admin_bot import automatizaciones as admin_auto
+    tareas.append(asyncio.create_task(admin_auto.ciclo_automatizaciones()))
     yield
     for t in tareas:
         t.cancel()

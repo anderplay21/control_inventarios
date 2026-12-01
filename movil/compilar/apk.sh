@@ -34,7 +34,9 @@ MSYS_NO_PATHCONV=1 docker run --rm \
     cd /ws/movil
     [ -d node_modules/expo ] || npm ci --no-audit --no-fund
     VERSION=$(node -p "require(\"./app.json\").expo.version")
-    NOMBRE=$([ "${APP_VARIANT:-}" = lite ] && echo TittanLite || echo TittanWare)
+    NOMBRE="TittanWare"
+    [ "${APP_VARIANT:-}" = lite ] && NOMBRE="TittanLite"
+    [ "${APP_VARIANT:-}" = admin ] && NOMBRE="TittanAdmin"
 
     npx expo prebuild --platform android --no-install --clean >/dev/null
     echo >> android/gradle.properties   # el archivo generado no termina en salto de línea

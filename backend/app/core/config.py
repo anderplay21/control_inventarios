@@ -85,7 +85,9 @@ class Settings(BaseSettings):
     WHATSAPP_TOKEN: str = ""
     WHATSAPP_NUMERO_ID: str = ""
     WHATSAPP_PLANTILLA: str = ""      # plantilla aprobada por Meta con encabezado de documento
+    WHATSAPP_PLANTILLA_TEXTO: str = ""  # plantilla aprobada por Meta con 1 parámetro de texto
     WHATSAPP_IDIOMA: str = "es"
+    WHATSAPP_WEBHOOK_TOKEN: str = ""  # token de verificación del webhook entrante de Meta Cloud API
     SMTP_HOST: str = ""
     SMTP_PUERTO: int = 587
     SMTP_USUARIO: str = ""
@@ -118,6 +120,17 @@ class Settings(BaseSettings):
     TITTANBOT_TOPE_DIA: int = 120          # mensajes por usuario al día
     TITTANBOT_TOPE_EMPRESA_DIA: int = 2000  # mensajes por empresa al día
     TITTANBOT_MAX_VUELTAS: int = 8          # herramientas encadenadas por mensaje
+
+    # ── Bot IA de la Consola de Administración (multi-proveedor: Gemini / Claude) ──
+    # «auto» prioriza Google Gemini si GEMINI_API_KEY está configurada y cae a
+    # Anthropic (TITTANBOT_API_KEY) en caso contrario.
+    GEMINI_API_KEY: str = ""
+    ADMIN_BOT_PROVEEDOR: str = "auto"                   # auto | gemini | anthropic
+    ADMIN_BOT_MODELO_GEMINI: str = "gemini-2.5-pro"     # o gemini-2.5-flash, gemini-3-pro
+    ADMIN_BOT_MODELO_ANTHROPIC: str = "claude-sonnet-5-5"
+    ADMIN_BOT_ESFUERZO: str = "medium"
+    ADMIN_BOT_MAX_VUELTAS: int = 10
+    ADMIN_BOT_TOPE_DIA: int = 300                       # mensajes por operador al día
     OPENAI_API_KEY: str = ""
     OPENAI_MODELO_TRANSCRIPCION: str = "gpt-transcribe"
     OPENAI_MODELO_VIVO: str = "gpt-live-transcribe"

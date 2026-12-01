@@ -11,7 +11,7 @@ import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider, CssBaseline } from '@mui/material'
 import { Box, AppBar, Toolbar, Tabs, Tab, Button, Typography, Chip } from '@mui/material'
-import { Logout } from '@mui/icons-material'
+import { Logout, PhoneAndroid } from '@mui/icons-material'
 import { Toaster } from 'react-hot-toast'
 import { theme } from '@/theme/theme'
 import { Logotipo } from '@/components/Logotipo'
@@ -28,6 +28,9 @@ import Equipo from './Equipo'
 import Landing from './Landing'
 import Fallos from './Fallos'
 import Bitacora from './Bitacora'
+import Automatizaciones from './Automatizaciones'
+import AdminBot from './AdminBot'
+import AppAdminDialog from './AppAdmin'
 import '@/index.css'
 
 const qc = new QueryClient({
@@ -37,6 +40,7 @@ const qc = new QueryClient({
 function Consola() {
   const s = sesion.leer()
   const [pestana, setPestana] = useState(0)
+  const [verApp, setVerApp] = useState(() => new URLSearchParams(window.location.search).get('app') === 'admin')
 
   if (!s) return <Ingreso />
 
@@ -47,14 +51,27 @@ function Consola() {
       <AppBar position="sticky" elevation={0} sx={{
         bgcolor: SUPERFICIE.barra, borderBottom: `1px solid ${SUPERFICIE.divisorOscuro}`,
       }}>
-        <Toolbar sx={{ gap: 2 }}>
+        <Toolbar sx={{ gap: 1.5 }}>
           <Logotipo tamano={15} claro />
           <Chip label="OPERADOR" size="small" sx={{
             height: 20, fontSize: 10, fontWeight: 800, letterSpacing: '0.08em',
             bgcolor: 'rgba(255,255,255,0.14)', color: '#FFF',
           }} />
           <Box sx={{ flex: 1 }} />
-          <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }}>
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<PhoneAndroid />}
+            onClick={() => setVerApp(true)}
+            sx={{
+              color: '#FFF', borderColor: 'rgba(255,255,255,0.28)', textTransform: 'none',
+              borderRadius: 2, fontWeight: 700,
+              '&:hover': { borderColor: '#FFF', bgcolor: 'rgba(255,255,255,0.1)' },
+            }}
+          >
+            App Android
+          </Button>
+          <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)', display: { xs: 'none', sm: 'block' } }}>
             {s.usuario} · {s.empresa}
           </Typography>
           <Button
@@ -66,6 +83,7 @@ function Consola() {
         </Toolbar>
         <Tabs
           value={pestana} onChange={(_, v) => setPestana(v)}
+          variant="scrollable" scrollButtons="auto"
           sx={{
             px: 2, minHeight: 40, bgcolor: SUPERFICIE.barra,
             '& .MuiTab-root': { color: 'rgba(255,255,255,0.6)', textTransform: 'none', minHeight: 40 },
@@ -78,6 +96,7 @@ function Consola() {
           <Tab label="Soporte" />
           <Tab label="Proyectos" />
           <Tab label="Equipo" />
+          <Tab label="Automatizaciones" />
           <Tab label="Página pública" />
           <Tab label="Fallos" />
           <Tab label="Bitácora" />
@@ -91,10 +110,14 @@ function Consola() {
         {pestana === 3 && <Soporte />}
         {pestana === 4 && <Gestion />}
         {pestana === 5 && <Equipo />}
-        {pestana === 6 && <Landing />}
-        {pestana === 7 && <Fallos />}
-        {pestana === 8 && <Bitacora />}
+        {pestana === 6 && <Automatizaciones />}
+        {pestana === 7 && <Landing />}
+        {pestana === 8 && <Fallos />}
+        {pestana === 9 && <Bitacora />}
       </Box>
+
+      <AdminBot />
+      <AppAdminDialog open={verApp} onClose={() => setVerApp(false)} />
 
       <Typography variant="caption" sx={{
         display: 'block', textAlign: 'center', pb: 3, color: PALETA.acero,

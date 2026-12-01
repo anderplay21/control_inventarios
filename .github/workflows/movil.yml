@@ -13,13 +13,13 @@ name: App móvil
 
 on:
   push:
-    tags: ['movil-v*', 'lite-v*']
+    tags: ['movil-v*', 'lite-v*', 'admin-v*']
   workflow_dispatch:
     inputs:
       app:
         description: 'Qué app publicar'
         type: choice
-        options: [cmms, lite]
+        options: [cmms, lite, admin]
         default: cmms
 
 concurrency:
@@ -41,6 +41,7 @@ jobs:
           CODIGO=$(python3 -c "import json;print(json.load(open('movil/app.json'))['expo']['android']['versionCode'])")
           APP="${{ github.event.inputs.app || 'cmms' }}"
           [[ "$GITHUB_REF" == refs/tags/lite-v* ]] && APP=lite
+          [[ "$GITHUB_REF" == refs/tags/admin-v* ]] && APP=admin
           ETIQUETA="${GITHUB_REF#refs/tags/}"
           if [[ "$GITHUB_REF" == refs/tags/* && "${ETIQUETA#*-v}" != "$VERSION" ]]; then
             echo "::error::La etiqueta $ETIQUETA no coincide con la versión $VERSION de movil/app.json"; exit 1
@@ -48,8 +49,12 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "codigo=$CODIGO" >> "$GITHUB_OUTPUT"
           echo "app=$APP" >> "$GITHUB_OUTPUT"
-          echo "nombre=$([ "$APP" = lite ] && echo TittanLite || echo TittanWare)" >> "$GITHUB_OUTPUT"
-          echo "extra=$([ "$APP" = lite ] && echo ' lite' || true)" >> "$GITHUB_OUTPUT"
+          NOMBRE="TittanWare"
+          EXTRA=""
+          [ "$APP" = lite ] && NOMBRE="TittanLite" && EXTRA=" lite"
+          [ "$APP" = admin ] && NOMBRE="TittanAdmin" && EXTRA=" admin"
+          echo "nombre=$NOMBRE" >> "$GITHUB_OUTPUT"
+          echo "extra=$EXTRA" >> "$GITHUB_OUTPUT"
 
       - name: Llave de firma
         env:
@@ -63,7 +68,7 @@ jobs:
 
       - name: Compilar y firmar
         env:
-          APP_VARIANT: ${{ steps.version.outputs.app == 'lite' && 'lite' || '' }}
+          APP_VARIANT: ${{ steps.version.outputs.app != 'cmms' && steps.version.outputs.app || '' }}
         run: |
           # Base del compilador: espejo de Google y, si falla, Docker Hub; con
           # reintentos, porque una descarga cortada no debe tumbar la publicación.
@@ -104,4 +109,8 @@ jobs:
             "${{ secrets.SERVIDOR_USUARIO }}@${{ secrets.SERVIDOR_HOST }}" \
             "publicar-apk ${{ steps.version.outputs.version }} ${{ steps.version.outputs.codigo }}${{ steps.version.outputs.extra }}" \
             < "movil/compilar/salida/${{ steps.version.outputs.nombre }}-${{ steps.version.outputs.version }}.apk"
-          curl -fsS "https://app.tittanware.com/api/v1/movil/version?app=${{ steps.version.outputs.app }}"
+          if [ "${{ steps.version.outputs.app }}" = "admin" ]; then
+            curl -fsS "https://administrador.tittanware.com/api/v1/plataforma/movil/version"
+          else
+            curl -fsS "https://app.tittanware.com/api/v1/movil/version?app=${{ steps.version.outputs.app }}"
+          fi

@@ -1,9 +1,8 @@
 /**
- * Dos apps desde el mismo código: TittanWare (CMMS en campo) y TittanLite
- * (inspecciones de llantas sin restricciones). La variante sale de
- * APP_VARIANT al compilar; sin ella es TittanWare, exactamente como en app.json.
- *
- *   APP_VARIANT=lite npx expo export …   ·   APP_VARIANT=lite eas build …
+ * Tres apps desde el mismo código:
+ *  · TittanWare  (APP_VARIANT=cmms o vacío) — CMMS en campo
+ *  · TittanLite  (APP_VARIANT=lite)         — inspecciones de llantas
+ *  · TittanAdmin (APP_VARIANT=admin)        — consola exclusiva del operador + Copiloto IA
  *
  * Cada una tiene su propio paquete Android, así que se instalan lado a lado.
  */
@@ -11,7 +10,37 @@ import type { ConfigContext, ExpoConfig } from 'expo/config'
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const base = config as ExpoConfig
-  if (process.env.APP_VARIANT !== 'lite') {
+  const variante = process.env.APP_VARIANT
+
+  if (variante === 'admin') {
+    return {
+      ...base,
+      name: 'TittanAdmin',
+      slug: 'tittanadmin',
+      scheme: 'tittanadmin',
+      icon: './assets/icon.png',
+      android: {
+        ...base.android,
+        package: 'tech.tittanware.admin',
+        adaptiveIcon: {
+          ...base.android?.adaptiveIcon,
+          backgroundColor: '#0C0E13',
+          foregroundImage: './assets/android-icon-foreground.png',
+          backgroundImage: './assets/android-icon-background.png',
+          monochromeImage: './assets/android-icon-monochrome.png',
+        },
+      },
+      web: { ...base.web, favicon: './assets/favicon.png' },
+      plugins: (base.plugins ?? []).filter(p => {
+        const nombre = Array.isArray(p) ? p[0] : p
+        // TittanAdmin no necesita permisos de cámara ni galería.
+        return nombre !== 'expo-camera' && nombre !== 'expo-image-picker'
+      }),
+      extra: { ...base.extra, variante: 'admin' },
+    }
+  }
+
+  if (variante !== 'lite') {
     return { ...base, extra: { ...base.extra, variante: 'cmms' } }
   }
   return {
