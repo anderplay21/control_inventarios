@@ -3781,6 +3781,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/eam/lube/interpretacion/tendencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tendencias */
+        get: operations["tendencias_api_v1_eam_lube_interpretacion_tendencias_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/eam/lube/laboratorios": {
         parameters: {
             query?: never;
@@ -22532,6 +22549,55 @@ export interface operations {
                 estado?: string | null;
                 limite?: number;
                 desplazamiento?: number;
+                /** @description Marca del vehículo */
+                marca?: string | null;
+                /** @description Línea del vehículo */
+                linea?: string | null;
+                /** @description Modelo del vehículo */
+                modelo?: string | null;
+                /** @description Tipo de activo */
+                tipo?: string | null;
+                /** @description Motor: «marca · línea» */
+                motor?: string | null;
+                /** @description Código o placa del activo */
+                placa?: string | null;
+                /** @description Código del tipo de compartimento: MOT, HID… */
+                compartimento?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tendencias_api_v1_eam_lube_interpretacion_tendencias_get: {
+        parameters: {
+            query?: {
+                dias?: number;
+                eje?: string;
+                unidad?: string | null;
+                /** @description Ids de compartimento separados por coma; vacío = los de más muestras */
+                series?: string | null;
                 /** @description Marca del vehículo */
                 marca?: string | null;
                 /** @description Línea del vehículo */
