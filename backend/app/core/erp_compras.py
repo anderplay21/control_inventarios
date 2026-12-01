@@ -865,14 +865,23 @@ async def crear_nota(db: AsyncSession, factura_id: int, datos: NotaCompraEntrada
     totales = calcular_totales(lineas)
 
     # Retenciones: la crédito reversa las de la factura en proporción; la
-    # débito practica las suyas, como una compra más.
+    # débito practica las suyas, como una compra más. La retención en la fuente
+    # de un concepto se reversa en proporción a lo devuelto de ESE concepto:
+    # devolver mercancía no toca la retención de los honorarios de la misma
+    # factura.
     if credito:
         retenciones = []
         subtotal_fp, iva_fp = r2(fp.subtotal), r2(fp.total_impuestos)
+        bases_fp: Dict[str, Decimal] = {}
+        for l in originales.values():
+            if l.concepto_retencion:
+                bases_fp[l.concepto_retencion] = bases_fp.get(l.concepto_retencion, Decimal(0)) + r2(l.subtotal)
         for r in (await db.execute(select(ERPRetencionFacturaProveedor).where(
                 ERPRetencionFacturaProveedor.factura_id == fp.id))).scalars().all():
             if r.tipo == "RETEIVA" and iva_fp:
                 proporcion = totales.iva / iva_fp
+            elif r.tipo == "RETEFUENTE" and r.concepto and bases_fp.get(r.concepto):
+                proporcion = totales.bases_retefuente.get(r.concepto, Decimal(0)) / bases_fp[r.concepto]
             else:
                 proporcion = totales.subtotal / subtotal_fp if subtotal_fp else Decimal(0)
             proporcion = min(proporcion, Decimal(1))

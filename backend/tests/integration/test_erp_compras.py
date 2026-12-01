@@ -482,6 +482,36 @@ async def test_nota_credito_devolucion_parcial(db, empresa_sembrada):
 
 
 @pytest.mark.asyncio(loop_scope="session")
+async def test_nota_credito_solo_reversa_la_retencion_del_concepto_devuelto(db, empresa_sembrada):
+    """Factura con honorarios (retención 11 %) y mercancía sin concepto:
+    devolver la mercancía no reversa la retención de los honorarios. Hallado en
+    la revisión en el navegador: antes se prorrateaba por el subtotal total."""
+    await _uvt(db)
+    honorarios = await _subcuenta(db, empresa_sembrada, "511095", "Otros honorarios")
+    inventario = await _cuenta(db, empresa_sembrada.id, "143505")
+    iva = await _iva19(db)
+    fp = await _factura(
+        db, empresa_sembrada,
+        _linea(honorarios, 200000, impuesto_id=iva.id, concepto_retencion="Honorarios", descripcion="Honorarios"),
+        LineaCompraEntrada(tipo_linea="INVENTARIO", cuenta_id=inventario.id, descripcion="Mercancía",
+                           precio_unitario=100000, impuesto_id=iva.id))
+    assert fp.saldo == Decimal("335000")
+    lineas = {l.descripcion: l for l in (await db.execute(select(ERPLineaFacturaProveedor).where(
+        ERPLineaFacturaProveedor.factura_id == fp.id))).scalars()}
+    nota = await erp_compras.crear_nota(db, fp.id, NotaCompraEntrada(
+        tipo="CREDITO", numero_proveedor=f"NC-{next(_n)}", concepto="DEVOLUCION", fecha=HOY,
+        lineas=[LineaNotaEntrada(linea_factura_id=lineas["Mercancía"].id, cantidad=1)]), "prueba")
+    assert nota.valor_neto == Decimal("119000")
+    await db.refresh(fp)
+    assert fp.saldo == Decimal("216000")
+    # Devolver los honorarios sí reversa su retención completa.
+    nota = await erp_compras.crear_nota(db, fp.id, NotaCompraEntrada(
+        tipo="CREDITO", numero_proveedor=f"NC-{next(_n)}", concepto="DEVOLUCION", fecha=HOY,
+        lineas=[LineaNotaEntrada(linea_factura_id=lineas["Honorarios"].id, cantidad=1)]), "prueba")
+    assert nota.valor_neto == Decimal("216000")
+
+
+@pytest.mark.asyncio(loop_scope="session")
 async def test_devolver_mas_de_lo_facturado(db, empresa_sembrada):
     fp = await _compra_de_inventario(db, empresa_sembrada)
     with pytest.raises(HTTPException) as exc:

@@ -41,10 +41,10 @@
 
 ## 7. Frontend
 
-- [ ] 7.1 Agregar «Facturas de compra» y «Documento soporte» a la sección `section.gastos` del menú, las rutas `/erp/gastos/facturas-compra` y `/erp/gastos/documentos-soporte` y los textos de idioma. Verificar que `npm run build` compila.
-- [ ] 7.2 Crear `ERPFacturasCompra.tsx`: listado con filtros, formulario con líneas por tipo, retenciones editables y asumidas, traer desde OC, detalle con asiento, notas, pagos y anulación. Verificar en el navegador una factura de cada tipo de línea y una nota crédito.
-- [ ] 7.3 Agregar el diálogo «Importar XML» con carga, previsualización editable (cuentas, proveedor nuevo) y confirmación. Verificar en el navegador con un XML real.
-- [ ] 7.4 Crear `ERPDocumentoSoporte.tsx`: emisión, confirmación de no obligado, nota de ajuste y PDF. Verificar en el navegador un documento y su nota.
+- [x] 7.1 Agregar «Facturas de compra» y «Documento soporte» a la sección `section.gastos` del menú, las rutas `/erp/gastos/facturas-compra` y `/erp/gastos/documentos-soporte` y los textos de idioma. Verificar que `npm run build` compila.
+- [x] 7.2 Crear `ERPFacturasCompra.tsx`: listado con filtros, formulario con líneas por tipo, retenciones editables y asumidas, traer desde OC, detalle con asiento, notas, pagos y anulación. Verificar en el navegador una factura de cada tipo de línea y una nota crédito. *(Revisado el 2026-11-30: líneas a cuenta e inventario y nota crédito; la línea de recepción la cubren las pruebas de integración. La revisión halló que la nota crédito prorrateaba la retención por el subtotal total y no por concepto: corregido en `erp_compras.crear_nota`.)*
+- [x] 7.3 Agregar el diálogo «Importar XML» con carga, previsualización editable (cuentas, proveedor nuevo) y confirmación. Verificar en el navegador con un XML real. *(Revisado el 2026-11-30 con la copia anonimizada de Novaventa, cambiando el adquiriente al NIT de la empresa de desarrollo.)*
+- [x] 7.4 Crear `ERPDocumentoSoporte.tsx`: emisión, confirmación de no obligado, nota de ajuste y PDF. Verificar en el navegador un documento y su nota.
 
 ## 8. Integración
 

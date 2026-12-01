@@ -29,10 +29,10 @@
 
 ## 5. Frontend
 
-- [ ] 5.1 Agregar la sección `section.gastos` a `ERP_SECTIONS` y la opción «Pagos» a `ERP_NAV_ITEMS`, la ruta `/erp/gastos/pagos` en `App.tsx` y los textos de idioma. Verificar que `npm run build` compila y que la opción aparece bajo Gastos.
-- [ ] 5.2 Crear `ERPPagosEgresos.tsx` con listado, chips de estado, filtros en la URL, «Limpiar filtros», estado vacío y panel de detalle con PDF, anulación y comentarios. Verificar en el navegador los filtros combinados y el estado vacío.
-- [ ] 5.3 Agregar el formulario «+ Nuevo pago» con los tres tipos: tabla de facturas por pagar con «Monto a pagar», líneas de cuenta con IVA y centro de costo, retenciones con concepto y casilla «Asumida», totales bruto/retenciones/neto y confirmación de sobregiro. Verificar en el navegador un egreso de cada tipo.
-- [ ] 5.4 En `ERPCxP.tsx`: diálogo «Aplicar anticipo», desaplicar, enlace al egreso desde cada pago y retenciones del anticipo. Verificar en el navegador una aplicación parcial y su desaplicación.
+- [x] 5.1 Agregar la sección `section.gastos` a `ERP_SECTIONS` y la opción «Pagos» a `ERP_NAV_ITEMS`, la ruta `/erp/gastos/pagos` en `App.tsx` y los textos de idioma. Verificar que `npm run build` compila y que la opción aparece bajo Gastos.
+- [x] 5.2 Crear `ERPPagosEgresos.tsx` con listado, chips de estado, filtros en la URL, «Limpiar filtros», estado vacío y panel de detalle con PDF, anulación y comentarios. Verificar en el navegador los filtros combinados y el estado vacío.
+- [x] 5.3 Agregar el formulario «+ Nuevo pago» con los tres tipos: tabla de facturas por pagar con «Monto a pagar», líneas de cuenta con IVA y centro de costo, retenciones con concepto y casilla «Asumida», totales bruto/retenciones/neto y confirmación de sobregiro. Verificar en el navegador un egreso de cada tipo.
+- [x] 5.4 En `ERPCxP.tsx`: diálogo «Aplicar anticipo», desaplicar, enlace al egreso desde cada pago y retenciones del anticipo. Verificar en el navegador una aplicación parcial y su desaplicación.
 
 ## 6. Integración
 
