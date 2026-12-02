@@ -21,7 +21,6 @@ import { ControlInactividad } from '@/utils/inactividad'
 import Ingreso from './Ingreso'
 import Empresas from './Empresas'
 import CRM from './CRM'
-import Prospeccion from './Prospeccion'
 import Contabilidad from './Contabilidad'
 import Soporte from './Soporte'
 import Gestion from './Gestion'
@@ -92,7 +91,6 @@ function Consola() {
           }}
         >
           <Tab label="Empresas" />
-          <Tab label="Prospectos" />
           <Tab label="CRM" />
           <Tab label="Contabilidad" />
           <Tab label="Soporte" />
@@ -107,16 +105,15 @@ function Consola() {
 
       <Box sx={{ p: 3, maxWidth: 1280, mx: 'auto' }}>
         {pestana === 0 && <Empresas />}
-        {pestana === 1 && <Prospeccion />}
-        {pestana === 2 && <CRM />}
-        {pestana === 3 && <Contabilidad />}
-        {pestana === 4 && <Soporte />}
-        {pestana === 5 && <Gestion />}
-        {pestana === 6 && <Equipo />}
-        {pestana === 7 && <Automatizaciones />}
-        {pestana === 8 && <Landing />}
-        {pestana === 9 && <Fallos />}
-        {pestana === 10 && <Bitacora />}
+        {pestana === 1 && <CRM />}
+        {pestana === 2 && <Contabilidad />}
+        {pestana === 3 && <Soporte />}
+        {pestana === 4 && <Gestion />}
+        {pestana === 5 && <Equipo />}
+        {pestana === 6 && <Automatizaciones />}
+        {pestana === 7 && <Landing />}
+        {pestana === 8 && <Fallos />}
+        {pestana === 9 && <Bitacora />}
       </Box>
 
       <AdminBot />

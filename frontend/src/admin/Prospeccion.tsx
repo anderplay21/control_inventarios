@@ -1,5 +1,6 @@
 /**
- * Prospectos — la base de posibles clientes de la operadora.
+ * Prospectos — la base de posibles clientes de la operadora, primera sección
+ * del CRM de la consola (Prospectos → Leads → Oportunidades → Clientes).
  *
  * No son las solicitudes de la página web (esas están en Soporte → Solicitudes
  * web): son empresas que el equipo comercial va a buscar. Llegan por cargue
@@ -33,7 +34,7 @@ import {
 const ESTADOS: { clave: EstadoProspeccion; nombre: string; plural: string; color: string }[] = [
   { clave: 'NUEVO', nombre: 'Nuevo', plural: 'Nuevos', color: ACENTO.base },
   { clave: 'EN_TRAMITE', nombre: 'En trámite', plural: 'En trámite', color: ESTADO.alerta },
-  { clave: 'CONVERTIDO', nombre: 'En el CRM', plural: 'Pasados al CRM', color: ESTADO.exito },
+  { clave: 'CONVERTIDO', nombre: 'Lead', plural: 'Convertidos en lead', color: ESTADO.exito },
   { clave: 'RECHAZADO', nombre: 'Rechazado', plural: 'Rechazados', color: PALETA.acero },
 ]
 const DE_ESTADO = Object.fromEntries(ESTADOS.map(e => [e.clave, e])) as Record<EstadoProspeccion, typeof ESTADOS[0]>
@@ -105,9 +106,9 @@ export default function Prospeccion() {
     <Box>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} mb={2} alignItems={{ md: 'center' }}>
         <Box sx={{ flex: 1 }}>
-          <Typography variant="h6" fontWeight={800}>Prospectos</Typography>
+          <Typography variant="h6" fontWeight={800}>Prospección</Typography>
           <Typography variant="body2" color="text.secondary">
-            La base de posibles clientes: se carga, se llama y cada uno termina en el CRM o rechazado con su motivo.
+            La base de posibles clientes: se carga, se llama y cada uno termina convertido en lead o rechazado con su motivo.
           </Typography>
         </Box>
         <Button variant="outlined" startIcon={<Download />} sx={{ textTransform: 'none' }}
@@ -308,7 +309,7 @@ function Detalle({ prospecto: p, onCerrar, onCambio, onEditar }: {
   const alCrm = useMutation({
     mutationFn: () => prospeccionApi.alCrm(p.id),
     onSuccess: r => {
-      listo(r.prospecto, r.ya_estaba ? `Ya estaba en el CRM como ${r.lead_codigo}` : `Pasó al CRM como lead ${r.lead_codigo}`)
+      listo(r.prospecto, r.ya_estaba ? `Ya era el lead ${r.lead_codigo}` : `Convertido en el lead ${r.lead_codigo}: sígalo en Leads`)
       qc.invalidateQueries({ queryKey: ['crm'] })
     },
     onError: e => toast.error(mensajeDeError(e)),
@@ -364,7 +365,7 @@ function Detalle({ prospecto: p, onCerrar, onCambio, onEditar }: {
         <Stack direction="row" spacing={1} mt={2}>
           {p.estado !== 'CONVERTIDO' && p.estado !== 'RECHAZADO' && (
             <Button variant="contained" color="success" startIcon={<Handshake />} disabled={alCrm.isPending}
-              onClick={() => alCrm.mutate()} sx={{ textTransform: 'none', fontWeight: 700 }}>Pasar al CRM</Button>
+              onClick={() => alCrm.mutate()} sx={{ textTransform: 'none', fontWeight: 700 }}>Convertir en lead</Button>
           )}
           {abierto && (
             <Button variant="outlined" color="inherit" startIcon={<ThumbDown />} onClick={() => setRechazo(true)}

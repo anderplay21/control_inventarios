@@ -27,6 +27,9 @@ type Seccion = { ruta: string; nombre: string; pagina: ComponentType }
 
 const GRUPOS: { titulo: string; secciones: Seccion[] }[] = [
   { titulo: 'Seguimiento', secciones: [
+    // El comienzo del embudo: la base de posibles clientes que se llaman. Es de
+    // la consola (no del portal): convierte en los leads de abajo.
+    { ruta: '/crm/prospectos', nombre: 'Prospección', pagina: lazy(() => import('./Prospeccion')) },
     { ruta: '/crm', nombre: 'Tablero', pagina: lazy(() => import('@/pages/CRMDashboard')) },
     { ruta: '/crm/leads', nombre: 'Leads', pagina: lazy(() => import('@/pages/CRMLeads')) },
     { ruta: '/crm/oportunidades', nombre: 'Oportunidades', pagina: lazy(() => import('@/pages/CRMOportunidades')) },
@@ -56,8 +59,8 @@ const CLAVE_RUTA = 'tw_admin_crm_ruta'
 const rutaGuardada = () => {
   try {
     const r = localStorage.getItem(CLAVE_RUTA)
-    return r && r.startsWith('/crm') ? r : '/crm/leads'
-  } catch { return '/crm/leads' }
+    return r && r.startsWith('/crm') ? r : '/crm/prospectos'
+  } catch { return '/crm/prospectos' }
 }
 
 /** La sección activa es la más larga que coincide (así /crm/reuniones/12 marca Reuniones). */

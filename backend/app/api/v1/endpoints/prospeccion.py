@@ -470,7 +470,7 @@ async def registrar_gestion(pid: int, data: GestionIn, db: AsyncSession = Depend
                             quien: Miembro = Depends(exigir("prospeccion.gestionar"))):
     p = await _uno(db, pid)
     if p.estado in ("CONVERTIDO",):
-        raise HTTPException(409, "Ya pasó al CRM: las gestiones siguen allá, en el lead " + (p.lead_codigo or ""))
+        raise HTTPException(409, "Ya es el lead " + (p.lead_codigo or "") + ": las gestiones siguen en Leads")
     if data.resultado and data.resultado not in RESULTADOS_GESTION:
         raise HTTPException(400, "Resultado inválido")
     ahora = datetime.utcnow()
@@ -498,10 +498,10 @@ async def cambiar_estado(pid: int, data: EstadoIn, db: AsyncSession = Depends(ge
     p = await _uno(db, pid)
     nuevo = data.estado.upper()
     if nuevo not in ("NUEVO", "EN_TRAMITE", "RECHAZADO"):
-        raise HTTPException(400, "Para pasarlo al CRM use «Pasar al CRM»; los estados posibles son "
+        raise HTTPException(400, "Para volverlo lead use «Convertir en lead»; los estados posibles son "
                                  "NUEVO, EN_TRAMITE y RECHAZADO")
     if p.estado == "CONVERTIDO":
-        raise HTTPException(409, "Ya pasó al CRM; se sigue trabajando allá")
+        raise HTTPException(409, "Ya es lead; se sigue trabajando en Leads")
     if nuevo == "RECHAZADO" and not (data.motivo or "").strip():
         raise HTTPException(400, "Indique el motivo del rechazo: sin él no se aprende nada de la base")
     if nuevo == p.estado:
@@ -533,7 +533,7 @@ async def pasar_al_crm(pid: int, db: AsyncSession = Depends(get_db_plataforma),
     """Lo crea como lead en el CRM de la operadora (sin duplicar) y lo marca CONVERTIDO."""
     p = await _uno(db, pid)
     if p.estado == "RECHAZADO":
-        raise HTTPException(409, "Está rechazado: reábralo antes de pasarlo al CRM")
+        raise HTTPException(409, "Está rechazado: reábralo antes de convertirlo en lead")
     esquema = (await db.execute(select(PlataformaCliente.esquema).where(
         PlataformaCliente.es_operador.is_(True)))).scalar()
     if not esquema:
@@ -576,7 +576,7 @@ async def pasar_al_crm(pid: int, db: AsyncSession = Depends(get_db_plataforma),
     p.proxima_accion, p.proxima_accion_en = None, None
     db.add(ProspeccionGestion(prospecto_id=p.id, tipo="CAMBIO_ESTADO", estado_antes=antes,
                               estado_despues="CONVERTIDO", autor=quien.usuario, cuando=datetime.utcnow(),
-                              nota=f"Pasó al CRM como lead {lead.codigo}"))
+                              nota=f"Convertido en el lead {lead.codigo}"))
     await db.commit()
     await db.refresh(p)
     return ProspectoEnCRM(prospecto=ProspectoOut.model_validate(p), lead_id=lead.id,
