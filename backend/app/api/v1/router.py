@@ -78,6 +78,8 @@ RUTAS = (
     ("eam_causa_raiz", "router", "eam"),
     # Mesa de ayuda y tablero del equipo.
     ("soporte", "router", None),
+    # Prospección: la base de posibles clientes de la operadora (consola).
+    ("prospeccion", "router", None),
     ("soporte_agil", "router", None),
     # Gestión de proyectos: `gestion` antes que `gestion_incidencias` (ambos en /gestion).
     ("gestion", "router", None),

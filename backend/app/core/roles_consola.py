@@ -44,6 +44,8 @@ PERMISOS: List[Permiso] = [
     Permiso("equipo.gestionar",    "Administrar el equipo de la consola y sus roles"),
     Permiso("bitacora.ver",        "Ver la bitácora de acciones"),
     Permiso("landing.editar",      "Editar el contenido de la página pública"),
+    Permiso("prospeccion.ver",     "Ver la base de prospectos"),
+    Permiso("prospeccion.gestionar", "Cargar prospectos, registrar gestiones y cambiarles el estado"),
 ]
 
 TODOS = tuple(p.clave for p in PERMISOS)
@@ -69,6 +71,8 @@ ROLES: List[Rol] = [
         ("empresas.ver", "empresas.crear", "empresas.editar", "empresas.modulos",
          "comercial.ver", "comercial.editar",
          "contabilidad.ver", "contabilidad.editar", "bitacora.ver",
+         # Comercial es quien llama a los prospectos.
+         "prospeccion.ver", "prospeccion.gestionar",
          # Comercial edita la pagina publica: es quien conoce el discurso de venta.
          "landing.editar")),
     Rol("SOPORTE", "Soporte técnico",
@@ -83,7 +87,7 @@ ROLES: List[Rol] = [
     Rol("CONSULTA", "Solo consulta",
         "Ve todo pero no cambia nada. Útil para dirección y auditoría.",
         ("empresas.ver", "comercial.ver", "contabilidad.ver",
-         "soporte.ver", "gestion.ver", "bitacora.ver")),
+         "soporte.ver", "gestion.ver", "bitacora.ver", "prospeccion.ver")),
 ]
 
 POR_CLAVE: Dict[str, Rol] = {r.clave: r for r in ROLES}

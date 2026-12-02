@@ -1496,3 +1496,133 @@ export const adminMovilApi = {
   dispositivos: () => api.get<DispositivoApkAdmin[]>('/plataforma/movil/dispositivos').then(r => r.data),
   revocarDispositivo: (id: number) => api.delete(`/plataforma/movil/dispositivos/${id}`),
 }
+
+/* ═══ Prospección: la base de posibles clientes ═══════════════════════════ */
+
+export type EstadoProspeccion = 'NUEVO' | 'EN_TRAMITE' | 'CONVERTIDO' | 'RECHAZADO'
+
+export interface ProspectoBase {
+  id: number
+  empresa: string
+  nit?: string | null
+  sector?: string | null
+  ciudad?: string | null
+  departamento?: string | null
+  pais?: string | null
+  direccion?: string | null
+  sitio_web?: string | null
+  tamano?: string | null
+  contacto?: string | null
+  cargo?: string | null
+  telefono?: string | null
+  correo?: string | null
+  fuente: string
+  lote?: string | null
+  referencia_externa?: string | null
+  datos_extra?: Record<string, unknown> | null
+  notas?: string | null
+  estado: EstadoProspeccion
+  asignado_a?: string | null
+  prioridad: 'ALTA' | 'MEDIA' | 'BAJA'
+  proxima_accion?: string | null
+  proxima_accion_en?: string | null
+  ultima_gestion_en?: string | null
+  gestiones: number
+  motivo_rechazo?: string | null
+  lead_codigo?: string | null
+  creado_por?: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ProspectoEditable = Partial<Pick<ProspectoBase,
+  'empresa' | 'nit' | 'sector' | 'ciudad' | 'departamento' | 'pais' | 'direccion' | 'sitio_web' | 'tamano' |
+  'contacto' | 'cargo' | 'telefono' | 'correo' | 'notas' | 'asignado_a' | 'prioridad' | 'proxima_accion' |
+  'proxima_accion_en' | 'referencia_externa'>>
+
+export interface GestionProspecto {
+  id: number
+  tipo: string
+  resultado?: string | null
+  nota?: string | null
+  estado_antes?: string | null
+  estado_despues?: string | null
+  autor?: string | null
+  cuando: string
+}
+
+export interface ResumenProspeccion {
+  por_estado: Record<EstadoProspeccion, number>
+  vencidos: number
+  lotes: { lote: string; fuente: string; total: number; abiertos: number }[]
+  asignados: string[]
+  rechazos: { motivo: string | null; total: number }[]
+  catalogos: { motivos_rechazo: string[]; fuentes: string[]; tipos_gestion: string[]; resultados: string[] }
+}
+
+export interface ResultadoCargue {
+  simulado: boolean
+  recibidas: number
+  creadas: number
+  ids: number[]
+  duplicadas: { fila: number; empresa?: string; motivo: string; existente_id?: number; existente?: string }[]
+  invalidas: { fila: number; empresa?: string; motivo: string }[]
+  muestra: Record<string, string | null>[]
+  columnas_reconocidas?: string[]
+  columnas_ignoradas?: string[]
+}
+
+export interface FiltroProspeccion {
+  estado?: EstadoProspeccion | ''
+  buscar?: string
+  ciudad?: string
+  sector?: string
+  fuente?: string
+  lote?: string
+  asignado?: string
+  vencidos?: boolean
+}
+
+const limpioFiltro = (f: FiltroProspeccion) =>
+  Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== undefined && v !== false))
+
+async function bajarArchivo(ruta: string, params: Record<string, unknown>, nombre: string) {
+  const r = await api.get(ruta, { params, responseType: 'blob' })
+  const sugerido = /filename="?([^"]+)"?/.exec(String(r.headers['content-disposition'] ?? ''))?.[1]
+  const url = URL.createObjectURL(r.data as Blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = sugerido || nombre
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 4000)
+}
+
+export const prospeccionApi = {
+  listar: (f: FiltroProspeccion, limite = 50, desplazamiento = 0) =>
+    api.get<{ total: number; filas: ProspectoBase[] }>('/prospeccion',
+      { params: { ...limpioFiltro(f), limite, desplazamiento } }).then(r => r.data),
+  resumen: () => api.get<ResumenProspeccion>('/prospeccion/resumen').then(r => r.data),
+  gestiones: (id: number) => api.get<GestionProspecto[]>(`/prospeccion/${id}/gestiones`).then(r => r.data),
+  crear: (d: ProspectoEditable) => api.post<ProspectoBase>('/prospeccion', d).then(r => r.data),
+  editar: (id: number, d: ProspectoEditable) => api.put<ProspectoBase>(`/prospeccion/${id}`, d).then(r => r.data),
+  gestionar: (id: number, d: { tipo: string; resultado?: string | null; nota?: string | null
+                               proxima_accion?: string | null; proxima_accion_en?: string | null }) =>
+    api.post<ProspectoBase>(`/prospeccion/${id}/gestiones`, d).then(r => r.data),
+  estado: (id: number, estado: EstadoProspeccion, motivo?: string, nota?: string) =>
+    api.post<ProspectoBase>(`/prospeccion/${id}/estado`, { estado, motivo, nota }).then(r => r.data),
+  alCrm: (id: number) =>
+    api.post<{ prospecto: ProspectoBase; lead_id: number; lead_codigo: string; ya_estaba: boolean }>(
+      `/prospeccion/${id}/crm`).then(r => r.data),
+  eliminar: (id: number) => api.delete(`/prospeccion/${id}`),
+  cargarArchivo: (archivo: File, lote: string, simular: boolean) => {
+    const fd = new FormData()
+    fd.append('archivo', archivo)
+    if (lote) fd.append('lote', lote)
+    fd.append('simular', String(simular))
+    return api.post<ResultadoCargue>('/prospeccion/importar/archivo', fd,
+      { headers: { 'Content-Type': 'multipart/form-data' } }).then(r => r.data)
+  },
+  plantilla: () => bajarArchivo('/prospeccion/plantilla', {}, 'plantilla-prospectos.xlsx'),
+  exportar: (f: FiltroProspeccion) => bajarArchivo('/prospeccion/exportar', limpioFiltro(f), 'prospectos.xlsx'),
+}
+

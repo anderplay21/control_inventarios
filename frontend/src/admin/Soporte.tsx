@@ -315,7 +315,7 @@ function Ficha({ id, onVolver }: { id: number; onVolver: () => void }) {
 
 // ─── Cola ─────────────────────────────────────────────────────────────────────
 
-const VISTAS = ['Cola', 'Tablero', 'Backlog y sprints', 'Métricas', 'Prospectos'] as const
+const VISTAS = ['Cola', 'Tablero', 'Backlog y sprints', 'Métricas', 'Solicitudes web'] as const
 
 export default function Soporte() {
   const [vista, setVista] = useState(0)
