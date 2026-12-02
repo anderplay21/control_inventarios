@@ -1,13 +1,13 @@
 /**
  * Navegación principal por pestañas inferiores de TittanAdmin.
  *
- * Incluye: Estatus, Empresas, Operación (Soporte/Fallos/Proyectos),
+ * Incluye: Estatus, Empresas, Prospección (llamar a posibles clientes), Operación (Soporte/Fallos/Proyectos),
  * Automatizaciones (Telegram/WhatsApp) y Copiloto IA.
  */
 import { Redirect, Tabs } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Activity, BellRing, Building2, LifeBuoy, Sparkles } from 'lucide-react-native'
+import { Activity, BellRing, Building2, Contact, LifeBuoy, Sparkles } from 'lucide-react-native'
 import { ESPACIO, FUENTE, RADIO, useTema } from '@/diseno'
 import { useSesionAdmin } from '@/datos/adminSesion'
 
@@ -51,6 +51,13 @@ export default function AdminTabsLayout() {
         options={{
           title: 'Empresas',
           tabBarIcon: ({ color: c, size }) => <Building2 size={size - 2} color={c} strokeWidth={2.2} />,
+        }}
+      />
+      <Tabs.Screen
+        name="prospeccion"
+        options={{
+          title: 'Prospección',
+          tabBarIcon: ({ color: c, size }) => <Contact size={size - 2} color={c} strokeWidth={2.2} />,
         }}
       />
       <Tabs.Screen

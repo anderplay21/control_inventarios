@@ -20,7 +20,7 @@ import {
 } from '@mui/material'
 import Grid from '@mui/material/Grid2'
 import {
-  Add, Call, Close, DeleteOutline, Download, Edit, Email, EventBusy, FileUpload, Handshake, Language,
+  Add, Call, Close, ContentCopy, DeleteOutline, Download, Edit, Email, EventBusy, FileUpload, Handshake, Key, Language,
   Replay, Search, ThumbDown, WhatsApp,
 } from '@mui/icons-material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -28,7 +28,7 @@ import toast from 'react-hot-toast'
 import { ACENTO, ESTADO, PALETA } from '@/config/marca'
 import {
   mensajeDeError, prospeccionApi, type EstadoProspeccion, type FiltroProspeccion, type GestionProspecto,
-  type ProspectoBase, type ProspectoEditable, type ResultadoCargue,
+  type LlaveApi, type ProspectoBase, type ProspectoEditable, type ResultadoCargue,
 } from './api'
 
 const ESTADOS: { clave: EstadoProspeccion; nombre: string; plural: string; color: string }[] = [
@@ -91,6 +91,7 @@ export default function Prospeccion() {
   const [abierto, setAbierto] = useState<ProspectoBase | null>(null)
   const [editando, setEditando] = useState<ProspectoBase | 'nuevo' | null>(null)
   const [cargando, setCargando] = useState(false)
+  const [conexion, setConexion] = useState(false)
 
   const resumen = useQuery({ queryKey: ['prospeccion', 'resumen'], queryFn: prospeccionApi.resumen })
   const lista = useQuery({
@@ -114,6 +115,10 @@ export default function Prospeccion() {
         <Button variant="outlined" startIcon={<Download />} sx={{ textTransform: 'none' }}
           onClick={() => prospeccionApi.exportar(filtro).catch(e => toast.error(mensajeDeError(e)))}>
           Exportar
+        </Button>
+        <Button variant="outlined" startIcon={<Key />} sx={{ textTransform: 'none' }}
+          onClick={() => setConexion(true)}>
+          Conexión por API
         </Button>
         <Button variant="outlined" startIcon={<FileUpload />} sx={{ textTransform: 'none' }}
           onClick={() => setCargando(true)}>
@@ -270,6 +275,7 @@ export default function Prospeccion() {
           onListo={p => { setEditando(null); refrescar(); setAbierto(p) }} />
       )}
       {cargando && <Cargue onCerrar={() => setCargando(false)} onListo={() => { setCargando(false); refrescar() }} />}
+      {conexion && <Conexion onCerrar={() => { setConexion(false); refrescar() }} />}
     </Box>
   )
 }
@@ -676,6 +682,126 @@ function Cargue({ onCerrar, onListo }: { onCerrar: () => void; onListo: () => vo
             Cargar {revision.creadas} prospecto(s)
           </Button>
         )}
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+/* ─── Conexión por API: llaves para el cargue automático ─────────────────── */
+
+// La consola vive en administrador.*; la API pública, en app.*.
+const URL_ENTRADA = `${window.location.origin.replace('://administrador.', '://app.')}/api/v1/prospeccion/entrada`
+
+function Conexion({ onCerrar }: { onCerrar: () => void }) {
+  const qc = useQueryClient()
+  const llaves = useQuery({ queryKey: ['prospeccion', 'llaves'], queryFn: prospeccionApi.llaves })
+  const [nombre, setNombre] = useState('')
+  const [nueva, setNueva] = useState<string | null>(null)
+  const crear = useMutation({
+    mutationFn: () => prospeccionApi.crearLlave(nombre.trim()),
+    onSuccess: r => { setNueva(r.llave); setNombre(''); qc.invalidateQueries({ queryKey: ['prospeccion', 'llaves'] }) },
+    onError: e => toast.error(mensajeDeError(e)),
+  })
+  const revocar = useMutation({
+    mutationFn: (id: number) => prospeccionApi.revocarLlave(id),
+    onSuccess: () => {
+      toast.success('Llave revocada: deja de funcionar de inmediato')
+      qc.invalidateQueries({ queryKey: ['prospeccion', 'llaves'] })
+    },
+    onError: e => toast.error(mensajeDeError(e)),
+  })
+  const copiar = (t: string) => navigator.clipboard.writeText(t).then(() => toast.success('Copiado'))
+  const ejemplo = [
+    `curl -X POST ${URL_ENTRADA} \\`,
+    '  -H "Content-Type: application/json" \\',
+    `  -H "X-Api-Key: ${nueva ?? 'twp_...'}" \\`,
+    `  -d '{"fuente": "IA", "lote": "Transportadoras Antioquia", "simular": false,`,
+    '       "filas": [{"empresa": "Transportes Andinos SAS", "nit": "900555111-2",',
+    '                  "contacto": "Laura Gómez", "telefono": "3104445566",',
+    `                  "correo": "laura@andinos.co", "ciudad": "Medellín"}]}'`,
+  ].join('\n')
+
+  return (
+    <Dialog open onClose={onCerrar} maxWidth="md" fullWidth>
+      <DialogTitle>Conexión por API</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color="text.secondary" mb={2}>
+          Para que un programa (por ejemplo, el buscador con IA) cargue prospectos solo, sin el usuario ni la clave de una
+          persona. La llave únicamente sirve para <b>cargar</b> prospectos: no lee nada más de la consola. Si se filtra,
+          revóquela y cree otra. Los prospectos llegan como «Nuevos», con el nombre de la llave como autor.
+        </Typography>
+
+        {nueva ? (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            <Typography variant="body2" fontWeight={700} mb={0.5}>Copie la llave ahora: no se vuelve a mostrar.</Typography>
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <Box component="code" sx={{ fontSize: 13, wordBreak: 'break-all', bgcolor: PALETA.lienzo, px: 1, py: 0.5, borderRadius: 1 }}>
+                {nueva}
+              </Box>
+              <IconButton size="small" onClick={() => copiar(nueva)}><ContentCopy fontSize="small" /></IconButton>
+            </Stack>
+          </Alert>
+        ) : (
+          <Stack direction="row" spacing={1.5} mb={2}>
+            <TextField size="small" fullWidth label="Nombre de la llave" placeholder="Buscador IA, integración Zapier…"
+              value={nombre} onChange={e => setNombre(e.target.value)} />
+            <Button variant="contained" startIcon={<Key />} disabled={nombre.trim().length < 3 || crear.isPending}
+              onClick={() => crear.mutate()} sx={{ textTransform: 'none', fontWeight: 700, flexShrink: 0 }}>Crear llave</Button>
+          </Stack>
+        )}
+
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              {['LLAVE', 'CREADA', 'ÚLTIMO USO', 'ENVÍOS', 'CARGADOS', ''].map(t =>
+                <TableCell key={t} sx={{ fontWeight: 700, fontSize: 11, color: PALETA.grafito }}>{t}</TableCell>)}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {(llaves.data ?? []).map((l: LlaveApi) => (
+              <TableRow key={l.id} sx={{ opacity: l.activa ? 1 : 0.55 }}>
+                <TableCell>
+                  <Typography variant="body2" fontWeight={700}>{l.nombre}</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>{l.prefijo}…</Typography>
+                </TableCell>
+                <TableCell><Typography variant="caption">{corta(l.created_at)}{l.creada_por ? ` · ${l.creada_por}` : ''}</Typography></TableCell>
+                <TableCell><Typography variant="caption">{l.ultimo_uso ? corta(l.ultimo_uso) : 'Nunca'}</Typography></TableCell>
+                <TableCell>{l.usos}</TableCell>
+                <TableCell>{l.filas_cargadas}</TableCell>
+                <TableCell align="right">
+                  {l.activa ? (
+                    <Button size="small" color="error" disabled={revocar.isPending} sx={{ textTransform: 'none' }}
+                      onClick={() => { if (confirm(`¿Revocar «${l.nombre}»? Deja de funcionar de inmediato.`)) revocar.mutate(l.id) }}>
+                      Revocar
+                    </Button>
+                  ) : <Typography variant="caption" color="text.secondary">Revocada {corta(l.revocada_en)}</Typography>}
+                </TableCell>
+              </TableRow>
+            ))}
+            {!llaves.isLoading && !llaves.data?.length && (
+              <TableRow><TableCell colSpan={6}><Typography variant="caption" color="text.secondary">Todavía no hay llaves.</Typography></TableCell></TableRow>
+            )}
+          </TableBody>
+        </Table>
+
+        <Typography variant="subtitle2" fontWeight={800} mt={2.5} mb={0.75}>Cómo se usa</Typography>
+        <Typography variant="body2" color="text.secondary" mb={1}>
+          Un <code>POST</code> a <code>{URL_ENTRADA}</code> con la cabecera <code>X-Api-Key</code>. Hasta 5.000 filas por
+          envío; los nombres de columna son flexibles (empresa o razon_social, telefono o celular, correo o email…) y lo que
+          no se reconoce se guarda aparte. Con <code>"simular": true</code> responde qué pasaría sin guardar. No se
+          duplica: NIT, correo o teléfono repetidos se saltan y se informan.
+        </Typography>
+        <Box sx={{ position: 'relative' }}>
+          <Box component="pre" sx={{ m: 0, p: 1.5, bgcolor: PALETA.tinta, color: '#E5E5E5', borderRadius: 2, fontSize: 12, overflowX: 'auto' }}>
+            {ejemplo}
+          </Box>
+          <IconButton size="small" onClick={() => copiar(ejemplo)} sx={{ position: 'absolute', top: 6, right: 6, color: '#E5E5E5' }}>
+            <ContentCopy fontSize="small" />
+          </IconButton>
+        </Box>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onCerrar} sx={{ textTransform: 'none' }}>Cerrar</Button>
       </DialogActions>
     </Dialog>
   )

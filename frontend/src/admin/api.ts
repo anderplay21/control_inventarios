@@ -1624,5 +1624,23 @@ export const prospeccionApi = {
   },
   plantilla: () => bajarArchivo('/prospeccion/plantilla', {}, 'plantilla-prospectos.xlsx'),
   exportar: (f: FiltroProspeccion) => bajarArchivo('/prospeccion/exportar', limpioFiltro(f), 'prospectos.xlsx'),
+  llaves: () => api.get<LlaveApi[]>('/prospeccion/llaves').then(r => r.data),
+  crearLlave: (nombre: string) =>
+    api.post<LlaveApi & { llave: string }>('/prospeccion/llaves', { nombre }).then(r => r.data),
+  revocarLlave: (id: number) => api.delete<LlaveApi>(`/prospeccion/llaves/${id}`).then(r => r.data),
+}
+
+export interface LlaveApi {
+  id: number
+  nombre: string
+  prefijo: string
+  activa: boolean
+  creada_por?: string | null
+  created_at: string
+  ultimo_uso?: string | null
+  usos: number
+  filas_cargadas: number
+  revocada_por?: string | null
+  revocada_en?: string | null
 }
 

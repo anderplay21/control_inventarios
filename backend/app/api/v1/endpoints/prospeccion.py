@@ -24,7 +24,10 @@ import unicodedata
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
+import hashlib
+import secrets
+
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,7 +38,7 @@ from app.infrastructure.models.crm import CRMLead, EstadoLeadEnum
 from app.infrastructure.models.plataforma import PlataformaCliente
 from app.infrastructure.models.prospeccion import (
     ESTADOS_PROSPECCION, FUENTES, MOTIVOS_RECHAZO, RESULTADOS_GESTION, TIPOS_GESTION,
-    ProspeccionContacto, ProspeccionGestion,
+    ProspeccionContacto, ProspeccionGestion, ProspeccionLlave,
 )
 
 router = APIRouter(prefix="/prospeccion", tags=["Consola · Prospección"])
@@ -705,3 +708,104 @@ async def exportar(
                     media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="prospectos-{datetime.now():%Y%m%d}.xlsx"',
                              "Access-Control-Expose-Headers": "Content-Disposition"})
+
+
+# ─── Llaves de API: el cargue automático sin sesión ──────────────────────────
+#
+# Un robot no debe entrar con la clave de una persona: la sesión de la consola
+# se cierra a los diez minutos, y si esa persona cambia la clave o se va, el
+# cargue se cae sin que nadie lo note. La llave es de la integración, abre UNA
+# sola ruta (cargar prospectos) y se revoca sin tocar a nadie.
+
+PREFIJO_LLAVE = "twp_"
+
+
+def _huella_llave(llave: str) -> str:
+    return hashlib.sha256(llave.encode()).hexdigest()
+
+
+class LlaveOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    nombre: str
+    prefijo: str
+    activa: bool
+    creada_por: Optional[str] = None
+    created_at: datetime
+    ultimo_uso: Optional[datetime] = None
+    usos: int
+    filas_cargadas: int
+    revocada_por: Optional[str] = None
+    revocada_en: Optional[datetime] = None
+
+
+class LlaveNueva(LlaveOut):
+    llave: str
+
+
+class LlaveIn(BaseModel):
+    nombre: str = Field(min_length=3, max_length=80)
+
+
+@router.get("/llaves", response_model=List[LlaveOut])
+async def llaves(db: AsyncSession = Depends(get_db_plataforma),
+                 _: Miembro = Depends(exigir("prospeccion.gestionar"))):
+    return (await db.execute(select(ProspeccionLlave).order_by(
+        ProspeccionLlave.activa.desc(), ProspeccionLlave.id.desc()))).scalars().all()
+
+
+@router.post("/llaves", response_model=LlaveNueva, status_code=201)
+async def crear_llave(data: LlaveIn, db: AsyncSession = Depends(get_db_plataforma),
+                      quien: Miembro = Depends(exigir("prospeccion.gestionar"))):
+    """Crea una llave. Se devuelve completa UNA sola vez: en la base queda su huella."""
+    llave = PREFIJO_LLAVE + secrets.token_urlsafe(32)
+    fila = ProspeccionLlave(nombre=data.nombre.strip(), prefijo=llave[:12], huella=_huella_llave(llave),
+                            activa=True, creada_por=quien.usuario, usos=0, filas_cargadas=0)
+    db.add(fila)
+    await db.commit()
+    await db.refresh(fila)
+    return LlaveNueva(**LlaveOut.model_validate(fila).model_dump(), llave=llave)
+
+
+@router.delete("/llaves/{lid}", response_model=LlaveOut)
+async def revocar_llave(lid: int, db: AsyncSession = Depends(get_db_plataforma),
+                        quien: Miembro = Depends(exigir("prospeccion.gestionar"))):
+    fila = await db.get(ProspeccionLlave, lid)
+    if not fila:
+        raise HTTPException(404, "Esa llave no existe")
+    if fila.activa:
+        fila.activa = False
+        fila.revocada_por = quien.usuario
+        fila.revocada_en = datetime.utcnow()
+        await db.commit()
+        await db.refresh(fila)
+    return fila
+
+
+@router.post("/entrada")
+async def entrada(data: ImportarIn, x_api_key: Optional[str] = Header(None, alias="X-Api-Key"),
+                  db: AsyncSession = Depends(get_db_plataforma)):
+    """Cargue de prospectos con llave de API, sin sesión.
+
+    Cabecera `X-Api-Key: twp_…` y el mismo cuerpo que `/importar`:
+    `{"fuente": "IA", "lote": "…", "simular": false, "filas": [{…}, …]}`.
+    Responde cuántas entraron, cuáles se saltaron por repetidas y cuáles no
+    traían cómo contactarse.
+    """
+    llave = (x_api_key or "").strip()
+    fila = None
+    if llave.startswith(PREFIJO_LLAVE):
+        fila = (await db.execute(select(ProspeccionLlave).where(
+            ProspeccionLlave.huella == _huella_llave(llave)))).scalar_one_or_none()
+    if not fila or not fila.activa:
+        # El mismo mensaje para «no existe» y «revocada»: no se le confirma a un
+        # tercero que adivinó el formato.
+        raise HTTPException(401, "Llave de API inválida o revocada")
+    r = await importar_filas(db, data.filas, data.fuente, data.lote, f"API · {fila.nombre}", data.simular)
+    fila.ultimo_uso = datetime.utcnow()
+    fila.usos = (fila.usos or 0) + 1
+    if not data.simular:
+        fila.filas_cargadas = (fila.filas_cargadas or 0) + r["creadas"]
+    await db.commit()
+    return r
+

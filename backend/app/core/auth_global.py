@@ -39,6 +39,10 @@ RUTAS_PUBLICAS = (
     # cliente y no tiene con que iniciar sesion. Solo guarda la solicitud, con
     # campo trampa y limite de envios por IP; no devuelve datos de nadie.
     "/api/v1/landing/contacto",
+    # Cargue de prospectos por llave de API (el buscador con IA): no hay
+    # usuario. La llave se valida en el endpoint, solo deja CARGAR prospectos
+    # y se puede revocar desde la consola (CRM → Prospección).
+    "/api/v1/prospeccion/entrada",
     # El reporte de una pantalla que se rompio. Va sin sesion a proposito: los
     # fallos que mas importa registrar son justamente los que ocurren cuando
     # algo va mal —una sesion a medias, un token ilegible, la propia pantalla de

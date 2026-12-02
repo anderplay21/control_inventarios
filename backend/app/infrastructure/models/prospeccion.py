@@ -109,3 +109,27 @@ class ProspeccionGestion(Base, TimestampMixin):
     estado_despues = sa.Column(sa.String(20))
     autor        = sa.Column(sa.String(80))
     cuando       = sa.Column(sa.DateTime, nullable=False)
+
+
+class ProspeccionLlave(Base, TimestampMixin):
+    """Una llave de API para cargar prospectos sin sesión (el buscador con IA).
+
+    Solo abre `POST /prospeccion/entrada`: no lee nada ni toca nada más. Se
+    guarda la huella SHA-256, nunca la llave; se muestra una sola vez al crearla.
+    """
+
+    __tablename__ = "prospeccion_llave"
+    __table_args__ = {"schema": ESQUEMA_PLATAFORMA}
+
+    id         = sa.Column(sa.Integer, primary_key=True, index=True)
+    nombre     = sa.Column(sa.String(80), nullable=False)
+    prefijo    = sa.Column(sa.String(16), nullable=False)      # para reconocerla en la lista
+    huella     = sa.Column(sa.String(64), nullable=False, unique=True)
+    activa     = sa.Column(sa.Boolean, nullable=False, default=True)
+    creada_por = sa.Column(sa.String(80))
+    ultimo_uso = sa.Column(sa.DateTime)
+    usos       = sa.Column(sa.Integer, nullable=False, default=0)
+    filas_cargadas = sa.Column(sa.Integer, nullable=False, default=0)
+    revocada_por = sa.Column(sa.String(80))
+    revocada_en  = sa.Column(sa.DateTime)
+
