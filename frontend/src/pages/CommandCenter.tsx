@@ -86,7 +86,7 @@ export default function CommandCenter() {
   // ── Dashboard con iframe Power BI ───────────────────────────────────────
   return (
     <Layout title={dashboard.shortLabel} noPadding>
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <Box data-tour="command.tablero" sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {/* Barra superior con nombre completo y enlace externo */}
         <Box
           sx={{

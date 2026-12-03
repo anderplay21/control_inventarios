@@ -1882,7 +1882,7 @@ export default function EAMNeumaticos() {
             </Box>
           </Stack>
           {[0, 2, 6].includes(tab) && (
-            <ButtonGroup variant="contained" disableElevation sx={{ borderRadius: 2, '& .MuiButton-root': { bgcolor: EAM_COLOR, '&:hover': { bgcolor: EAM_DARK } } }}>
+            <ButtonGroup data-tour="eam.llantas-nuevo" variant="contained" disableElevation sx={{ borderRadius: 2, '& .MuiButton-root': { bgcolor: EAM_COLOR, '&:hover': { bgcolor: EAM_DARK } } }}>
               <Button startIcon={<AddIcon />} onClick={() => setNuevoOpen(true)} sx={{ textTransform: 'none', fontWeight: 700 }}>
                 Registrar llanta
               </Button>
@@ -1893,7 +1893,7 @@ export default function EAMNeumaticos() {
           )}
         </Stack>
 
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2, borderBottom: '1px solid #E5E7EB', '& .Mui-selected': { color: EAM_COLOR }, '& .MuiTabs-indicator': { bgcolor: EAM_COLOR } }}>
+        <Tabs data-tour="eam.llantas-tabs" value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2, borderBottom: '1px solid #E5E7EB', '& .Mui-selected': { color: EAM_COLOR }, '& .MuiTabs-indicator': { bgcolor: EAM_COLOR } }}>
           <Tab icon={<DirectionsCar sx={{ fontSize: 18 }} />} iconPosition="start" label="Llantas por Vehículo" sx={{ textTransform: 'none', fontWeight: 600 }} />
           <Tab icon={<Straighten sx={{ fontSize: 18 }} />} iconPosition="start" label="Inspecciones" sx={{ textTransform: 'none', fontWeight: 600 }} />
           <Tab icon={<WarehouseIcon sx={{ fontSize: 18 }} />} iconPosition="start" label={`Bodega (${almacen.length})`} sx={{ textTransform: 'none', fontWeight: 600 }} />

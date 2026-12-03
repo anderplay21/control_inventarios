@@ -300,7 +300,7 @@ export default function WMSDashboard() {
 
   return (
     <Layout title="WMS — Dashboard Ejecutivo">
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box data-tour="wms.tablero" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
 
         {/* Header */}
         <Stack direction="row" alignItems="center" spacing={1.5}>

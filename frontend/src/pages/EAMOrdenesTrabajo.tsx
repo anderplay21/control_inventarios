@@ -23,6 +23,7 @@ import {
   Build, Inventory2, WarningAmber, PlaylistAdd,
 } from '@mui/icons-material'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { marcarHito } from '@/components/primerosPasos/usePrimerosPasos'
 import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { useSearchParams } from 'react-router-dom'
@@ -970,6 +971,7 @@ export default function EAMOrdenesTrabajo() {
   const mutCrear = useMutation({
     mutationFn: () => api.post('/eam/ots', cuerpoDe(form, trabajos, repuestos)).then(r => r.data),
     onSuccess: (ot: OT) => {
+      marcarHito('eam.primera_ot_creada')
       toast.success(`OT ${ot.numero} creada`)
       invalidar()
       setForm(nuevoFormulario()); setTrabajos([]); setRepuestos([])
@@ -1114,13 +1116,13 @@ export default function EAMOrdenesTrabajo() {
               </Typography>
             </Box>
           </Box>
-          <Button startIcon={<Add />} variant="contained" onClick={() => setTab(2)}
+          <Button data-tour="eam.nueva-ot" startIcon={<Add />} variant="contained" onClick={() => setTab(2)}
             sx={{ bgcolor: EAM_COLOR, '&:hover': { bgcolor: EAM_DARK }, borderRadius: 2 }}>
             Nueva OT
           </Button>
         </Box>
 
-        <Grid container spacing={2} sx={{ mb: 3 }}>
+        <Grid data-tour="eam.ot-kpis" container spacing={2} sx={{ mb: 3 }}>
           {kpis.map(k => (
             <Grid key={k.label} size={{ xs: 6, md: 3 }}>
               <Card sx={{ border: `1px solid ${k.color}44`, borderRadius: 2 }}>

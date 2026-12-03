@@ -522,6 +522,7 @@ export default function ERPContabilidad() {
         <Card sx={{ borderRadius: 2, overflow: 'hidden' }}>
           <Box sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: alpha(ERP_COLOR, 0.03) }}>
             <Tabs
+              data-tour="erp.contabilidad-tabs"
               variant="scrollable"
               scrollButtons="auto"
               value={tabValue}
@@ -580,6 +581,7 @@ export default function ERPContabilidad() {
                   <Box sx={{ ml: 'auto', display: 'flex', gap: 1, alignItems: 'center' }}>
                     <AccionesCatalogo empresaId={empresaId} />
                     <Button
+                      data-tour="erp.nueva-cuenta"
                       variant="contained"
                       startIcon={<Add />}
                       onClick={() => setOpenNewCuenta(true)}
@@ -700,6 +702,7 @@ export default function ERPContabilidad() {
                   </FormControl>
                   <Box sx={{ ml: 'auto' }}>
                     <Button
+                      data-tour="erp.nuevo-comprobante"
                       variant="contained"
                       startIcon={<Add />}
                       onClick={() => setOpenNewComprobante(true)}

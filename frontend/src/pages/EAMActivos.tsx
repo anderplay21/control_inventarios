@@ -7,6 +7,7 @@ import {
 } from '@mui/material'
 import Grid from '@mui/material/Grid2'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { marcarHito } from '@/components/primerosPasos/usePrimerosPasos'
 import toast from 'react-hot-toast'
 import { apiClient } from '@/api/client'
 import {
@@ -860,6 +861,7 @@ export default function EAMActivos() {
         ? apiClient.put(`/eam/activos/${editando.id}`, payload).then(r => r.data)
         : apiClient.post('/eam/activos', payload).then(r => r.data),
     onSuccess: () => {
+      if (!editando) marcarHito('eam.primer_activo_creado')
       toast.success(editando ? 'Activo actualizado' : 'Activo creado')
       invalidar(); setDialogOpen(false); setEditando(null)
     },
@@ -981,6 +983,7 @@ export default function EAMActivos() {
                 ))}
               </TextField>
               <Button
+                data-tour="eam.crear-activo"
                 variant="contained" startIcon={<AddIcon />} onClick={abrirCrear}
                 sx={{ bgcolor: EAM_COLOR, '&:hover': { bgcolor: EAM_DARK }, textTransform: 'none', fontWeight: 700, borderRadius: '10px', whiteSpace: 'nowrap' }}
               >
@@ -994,6 +997,7 @@ export default function EAMActivos() {
 
             {/* Table */}
             <Paper
+              data-tour="eam.activos-lista"
               elevation={0}
               sx={{ bgcolor: '#FFFFFF', border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', overflow: 'hidden' }}
             >

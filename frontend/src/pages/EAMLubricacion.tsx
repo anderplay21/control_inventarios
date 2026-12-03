@@ -290,14 +290,14 @@ export default function EAMLubricacion() {
           </Box>
           {/* Registrar una muestra es lo que más se hace en esta pantalla, así
               que va primero y con nombre propio. */}
-          <Button startIcon={<Science />} variant="contained"
+          <Button data-tour="eam.lube-registrar" startIcon={<Science />} variant="contained"
             disabled={compartimentos.length === 0}
             onClick={() => setEligiendo(true)}
             sx={{ textTransform: 'none', fontWeight: 700 }}>
             Registrar muestra
           </Button>
           <CargueMuestras onListo={refrescar} />
-          <Button startIcon={<Insights />} variant="outlined"
+          <Button data-tour="eam.lube-reportes" startIcon={<Insights />} variant="outlined"
             onClick={() => navigate('/eam/lubricacion/reportes')}
             sx={{ textTransform: 'none' }}>
             Interpretación y tablero

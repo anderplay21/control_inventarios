@@ -16,6 +16,7 @@ import { Box, Typography, Chip, InputBase, alpha } from '@mui/material'
 import Grid from '@mui/material/Grid2'
 import { Whatshot, Search, TrendingUp, AcUnit, Thermostat } from '@mui/icons-material'
 import { useQuery } from '@tanstack/react-query'
+import { marcarHito } from '@/components/primerosPasos/usePrimerosPasos'
 import { Layout } from '@/components/layout/Layout'
 import { crmApi, type Lead } from '@/api/crm'
 import { useCrud } from '@/components/datos/useCrud'
@@ -104,7 +105,11 @@ export default function CRMLeads() {
   const crud = useCrud<Lead>({
     nombre: 'prospecto', campos,
     titulo: l => `${l.codigo} · ${l.empresa}`,
-    crear: d => crmApi.crearLead(d),
+    crear: async d => {
+      const res = await crmApi.crearLead(d)
+      marcarHito('crm.primer_prospecto')
+      return res
+    },
     editar: (id, d) => crmApi.editarLead(id, d),
     eliminar: id => crmApi.borrarLead(id),
     consecuencia: () =>
@@ -153,7 +158,9 @@ export default function CRMLeads() {
               Clasificación por puntaje y entrada del embudo
             </Typography>
           </Box>
-          <crud.BotonNuevo />
+          <Box data-tour="crm.nuevo-lead">
+            <crud.BotonNuevo />
+          </Box>
         </Box>
 
         <Grid container spacing={2} sx={{ mb: 3 }}>

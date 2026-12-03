@@ -16,6 +16,7 @@ import {
 import Grid from '@mui/material/Grid2'
 import { PointOfSale, Search, Add, Remove, Delete, Print, Person, Payments } from '@mui/icons-material'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { marcarHito } from '@/components/primerosPasos/usePrimerosPasos'
 import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { pos, pesos, type ProductoCatalogo, type Venta } from '@/api/pos'
@@ -126,6 +127,7 @@ export default function POSVenta() {
         cliente: { nombre: cliente.nombre || undefined, documento: cliente.documento || undefined, email: cliente.email || undefined },
       })
       setCobrar(false); setCarrito([]); setCliente({ nombre: '', documento: '', email: '' }); setTicket(v)
+      marcarHito('pos.primera_venta')
       qc.invalidateQueries({ queryKey: ['pos'] })
       toast.success(`Venta ${v.numero} registrada`)
     } catch (e) { toast.error(errorApi(e, 'No se pudo registrar la venta')) }
@@ -211,7 +213,7 @@ export default function POSVenta() {
                 <Grid size={6}><TextField size="small" fullWidth label="Nombre" value={cliente.nombre} onChange={e => setCliente({ ...cliente, nombre: e.target.value })} /></Grid>
                 <Grid size={12}><TextField size="small" fullWidth label="Correo para la factura" value={cliente.email} onChange={e => setCliente({ ...cliente, email: e.target.value })} /></Grid>
               </Grid>
-              <Button fullWidth size="large" variant="contained" startIcon={<Payments />} disabled={!carrito.length || (!!cliente.documento && !cliente.nombre)}
+              <Button data-tour="pos.cobrar" fullWidth size="large" variant="contained" startIcon={<Payments />} disabled={!carrito.length || (!!cliente.documento && !cliente.nombre)}
                 onClick={abrirCobro} sx={{ mt: 2, bgcolor: COLOR, py: 1.3, fontSize: 16, fontWeight: 800 }}>Cobrar {pesos(totales.total)}</Button>
               {!!cliente.documento && !cliente.nombre && <Typography sx={{ fontSize: 11.5, color: '#DC2626', mt: 0.5 }}>Con documento, escriba también el nombre.</Typography>}
             </Paper>

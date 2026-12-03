@@ -117,7 +117,7 @@ export default function EAMDashboard() {
   return (
     <Layout title="Tablero de mantenimiento">
       <ProveedorFiltros nombres={NOMBRES}>
-        <Box className="anim-page-in">
+        <Box data-tour="eam.tablero" className="anim-page-in">
           <Stack direction="row" alignItems="flex-end" spacing={2} mb={1.5} flexWrap="wrap" useFlexGap>
             <Box sx={{ flex: 1, minWidth: 240 }}>
               <Typography variant="h6" fontWeight={800}>Tablero de mantenimiento</Typography>

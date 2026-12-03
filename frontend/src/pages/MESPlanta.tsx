@@ -171,7 +171,7 @@ function TarjetaLinea({ linea, onAbrirEsquema }: {
 
       <Divider sx={{ mb: 1.25 }} />
       <Stack direction="row" spacing={1} alignItems="center">
-        <Button size="small" variant={linea.tiene_esquema ? 'outlined' : 'contained'}
+        <Button data-tour="mes.abrir-esquema" size="small" variant={linea.tiene_esquema ? 'outlined' : 'contained'}
           startIcon={<AccountTree sx={{ fontSize: 16 }} />}
           onClick={onAbrirEsquema} sx={{ textTransform: 'none', fontSize: 12 }}>
           {linea.tiene_esquema ? 'Ver el esquema' : 'Dibujar el esquema'}
@@ -258,7 +258,7 @@ export default function MESPlanta() {
               ))}
             </TextField>
           )}
-          <Button variant="outlined" startIcon={<Settings />}
+          <Button data-tour="mes.planta-config" variant="outlined" startIcon={<Settings />}
             onClick={() => navigate('/mes/config')} sx={{ textTransform: 'none' }}>
             Configuración
           </Button>

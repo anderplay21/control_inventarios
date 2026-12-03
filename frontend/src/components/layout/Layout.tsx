@@ -38,6 +38,7 @@ export function Layout({ children, title, noPadding = false }: LayoutProps) {
         {/* Contenido principal */}
         <Box
           component="main"
+          data-tour="plataforma.contenido"
           className="anim-page-in"
           sx={{
             flex: 1,

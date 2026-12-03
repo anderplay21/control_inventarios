@@ -8,6 +8,7 @@ import {
 import Grid from '@mui/material/Grid2'
 import { Add, Edit, Lock, Close, AdminPanelSettings } from '@mui/icons-material'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { marcarHito } from '@/components/primerosPasos/usePrimerosPasos'
 import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
@@ -63,6 +64,7 @@ export default function Usuarios() {
   const createMutation = useMutation({
     mutationFn: (body: any) => apiClient.post('/usuarios/', body).then(r => r.data),
     onSuccess: () => {
+      marcarHito('usuario.invitado')
       toast.success('Usuario creado')
       queryClient.invalidateQueries({ queryKey: ['usuarios'] })
       setOpenCreate(false)
@@ -136,7 +138,7 @@ export default function Usuarios() {
             sx={{ borderColor: PRIMARY, color: PRIMARY }}>
             Roles
           </Button>
-          <Button variant="contained" startIcon={<Add />} onClick={() => setOpenCreate(true)}
+          <Button data-tour="config.nuevo-usuario" variant="contained" startIcon={<Add />} onClick={() => setOpenCreate(true)}
             sx={{ bgcolor: PRIMARY, '&:hover': { bgcolor: '#1A1A1A' } }}>
             Nuevo Usuario
           </Button>

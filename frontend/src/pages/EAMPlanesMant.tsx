@@ -506,7 +506,7 @@ export default function EAMPlanesMant() {
               </Typography>
             </Box>
           </Box>
-          <Button startIcon={<Add />} variant="contained"
+          <Button data-tour="eam.nueva-rutina" startIcon={<Add />} variant="contained"
             onClick={() => setDlg({ abierto: true, item: null })}
             sx={{ bgcolor: EAM_COLOR, '&:hover': { bgcolor: EAM_DARK }, borderRadius: 2 }}>
             Nueva rutina
@@ -526,7 +526,7 @@ export default function EAMPlanesMant() {
           ))}
         </Grid>
 
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{
+        <Tabs data-tour="eam.planes-tabs" value={tab} onChange={(_, v) => setTab(v)} sx={{
           mb: 2, borderBottom: '1px solid #F1F5F9',
           '& .MuiTab-root': { color: 'text.secondary', fontSize: 13 },
           '& .Mui-selected': { color: EAM_COLOR },

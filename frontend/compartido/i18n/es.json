@@ -496,7 +496,52 @@
       "salirConfirmar": "¿Salir del tutorial?",
       "seguir": "Seguir",
       "salir": "Salir",
-      "esperandoAccion": "Realiza la acción señalada en pantalla para continuar."
+      "esperandoAccion": "Realiza la acción señalada en pantalla para continuar.",
+      "bienvenida": {
+        "hola": "¡Hola, {{nombre}}!",
+        "subtitulo": "Preparamos un recorrido rápido para que domines tu espacio de trabajo desde el primer minuto.",
+        "pregunta": "¿Qué quieres lograr primero?",
+        "explorar": "Explorar por mi cuenta",
+        "iniciarTour": "Hacer el recorrido (2 min)"
+      },
+      "ayuda": {
+        "titulo": "Centro de ayuda",
+        "esteModulo": "Este módulo",
+        "todosTutoriales": "Todos los tutoriales",
+        "primerosPasos": "Primeros pasos",
+        "preguntarBot": "Preguntar a TittanBot",
+        "reiniciar": "Reiniciar tutoriales",
+        "checklistActivado": "Lista de Primeros pasos activada",
+        "reiniciados": "Tutoriales reiniciados",
+        "catalogoSubtitulo": "Elige cualquier guía interactiva para aprender paso a paso.",
+        "buscarPlaceholder": "Buscar tutorial...",
+        "todosModulos": "Todos los módulos",
+        "sinResultados": "No hay tutoriales que coincidan con tu búsqueda."
+      },
+      "checklist": {
+        "titulo": "Primeros pasos",
+        "boton": "Primeros pasos",
+        "abrir": "Abrir lista de Primeros pasos",
+        "minimizar": "Minimizar",
+        "noVolver": "No volver a mostrar",
+        "todoListo": "¡Completaste todos los primeros pasos!",
+        "puedesOcultar": "Ya puedes ocultar este panel si no lo necesitas.",
+        "ocultar": "Ocultar",
+        "muestrame": "Muéstrame"
+      },
+      "hitos": {
+        "tourPlataforma": "Completar el recorrido general de la plataforma",
+        "perfilCompletado": "Verificar tu perfil y preferencias",
+        "usuarioInvitado": "Invitar o crear un usuario en tu equipo",
+        "eamActivo": "Registrar tu primer activo o vehículo",
+        "eamOt": "Crear tu primera orden de trabajo",
+        "wmsRecepcion": "Registrar tu primera recepción en bodega",
+        "posVenta": "Realizar tu primera venta en POS",
+        "crmProspecto": "Crear tu primer prospecto comercial"
+      },
+      "ofertaModulo": "¿Te mostramos {{modulo}} en 1 minuto?",
+      "ahoraNo": "Ahora no",
+      "verRecorrido": "Ver recorrido"
     },
     "tours": {
       "plataforma": {
@@ -535,6 +580,670 @@
             "cierre": {
               "titulo": "¡Todo listo para empezar!",
               "cuerpo": "Explora a tu ritmo. Si necesitas recordar algo, abre el **Centro de ayuda (?)** en cualquier momento."
+            }
+          }
+        }
+      },
+      "control": {
+        "basico": {
+          "titulo": "Control de Estibas e Inventarios",
+          "descripcion": "Aprende a monitorear tu inventario de estibas, registrar movimientos y revisar costos.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido a Control de Estibas",
+              "cuerpo": "Aquí controlas el **inventario, movimientos, manifiestos y devoluciones** de estibas en todas tus sedes."
+            },
+            "tablero": {
+              "titulo": "Tablero de indicadores",
+              "cuerpo": "Consulta de un vistazo el stock disponible, movimientos recientes y alertas activas."
+            },
+            "estibas": {
+              "titulo": "Listado de estibas",
+              "cuerpo": "Administra el catálogo de estibas, su estado físico y la ubicación actual de cada lote."
+            },
+            "movimientos": {
+              "titulo": "Registro de movimientos",
+              "cuerpo": "Registra entradas, salidas y traslados entre bodegas o clientes con trazabilidad completa."
+            },
+            "costos": {
+              "titulo": "Reportes y costos",
+              "cuerpo": "Analiza el impacto financiero por pérdidas, daños o rotación en la sección de costos."
+            }
+          }
+        }
+      },
+      "eam": {
+        "basico": {
+          "titulo": "Gestión de Activos (GA) · Básico",
+          "descripcion": "Conoce el tablero de mantenimiento, el portafolio de activos y la creación de equipos.",
+          "pasos": {
+            "intro": {
+              "titulo": "Gestión de Activos (GA)",
+              "cuerpo": "Centraliza **vehículos, maquinaria, mantenimiento preventivo, lubricación y llantas** en un solo lugar."
+            },
+            "tablero": {
+              "titulo": "Tablero de mantenimiento",
+              "cuerpo": "Supervisa disponibilidad de flota, cumplimiento preventivo y costos de mantenimiento."
+            },
+            "activos": {
+              "titulo": "Portafolio de activos",
+              "cuerpo": "Haz clic en cualquier fila para abrir su hoja de vida, historial de fallas y documentos."
+            },
+            "crear": {
+              "titulo": "Crea tu primer activo",
+              "cuerpo": "Pulsa **Crear Activo** para registrar un vehículo o equipo con su criticidad y centro de costo."
+            },
+            "reportes": {
+              "titulo": "Reportes e indicadores",
+              "cuerpo": "Exporta informes de confiabilidad, MTBF, MTTR y cumplimiento para tu gerencia."
+            }
+          }
+        },
+        "ot": {
+          "titulo": "Crear y gestionar Órdenes de Trabajo",
+          "descripcion": "Aprende a crear una OT, asignar actividades y repuestos, y hacer seguimiento Kanban.",
+          "pasos": {
+            "kpis": {
+              "titulo": "Estado de tus órdenes",
+              "cuerpo": "Visualiza cuántas órdenes están abiertas, en ejecución o cerradas."
+            },
+            "nueva": {
+              "titulo": "Abrir una nueva OT",
+              "cuerpo": "Haz clic en **Nueva OT** para seleccionar el activo, tipo de trabajo, actividades y repuestos."
+            },
+            "cierre": {
+              "titulo": "Seguimiento en tiempo real",
+              "cuerpo": "Al guardar tu primera OT, la tarea correspondiente en **Primeros pasos** se completará automáticamente."
+            }
+          }
+        },
+        "preventivo": {
+          "titulo": "Planes de mantenimiento preventivo",
+          "descripcion": "Configura rutinas por horas, kilómetros o calendario.",
+          "pasos": {
+            "tabs": {
+              "titulo": "Rutinas y programación",
+              "cuerpo": "Alterna entre el catálogo de rutinas y los activos asignados a cada plan preventivo."
+            },
+            "nueva": {
+              "titulo": "Crear una rutina",
+              "cuerpo": "Define frecuencias por kilometraje, horómetro o días, junto con sus repuestos estándar."
+            },
+            "cierre": {
+              "titulo": "Alertas automáticas",
+              "cuerpo": "El sistema te avisará antes de cada vencimiento para generar la OT preventiva a tiempo."
+            }
+          }
+        },
+        "lubricacion": {
+          "titulo": "Lubricación y diagnóstico con Lubr-IA",
+          "descripcion": "Registra muestras de aceite y consulta el análisis predictivo.",
+          "pasos": {
+            "muestra": {
+              "titulo": "Registrar muestra de aceite",
+              "cuerpo": "Registra aquí los resultados de laboratorio por compartimento para evaluar desgaste y contaminación."
+            },
+            "reportes": {
+              "titulo": "Interpretación con Lubr-IA",
+              "cuerpo": "Abre **Interpretación y tablero** para ver diagnósticos automáticos, alertas críticas y tendencias."
+            },
+            "cierre": {
+              "titulo": "Control de vida útil",
+              "cuerpo": "Cada cambio de aceite y muestra queda trazado por compartimento y costo por hora o kilómetro."
+            }
+          }
+        },
+        "llantas": {
+          "titulo": "Gestión integral de llantas",
+          "descripcion": "Controla montajes, inspecciones de profundidad, reencauches y disposición.",
+          "pasos": {
+            "tabs": {
+              "titulo": "Ciclo de vida de la llanta",
+              "cuerpo": "Navega por inventario, montajes por esquema de ejes, inspecciones, reencauche e indicadores."
+            },
+            "nueva": {
+              "titulo": "Registrar llantas",
+              "cuerpo": "Ingresa nuevas llantas con su marca, dimensión, referencia y profundidad inicial."
+            },
+            "cierre": {
+              "titulo": "Costo por kilómetro",
+              "cuerpo": "Con inspecciones periódicas obtendrás proyección de desgaste y alertas de retiro oportuno."
+            }
+          }
+        }
+      },
+      "wms": {
+        "basico": {
+          "titulo": "WMS · Gestión de Bodega",
+          "descripcion": "Recorre el tablero ejecutivo, inventario por ubicación e indicadores logísticos.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido al WMS",
+              "cuerpo": "Administra **recepciones, ubicaciones, picking, despachos y facturación 3PL** en tiempo real."
+            },
+            "tablero": {
+              "titulo": "Tablero ejecutivo WMS",
+              "cuerpo": "Monitorea ocupación de almacén, órdenes pendientes y nivel de servicio."
+            },
+            "inventario": {
+              "titulo": "Inventario por ubicación",
+              "cuerpo": "Consulta existencias por lote, fecha de vencimiento, estiba y posición exacta."
+            },
+            "indicadores": {
+              "titulo": "Indicadores y reportes",
+              "cuerpo": "Evalúa exactitud de inventario, tiempos de despacho y productividad por operario."
+            }
+          }
+        },
+        "operacion": {
+          "titulo": "Flujo operativo: Recepción, Ubicación y Despacho",
+          "descripcion": "Sigue el recorrido completo de la mercancía desde que llega hasta que sale.",
+          "pasos": {
+            "oc": {
+              "titulo": "1. Orden de compra",
+              "cuerpo": "Crea o importa la orden de compra esperada para agilizar el conteo en muelle."
+            },
+            "recepcion": {
+              "titulo": "2. Registrar recepción",
+              "cuerpo": "Registra la recepción física; al completarla se generan las tareas de ubicación en bodega."
+            },
+            "ubicacion": {
+              "titulo": "3. Stock ubicado",
+              "cuerpo": "Verifica que cada unidad quede asignada a su zona y ubicación disponible para picking."
+            },
+            "despacho": {
+              "titulo": "4. Despacho al cliente",
+              "cuerpo": "Confirma la salida de mercancía y genera el documento de despacho con trazabilidad."
+            }
+          }
+        }
+      },
+      "mes": {
+        "basico": {
+          "titulo": "MES · Ejecución de Manufactura",
+          "descripcion": "Supervisa órdenes de producción, planta, OEE y calidad en piso.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido al MES",
+              "cuerpo": "Controla tus **líneas de producción, órdenes de fabricación, OEE y trazabilidad** en tiempo real."
+            },
+            "tablero": {
+              "titulo": "Tablero de planta",
+              "cuerpo": "Visualiza el avance de producción, eficiencia OEE y estado de las líneas activas."
+            },
+            "ordenes": {
+              "titulo": "Órdenes de producción",
+              "cuerpo": "Programa y libera órdenes hacia los terminales de planta con consumo de materiales."
+            },
+            "reportes": {
+              "titulo": "Reportes de manufactura",
+              "cuerpo": "Analiza scrap, paradas de máquina y cumplimiento del programa."
+            }
+          }
+        },
+        "flujo": {
+          "titulo": "Diseñar el flujo de planta en el editor de grafo",
+          "descripcion": "Modela estaciones, secuencias y rutas de material por línea.",
+          "pasos": {
+            "config": {
+              "titulo": "Estructura de planta",
+              "cuerpo": "Asegúrate de tener tus centros de trabajo y máquinas configurados antes de diseñar el flujo."
+            },
+            "esquema": {
+              "titulo": "Abrir el diseñador de grafo",
+              "cuerpo": "Haz clic en **Ver el esquema** o **Dibujar el esquema** para conectar las estaciones en el lienzo."
+            },
+            "cierre": {
+              "titulo": "Flujo listo para producción",
+              "cuerpo": "Con el grafo guardado, cada orden sigue automáticamente las transiciones entre estaciones."
+            }
+          }
+        }
+      },
+      "erp": {
+        "basico": {
+          "titulo": "ERP Financiero · Panorama general",
+          "descripcion": "Explora el tablero financiero, facturación, tesorería y reportes contables.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido al ERP Financiero",
+              "cuerpo": "Gestiona **contabilidad, ingresos, gastos, tesorería, cartera y presupuestos** integrados con tu operación."
+            },
+            "tablero": {
+              "titulo": "Tablero financiero",
+              "cuerpo": "Consulta ingresos, egresos, flujo de caja y saldos por cobrar y pagar."
+            },
+            "contabilidad": {
+              "titulo": "Módulo contable",
+              "cuerpo": "Administra tu plan de cuentas, comprobantes manuales y libros oficiales."
+            },
+            "reportes": {
+              "titulo": "Estados financieros",
+              "cuerpo": "Genera balance general, estado de resultados y auxiliares listos para exportar."
+            }
+          }
+        },
+        "contabilidad": {
+          "titulo": "Registrar un asiento y consultar el balance",
+          "descripcion": "Crea comprobantes contables y revisa los saldos en línea.",
+          "pasos": {
+            "tabs": {
+              "titulo": "Pestañas contables",
+              "cuerpo": "Cambia entre Plan de Cuentas, Comprobantes, Libro Diario y Balance de Prueba."
+            },
+            "cuenta": {
+              "titulo": "Plan de cuentas (PUC)",
+              "cuerpo": "Si necesitas una cuenta auxiliar nueva, créala aquí antes de contabilizar."
+            },
+            "asiento": {
+              "titulo": "Registrar un comprobante",
+              "cuerpo": "Abre **Nuevo Comprobante** para ingresar débitos y créditos cuadrados y consultar el balance."
+            }
+          }
+        }
+      },
+      "pos": {
+        "basico": {
+          "titulo": "POS · Punto de Venta",
+          "descripcion": "Conoce la caja registradora, turnos, historial de ventas y tablero.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido al Punto de Venta",
+              "cuerpo": "Factura rápido con **lector de código de barras, pagos mixtos y control de turnos de caja**."
+            },
+            "turnos": {
+              "titulo": "Apertura y cierre de turnos",
+              "cuerpo": "Controla el efectivo base, ingresos por medio de pago y arqueo al finalizar la jornada."
+            },
+            "ventas": {
+              "titulo": "Historial de ventas",
+              "cuerpo": "Consulta tirillas emitidas, reimprime comprobantes o gestiona devoluciones."
+            },
+            "tablero": {
+              "titulo": "Tablero POS",
+              "cuerpo": "Revisa ventas por caja, ticket promedio y productos más vendidos."
+            }
+          }
+        },
+        "venta": {
+          "titulo": "Realizar tu primera venta en POS",
+          "descripcion": "Agrega productos al carrito, asocia el cliente y registra el cobro.",
+          "pasos": {
+            "caja": {
+              "titulo": "Catálogo y carrito",
+              "cuerpo": "Escanea un código de barras o haz clic en cualquier producto para sumarlo al carrito."
+            },
+            "cobrar": {
+              "titulo": "Cobrar la venta",
+              "cuerpo": "Cuando estés listo, pulsa **Cobrar** para elegir efectivo, tarjeta o pago mixto y emitir la tirilla."
+            },
+            "cierre": {
+              "titulo": "Inventario actualizado",
+              "cuerpo": "Cada venta descuenta el stock y queda registrada en tu turno automáticamente."
+            }
+          }
+        }
+      },
+      "crm": {
+        "basico": {
+          "titulo": "CRM · Gestión Comercial",
+          "descripcion": "Recorre el tablero comercial, prospectos, oportunidades y reportes.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido al CRM",
+              "cuerpo": "Organiza tu **embudo comercial desde el primer prospecto hasta la firma del contrato**."
+            },
+            "tablero": {
+              "titulo": "Tablero comercial",
+              "cuerpo": "Visualiza metas, tasa de conversión y negocios activos por etapa."
+            },
+            "oportunidades": {
+              "titulo": "Embudo de oportunidades",
+              "cuerpo": "Haz seguimiento a cada negociación con probabilidad de cierre y valor estimado."
+            },
+            "reportes": {
+              "titulo": "Reportes comerciales",
+              "cuerpo": "Analiza el desempeño por ejecutivo, fuente de leads y rentabilidad."
+            }
+          }
+        },
+        "prospeccion": {
+          "titulo": "Prospección y calificación de leads",
+          "descripcion": "Registra prospectos, clasifícalos por temperatura y conviértelos en oportunidades.",
+          "pasos": {
+            "lista": {
+              "titulo": "Embudo de prospectos",
+              "cuerpo": "Filtra tus prospectos entre Calientes, Tibios, Fríos y Convertidos."
+            },
+            "nuevo": {
+              "titulo": "Crear un prospecto",
+              "cuerpo": "Haz clic aquí para registrar un nuevo contacto comercial con su fuente y ejecutivo asignado."
+            },
+            "cierre": {
+              "titulo": "Hito automático",
+              "cuerpo": "Al guardar tu primer prospecto avanzarás en tu lista de Primeros pasos."
+            }
+          }
+        }
+      },
+      "command": {
+        "basico": {
+          "titulo": "Command Center · Inteligencia Operacional",
+          "descripcion": "Consulta tableros ejecutivos en tiempo real desde un solo centro de mando.",
+          "pasos": {
+            "intro": {
+              "titulo": "Command Center",
+              "cuerpo": "Reúne **tableros ejecutivos de toda la operación** para tomar decisiones en segundos."
+            },
+            "tablero": {
+              "titulo": "Vista ejecutiva",
+              "cuerpo": "Explora los tableros disponibles en el menú lateral y filtra según tu operación."
+            },
+            "nav": {
+              "titulo": "Cambiar de tablero",
+              "cuerpo": "Desde el árbol izquierdo puedes saltar entre los diferentes tableros estratégicos."
+            }
+          }
+        },
+        "avanzado": {
+          "titulo": "Command Center · Análisis avanzado",
+          "descripcion": "Aprovecha los tableros consolidados para seguimiento gerencial.",
+          "pasos": {
+            "tablero": {
+              "titulo": "KPIs consolidados",
+              "cuerpo": "Compara el rendimiento entre áreas y detecta desviaciones rápidamente."
+            },
+            "cierre": {
+              "titulo": "Decisiones con datos",
+              "cuerpo": "Combina Command Center con **TittanBot** para pedir resúmenes ejecutivos al instante."
+            }
+          }
+        }
+      },
+      "grc": {
+        "basico": {
+          "titulo": "GRC · Gobierno, Riesgo y Cumplimiento",
+          "descripcion": "Conoce la matriz de riesgos, controles, políticas y auditorías.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido a GRC",
+              "cuerpo": "Centraliza **gobierno corporativo, matriz de riesgos, controles y cumplimiento normativo**."
+            },
+            "tablero": {
+              "titulo": "Tablero de riesgos",
+              "cuerpo": "Visualiza el mapa de calor de riesgos inherentes y residuales."
+            },
+            "riesgos": {
+              "titulo": "Matriz de riesgos",
+              "cuerpo": "Registra riesgos, evalúa su impacto y probabilidad, y asocia planes de tratamiento."
+            },
+            "controles": {
+              "titulo": "Controles y seguimiento",
+              "cuerpo": "Verifica la efectividad de cada control y documenta hallazgos o auditorías."
+            }
+          }
+        }
+      },
+      "qms": {
+        "basico": {
+          "titulo": "QMS · Sistema de Gestión de Calidad",
+          "descripcion": "Gestiona procesos, no conformidades, auditorías y mejora continua.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido al QMS",
+              "cuerpo": "Administra **procesos, no conformidades, acciones correctivas y auditorías de calidad**."
+            },
+            "tablero": {
+              "titulo": "Tablero de calidad",
+              "cuerpo": "Monitorea indicadores de proceso, quejas y cierre oportuno de hallazgos."
+            },
+            "procesos": {
+              "titulo": "Mapa de procesos",
+              "cuerpo": "Documenta responsables, objetivos e indicadores de cada proceso."
+            },
+            "nc": {
+              "titulo": "No conformidades",
+              "cuerpo": "Registra desviaciones, analiza causa raíz y haz seguimiento a las acciones de mejora."
+            }
+          }
+        }
+      },
+      "dms": {
+        "basico": {
+          "titulo": "DMS · Gestión Documental",
+          "descripcion": "Explora el repositorio central, control de versiones y flujos de aprobación.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido al DMS",
+              "cuerpo": "Resguarda tus **documentos corporativos con control de versiones, firmas y retención**."
+            },
+            "tablero": {
+              "titulo": "Tablero documental",
+              "cuerpo": "Revisa documentos pendientes de aprobación, vencimientos próximos y actividad reciente."
+            },
+            "repo": {
+              "titulo": "Repositorio central",
+              "cuerpo": "Navega por carpetas y categorías para cargar o consultar archivos."
+            },
+            "docs": {
+              "titulo": "Control de documentos",
+              "cuerpo": "Publica nuevas versiones, asigna permisos y consulta la auditoría de descargas."
+            }
+          }
+        }
+      },
+      "tms": {
+        "basico": {
+          "titulo": "TMS · Gestión de Transporte",
+          "descripcion": "Planea viajes, despachos, seguimiento en ruta y cumplimiento OTIF.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido al TMS",
+              "cuerpo": "Coordina **planeación de rutas, despachos, torre de control y liquidación de viajes**."
+            },
+            "tablero": {
+              "titulo": "Tablero de transporte",
+              "cuerpo": "Supervisa viajes activos, entregas a tiempo (OTIF) y costos por ruta."
+            },
+            "viajes": {
+              "titulo": "Gestión de viajes",
+              "cuerpo": "Crea viajes, asigna vehículo y conductor, y registra novedades en ruta."
+            },
+            "tracking": {
+              "titulo": "Seguimiento y POD",
+              "cuerpo": "Monitorea hitos de entrega y adjunta cumplidos digitales desde la operación."
+            }
+          }
+        }
+      },
+      "ags": {
+        "basico": {
+          "titulo": "AGS · Agenda de Servicios",
+          "descripcion": "Administra citas, disponibilidad de equipo y reservas en línea.",
+          "pasos": {
+            "intro": {
+              "titulo": "Agenda de Servicios",
+              "cuerpo": "Organiza **citas, turnos de atención, técnicos y pagos de servicios**."
+            },
+            "tablero": {
+              "titulo": "Resumen del día",
+              "cuerpo": "Revisa citas programadas, ingresos y ocupación de tu equipo."
+            },
+            "agenda": {
+              "titulo": "Calendario de citas",
+              "cuerpo": "Agenda nuevas citas, cambia estados de atención y asigna materiales o servicios."
+            },
+            "servicios": {
+              "titulo": "Catálogo de servicios",
+              "cuerpo": "Configura duraciones, tarifas y disponibilidad para reservas públicas."
+            }
+          }
+        }
+      },
+      "reencauche": {
+        "basico": {
+          "titulo": "Planta de Reencauche (RTM)",
+          "descripcion": "Sigue cada carcasa desde la recepción y raspado hasta la vulcanización y despacho.",
+          "pasos": {
+            "intro": {
+              "titulo": "Planta de Reencauche",
+              "cuerpo": "Controla el **proceso completo de cada carcasa** desde que ingresa a planta hasta su entrega."
+            },
+            "tablero": {
+              "titulo": "Tablero de planta",
+              "cuerpo": "Monitorea carcasas en proceso, rechazos, producción diaria y garantías."
+            },
+            "recepcion": {
+              "titulo": "Recepción de carcasas",
+              "cuerpo": "Registra las llantas recibidas por cliente, banda solicitada y evaluación inicial."
+            },
+            "carcasas": {
+              "titulo": "Trazabilidad por carcasa",
+              "cuerpo": "Consulta en qué estación está cada unidad, inspecciones de calidad y despacho."
+            }
+          }
+        }
+      },
+      "gh": {
+        "basico": {
+          "titulo": "Gestión Humana (GH)",
+          "descripcion": "Administra colaboradores, novedades, vacaciones, nómina y evaluaciones.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido a Gestión Humana",
+              "cuerpo": "Centraliza **hojas de vida, contratos, novedades, incapacidades y nómina**."
+            },
+            "tablero": {
+              "titulo": "Tablero de talento",
+              "cuerpo": "Visualiza planta activa, rotación, ausentismo y vencimientos de contratos."
+            },
+            "colaboradores": {
+              "titulo": "Directorio de colaboradores",
+              "cuerpo": "Crea colaboradores, asocia cargos, sedes y consulta su historial laboral."
+            },
+            "nomina": {
+              "titulo": "Nómina y novedades",
+              "cuerpo": "Liquida períodos de nómina integrando vacaciones, incapacidades y deducciones."
+            }
+          }
+        }
+      },
+      "lms": {
+        "basico": {
+          "titulo": "LMS · Formación y Universidad Corporativa",
+          "descripcion": "Explora el catálogo de cursos, rutas de aprendizaje y certificaciones.",
+          "pasos": {
+            "intro": {
+              "titulo": "Bienvenido al LMS",
+              "cuerpo": "Impulsa la **capacitación de tu equipo con cursos, evaluaciones y certificaciones**."
+            },
+            "tablero": {
+              "titulo": "Tablero de formación",
+              "cuerpo": "Revisa tasas de finalización, cursos activos y avance por área."
+            },
+            "catalogo": {
+              "titulo": "Catálogo de cursos",
+              "cuerpo": "Crea cursos con lecciones, evaluaciones y rutas obligatorias por cargo."
+            },
+            "reportes": {
+              "titulo": "Reportes de cumplimiento",
+              "cuerpo": "Descarga certificados y controla qué colaboradores completaron sus inducciones."
+            }
+          }
+        }
+      },
+      "aps": {
+        "basico": {
+          "titulo": "APS · Planeación Avanzada",
+          "descripcion": "Balancea demanda, capacidad instalada, restricciones y escenarios.",
+          "pasos": {
+            "intro": {
+              "titulo": "Planeación Avanzada (APS)",
+              "cuerpo": "Optimiza **capacidad, inventarios, distribución y escenarios de demanda**."
+            },
+            "tablero": {
+              "titulo": "Tablero APS",
+              "cuerpo": "Evalúa utilización de capacidad, cumplimiento del plan y cuellos de botella."
+            },
+            "plan": {
+              "titulo": "Plan maestro",
+              "cuerpo": "Ajusta horizontes de planeación y simula escenarios antes de liberar órdenes."
+            },
+            "kpis": {
+              "titulo": "KPIs de planeación",
+              "cuerpo": "Mide adherencia al programa y cobertura de inventario."
+            }
+          }
+        }
+      },
+      "scm": {
+        "basico": {
+          "titulo": "SCM · Cadena de Suministro",
+          "descripcion": "Gestiona proveedores, solicitudes de compra, órdenes y abastecimiento.",
+          "pasos": {
+            "intro": {
+              "titulo": "Cadena de Suministro (SCM)",
+              "cuerpo": "Integra **compras, evaluación de proveedores, abastecimiento y riesgos de suministro**."
+            },
+            "tablero": {
+              "titulo": "Tablero de suministro",
+              "cuerpo": "Monitorea órdenes en curso, entregas a tiempo de proveedores y gasto."
+            },
+            "proveedores": {
+              "titulo": "Proveedores",
+              "cuerpo": "Administra tu directorio de proveedores, calificaciones y condiciones comerciales."
+            },
+            "oc": {
+              "titulo": "Órdenes de compra",
+              "cuerpo": "Emite y aprueba órdenes de compra conectadas con recepción e inventario."
+            }
+          }
+        }
+      },
+      "sst": {
+        "basico": {
+          "titulo": "SST · Seguridad y Salud en el Trabajo",
+          "descripcion": "Registra incidentes, matriz de peligros, inspecciones y entrega de EPP.",
+          "pasos": {
+            "intro": {
+              "titulo": "Seguridad y Salud (SST)",
+              "cuerpo": "Gestiona **incidentes, matriz de riesgos, inspecciones, EPP y brigadas de emergencia**."
+            },
+            "tablero": {
+              "titulo": "Tablero SST",
+              "cuerpo": "Visualiza días sin accidentes, índices de frecuencia y cumplimiento de inspecciones."
+            },
+            "incidentes": {
+              "titulo": "Reporte de incidentes",
+              "cuerpo": "Documenta incidentes o condiciones inseguras con su investigación y plan de acción."
+            },
+            "indicadores": {
+              "titulo": "Indicadores legales",
+              "cuerpo": "Consulta los reportes e indicadores requeridos por la normativa vigente."
+            }
+          }
+        }
+      },
+      "config": {
+        "basico": {
+          "titulo": "Configuración · Usuarios, Roles y Empresa",
+          "descripcion": "Administra accesos, perfiles de permisos y preferencias de la empresa.",
+          "pasos": {
+            "intro": {
+              "titulo": "Configuración de la empresa",
+              "cuerpo": "Administra **usuarios, roles por módulo, catálogos y ajustes de primeros pasos**."
+            },
+            "usuario": {
+              "titulo": "Crear o invitar usuarios",
+              "cuerpo": "Pulsa **Nuevo Usuario** para dar acceso a tu equipo y asignarle su rol."
+            },
+            "roles": {
+              "titulo": "Roles y permisos",
+              "cuerpo": "Personaliza qué módulos y acciones puede usar cada perfil."
+            },
+            "general": {
+              "titulo": "Ajustes generales",
+              "cuerpo": "Configura idioma, apariencia, datos de la empresa y el programa de Primeros pasos."
             }
           }
         }

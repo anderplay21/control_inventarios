@@ -41,6 +41,7 @@ import {
   OutboundOutlined,
 } from '@mui/icons-material'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { marcarHito } from '@/components/primerosPasos/usePrimerosPasos'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import toast from 'react-hot-toast'
@@ -404,6 +405,7 @@ function OrdenesCompraTab() {
         </FormControl>
         <Box sx={{ flexGrow: 1 }} />
         <Button
+          data-tour="wms.nueva-oc"
           variant="contained"
           startIcon={<Add />}
           onClick={() => setOpenDialog(true)}
@@ -1024,6 +1026,7 @@ function RecepcionesTab() {
   const createRec = useMutation({
     mutationFn: (data: any) => api.post('/wms/recepciones/', data).then((r) => r.data),
     onSuccess: () => {
+      marcarHito('wms.primera_recepcion')
       toast.success('Recepción registrada exitosamente')
       queryClient.invalidateQueries({ queryKey: ['wms-recepciones'] })
       queryClient.invalidateQueries({ queryKey: ['wms-kpis'] })
@@ -1151,6 +1154,7 @@ function RecepcionesTab() {
         />
         <Box sx={{ flexGrow: 1 }} />
         <Button
+          data-tour="wms.nueva-recepcion"
           variant="contained"
           startIcon={<Add />}
           onClick={() => setOpenDialog(true)}
