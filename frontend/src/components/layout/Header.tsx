@@ -261,7 +261,7 @@ export function Header({ titulo }: { titulo?: string }) {
           <Box sx={{ width: '1px', height: 24, bgcolor: 'rgba(255,255,255,0.12)', mx: 0.5, flexShrink: 0 }} />
 
           {/* User */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 0.5, pr: 0.5, py: 0.5, borderRadius: '12px', cursor: 'default' }}>
+          <Box data-tour="plataforma.cabecera-usuario" sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 0.5, pr: 0.5, py: 0.5, borderRadius: '12px', cursor: 'default' }}>
             <Avatar sx={{
               width: 32, height: 32, fontSize: 12, fontWeight: 700,
               background: `linear-gradient(135deg, ${ACENTO.base} 0%, ${ACENTO.profundo} 100%)`,

@@ -406,6 +406,61 @@
       "submitBtn": "Войти",
       "loading": "Проверка...",
       "errorTitle": "Ошибка аутентификации"
+    },
+    "primerosPasos": {
+      "plataforma": "Plataforma",
+      "pasoContador": "Paso {{actual}} de {{total}}",
+      "cerrarTutorial": "Cerrar tutorial",
+      "saltar": "Saltar tutorial",
+      "atras": "Atrás",
+      "siguiente": "Siguiente",
+      "finalizar": "Finalizar",
+      "salirConfirmar": "¿Salir del tutorial?",
+      "seguir": "Seguir",
+      "salir": "Salir",
+      "esperandoAccion": "Realiza la acción señalada en pantalla para continuar."
+    },
+    "tours": {
+      "plataforma": {
+        "basico": {
+          "titulo": "Recorrido general de TittanWare",
+          "descripcion": "Conoce la navegación, el buscador global, TittanBot y tu centro de ayuda.",
+          "pasos": {
+            "bienvenida": {
+              "titulo": "Bienvenido a TittanWare",
+              "cuerpo": "En menos de 2 minutos conocerás cómo moverte por la plataforma. Puedes usar **←** y **→** para avanzar o **Esc** para salir."
+            },
+            "modulos": {
+              "titulo": "Franja de módulos",
+              "cuerpo": "Aquí cambias entre los **espacios de trabajo** contratados por tu empresa. Haz clic en el módulo activo para plegar o desplegar su menú."
+            },
+            "buscador": {
+              "titulo": "Buscador de pantallas",
+              "cuerpo": "Encuentra cualquier pantalla de cualquier módulo al instante. También puedes abrirlo desde cualquier lugar con **Ctrl+K**."
+            },
+            "cabecera": {
+              "titulo": "Tu sesión y alertas",
+              "cuerpo": "En la cabecera ves tu ubicación actual, las alertas pendientes y los datos de tu usuario."
+            },
+            "tittanbot": {
+              "titulo": "TittanBot, tu asistente",
+              "cuerpo": "Pregúntale en lenguaje natural sobre órdenes, equipos, reportes o cómo usar la plataforma."
+            },
+            "ayuda": {
+              "titulo": "Centro de ayuda",
+              "cuerpo": "Desde el botón **?** puedes relanzar cualquier tutorial, revisar tus primeros pasos o abrir TittanBot."
+            },
+            "checklist": {
+              "titulo": "Tu lista de Primeros pasos",
+              "cuerpo": "Aquí ves tu avance real. Las tareas se marcan solas cuando completas cada acción en la plataforma."
+            },
+            "cierre": {
+              "titulo": "¡Todo listo para empezar!",
+              "cuerpo": "Explora a tu ritmo. Si necesitas recordar algo, abre el **Centro de ayuda (?)** en cualquier momento."
+            }
+          }
+        }
+      }
     }
   }
 }

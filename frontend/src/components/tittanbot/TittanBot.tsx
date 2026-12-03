@@ -222,7 +222,7 @@ export function TittanBot() {
       {!abierto && (
         <Zoom in>
           <Tooltip title="TittanBot · su asistente" placement="left">
-            <Fab onClick={() => set({ abierto: true })} aria-label="Abrir TittanBot"
+            <Fab data-tour="plataforma.tittanbot" onClick={() => set({ abierto: true })} aria-label="Abrir TittanBot"
               sx={{
                 position: 'fixed', zIndex: 1300, right: movil ? 16 : 24,
                 bottom: movil ? 'calc(16px + env(safe-area-inset-bottom))' : 24,

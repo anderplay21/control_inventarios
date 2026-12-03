@@ -109,7 +109,7 @@ function FranjaModulos({ onIr }: { onIr?: () => void }) {
   }, [pathname])
 
   return (
-    <Box sx={{
+    <Box data-tour="plataforma.modulos" sx={{
       width: ANCHO_FRANJA, flexShrink: 0, height: '100%', display: 'flex', flexDirection: 'column',
       bgcolor: SUPERFICIE.barra, borderRight: `1px solid ${SUPERFICIE.divisorOscuro}`,
     }}>
@@ -324,7 +324,7 @@ function ArbolModulo({ ancho, onIr, buscador }: {
   )
 
   return (
-    <Box sx={{
+    <Box data-tour="plataforma.navegacion" sx={{
       width: ancho, flexShrink: 0, height: '100%', display: 'flex', flexDirection: 'column',
       bgcolor: '#FBFBFA', borderRight: `1px solid ${PALETA.niebla}`, minWidth: 0,
     }}>
@@ -352,7 +352,7 @@ function ArbolModulo({ ancho, onIr, buscador }: {
       </Box>
 
       {/* Buscador de pantallas, en todos los módulos */}
-      <Box sx={{ px: 1.5, pb: 1 }}>
+      <Box data-tour="plataforma.buscador" sx={{ px: 1.5, pb: 1 }}>
         <Box sx={{
           display: 'flex', alignItems: 'center', gap: 0.75, px: 1.1, height: 34, borderRadius: '9px',
           bgcolor: '#FFF', border: `1px solid ${PALETA.niebla}`,
