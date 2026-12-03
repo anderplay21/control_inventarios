@@ -1,26 +1,10 @@
 /**
- * El panel de navegación a la izquierda, al estilo de VS Code.
+ * El panel de navegación a la izquierda, al estilo de VS Code, en escenario
+ * oscuro «luz azul sobre acero oscuro» (abismo → tinta → hoja clara).
  *
- *   ┌──┬──────────────────┐
- *   │▣ │ CMMS / EAM     « │   franja de módulos  +  árbol del módulo activo
- *   │▣ │ 🔍 Buscar…        │
- *   │▣ │ ▾ General         │   · clic en otro módulo: entra a él
- *   │▣ │    Tablero        │   · clic en el módulo activo: pliega o despliega
- *   └──┴──────────────────┘
- *
- * Lo que lo hace fácil de recorrer, y por qué está:
- *   - El buscador encuentra cualquier pantalla de CUALQUIER módulo: quien sabe
- *     a dónde va no tiene que saber en qué módulo y sección vive.
- *   - Favoritos arriba (la estrella al pasar el puntero): las cinco pantallas
- *     que alguien usa a diario quedan a un clic, en cualquier módulo.
- *   - Secciones plegables que se recuerdan, y la del lugar actual se abre sola.
- *   - Ctrl+B pliega el panel y Ctrl+K va al buscador, como en VS Code.
- *   - Ancho ajustable arrastrando el borde; todo se guarda en el navegador.
- *
- * No usa `Drawer variant="permanent"`: su papel va en `position: fixed` y tapa
- * lo que tenga al lado. Es un `Box` pegajoso dentro del flujo.
+ * Respeta el ancho redimensionable (ANCHO_MIN..ANCHO_MAX) y `position: sticky`.
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -30,11 +14,17 @@ import {
   ChevronRightRounded, KeyboardDoubleArrowLeftRounded, SearchRounded, StarRounded,
   StarBorderRounded, CloseRounded, ViewSidebarOutlined, HomeOutlined,
 } from '@mui/icons-material'
+import { motion } from 'framer-motion'
 import { useAuthStore } from '@/store/authStore'
 import { useNavStore, ANCHO_MIN, ANCHO_MAX } from '@/store/navStore'
-import { ACENTO, PALETA, SUPERFICIE } from '@/config/marca'
+import { ACENTO, ESCENARIO, ESTADO, SUPERFICIE } from '@/config/marca'
+import {
+  CURVA_CINEMATOGRAFICA, DURACION_S, navegarConTransicion, useModoRendimiento,
+} from '@/movimiento'
 import { moduloDeRuta, useModuleNav } from './Sidebar'
 import { useVisibleWorkspaces } from './WorkspacePanel'
+
+const PaletaComandosLazy = React.lazy(() => import('./PaletaComandos'))
 
 export const ALTO_ENCABEZADO = 61
 const ANCHO_FRANJA = 60
@@ -47,7 +37,7 @@ interface Entrada {
   exact?: boolean
 }
 
-interface Pantalla {
+export interface Pantalla {
   ruta: string
   etiqueta: string
   seccion: string
@@ -56,10 +46,9 @@ interface Pantalla {
 }
 
 /** Sin tildes ni mayúsculas: «lubricacion» encuentra «Lubricación». */
-const normal = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const normal = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-/** La entrada activa es la de ruta más larga que contiene a la actual:
- *  en /eam/lubricacion/reportes gana «Reportes», no «Lubricación». */
+/** La entrada activa es la de ruta más larga que contiene a la actual. */
 function rutaActiva(pathname: string, items: { path: string; exact?: boolean }[]) {
   let mejor: string | null = null
   for (const i of items) {
@@ -71,7 +60,7 @@ function rutaActiva(pathname: string, items: { path: string; exact?: boolean }[]
 }
 
 /** Todas las pantallas de todos los módulos que el usuario puede ver. */
-function usePantallas(): Pantalla[] {
+export function usePantallas(): Pantalla[] {
   const espacios = useVisibleWorkspaces()
   const { t } = useTranslation()
   const { user } = useAuthStore()
@@ -84,15 +73,20 @@ function usePantallas(): Pantalla[] {
       for (const i of m.navItems as Entrada[]) {
         if (vistas.has(i.path)) continue
         vistas.add(i.path)
-        salida.push({ ruta: i.path, etiqueta: t(i.label), seccion: i.section ? t(i.section) : '',
-                      icono: i.icon, modulo })
+        salida.push({
+          ruta: i.path,
+          etiqueta: t(i.label),
+          seccion: i.section ? t(i.section) : '',
+          icono: i.icon,
+          modulo,
+        })
       }
     }
     return salida
   }, [espacios, t, user])
 }
 
-// ─── Franja de módulos ───────────────────────────────────────────────────────
+// ─── Franja de módulos (escenario abismo + indicador deslizante) ─────────────
 
 function FranjaModulos({ onIr }: { onIr?: () => void }) {
   const espacios = useVisibleWorkspaces()
@@ -100,10 +94,9 @@ function FranjaModulos({ onIr }: { onIr?: () => void }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { plegado, setPlegado, alternarPlegado } = useNavStore()
+  const { esReducido } = useModoRendimiento()
   const lista = useRef<HTMLDivElement>(null)
 
-  // El módulo activo queda a la vista: con veinte módulos, los de abajo se
-  // salen de la pantalla.
   useEffect(() => {
     lista.current?.querySelector<HTMLElement>('[data-activo="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [pathname])
@@ -111,7 +104,7 @@ function FranjaModulos({ onIr }: { onIr?: () => void }) {
   return (
     <Box data-tour="plataforma.modulos" sx={{
       width: ANCHO_FRANJA, flexShrink: 0, height: '100%', display: 'flex', flexDirection: 'column',
-      bgcolor: SUPERFICIE.barra, borderRight: `1px solid ${SUPERFICIE.divisorOscuro}`,
+      bgcolor: SUPERFICIE.espacios, borderRight: `1px solid ${SUPERFICIE.divisorOscuro}`,
     }}>
       <Box ref={lista} role="tablist" aria-orientation="vertical" aria-label="Módulos" sx={{
         flex: 1, overflowY: 'auto', overflowX: 'hidden', py: 1, display: 'flex', flexDirection: 'column',
@@ -127,25 +120,53 @@ function FranjaModulos({ onIr }: { onIr?: () => void }) {
                 onClick={() => {
                   if (activo) { alternarPlegado(); return }
                   if (plegado) setPlegado(false)
-                  navigate(e.path); onIr?.()
+                  navegarConTransicion(navigate, e.path)
+                  onIr?.()
                 }}
                 sx={{
                   position: 'relative', width: 44, height: 40, flexShrink: 0, border: 'none',
                   borderRadius: '10px', cursor: 'pointer', font: 'inherit',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  bgcolor: activo ? alpha(e.color, 0.18) : 'transparent',
-                  color: activo ? '#FFF' : 'rgba(255,255,255,0.55)',
-                  transition: 'background .15s, color .15s',
-                  '&:hover': { bgcolor: activo ? alpha(e.color, 0.24) : 'rgba(255,255,255,0.07)', color: '#FFF' },
+                  bgcolor: 'transparent',
+                  color: activo ? ESCENARIO.textoPrimario : ESCENARIO.textoSecundario,
+                  transition: 'color 150ms ease',
+                  '&:hover': { color: ESCENARIO.textoPrimario },
                   '&:focus-visible': { outline: `2px solid ${ACENTO.claro}`, outlineOffset: 1 },
-                  // La raya de la izquierda, como la de VS Code.
-                  '&::before': {
-                    content: '""', position: 'absolute', left: -8, top: 8, bottom: 8, width: 3,
-                    borderRadius: '0 3px 3px 0', bgcolor: activo ? e.color : 'transparent',
-                    boxShadow: activo ? `0 0 10px ${alpha(e.color, 0.7)}` : 'none',
-                  },
                 }}>
+                {activo && (
+                  esReducido ? (
+                    <Box
+                      aria-hidden="true"
+                      sx={{
+                        position: 'absolute', inset: 0, borderRadius: '10px',
+                        bgcolor: alpha(ACENTO.base, 0.24),
+                        '&::before': {
+                          content: '""', position: 'absolute', left: -8, top: 8, bottom: 8, width: 3,
+                          borderRadius: '0 3px 3px 0', background: ESCENARIO.lineaLuz,
+                        },
+                      }}
+                    />
+                  ) : (
+                    <motion.div
+                      layoutId="tw-franja-activa"
+                      aria-hidden="true"
+                      transition={{ duration: DURACION_S.base, ease: CURVA_CINEMATOGRAFICA }}
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        borderRadius: 10,
+                        backgroundColor: alpha(ACENTO.base, 0.24),
+                      }}
+                    >
+                      <Box sx={{
+                        position: 'absolute', left: -8, top: 8, bottom: 8, width: 3,
+                        borderRadius: '0 3px 3px 0', background: ESCENARIO.lineaLuz,
+                      }} />
+                    </motion.div>
+                  )
+                )}
                 <Typography component="span" sx={{
+                  position: 'relative', zIndex: 1,
                   fontSize: corto.length > 3 ? 9.5 : 10.5, fontWeight: 800, letterSpacing: '-0.2px', color: 'inherit',
                 }}>
                   {corto}
@@ -158,7 +179,7 @@ function FranjaModulos({ onIr }: { onIr?: () => void }) {
       <Box sx={{ py: 1, display: 'flex', justifyContent: 'center', borderTop: `1px solid ${SUPERFICIE.divisorOscuro}` }}>
         <Tooltip title={plegado ? 'Mostrar el menú (Ctrl+B)' : 'Ocultar el menú (Ctrl+B)'} placement="right" arrow>
           <IconButton onClick={alternarPlegado} aria-label={plegado ? 'Mostrar el menú' : 'Ocultar el menú'}
-            sx={{ color: 'rgba(255,255,255,0.55)', borderRadius: '10px', '&:hover': { color: '#FFF', bgcolor: 'rgba(255,255,255,0.07)' } }}>
+            sx={{ color: ESCENARIO.textoSecundario, borderRadius: '10px', '&:hover': { color: ESCENARIO.textoPrimario, bgcolor: 'rgba(255,255,255,0.07)' } }}>
             <ViewSidebarOutlined fontSize="small" sx={{ transform: 'scaleX(-1)' }} />
           </IconButton>
         </Tooltip>
@@ -167,32 +188,66 @@ function FranjaModulos({ onIr }: { onIr?: () => void }) {
   )
 }
 
-// ─── Una fila del árbol ──────────────────────────────────────────────────────
+// ─── Una fila del árbol (escenario tinta + píldora deslizante) ───────────────
 
-function Fila({ icono, etiqueta, detalle, activo, color, favorito, onClick, onFavorito, resaltado }: {
-  icono: React.ReactNode; etiqueta: string; detalle?: React.ReactNode; activo: boolean; color: string
-  favorito?: boolean; onClick: () => void; onFavorito?: () => void; resaltado?: boolean
+function Fila({ icono, etiqueta, detalle, activo, favorito, onClick, onFavorito, resaltado, esReducido }: {
+  icono: React.ReactNode; etiqueta: string; detalle?: React.ReactNode; activo: boolean
+  favorito?: boolean; onClick: () => void; onFavorito?: () => void; resaltado?: boolean; esReducido: boolean
 }) {
   return (
     <Box role="none" sx={{
-      position: 'relative', mx: 1, borderRadius: '8px',
-      bgcolor: activo ? alpha(color, 0.1) : resaltado ? alpha(PALETA.tinta, 0.06) : 'transparent',
-      '&:hover': { bgcolor: activo ? alpha(color, 0.14) : alpha(PALETA.tinta, 0.05) },
+      position: 'relative', mx: 1, borderRadius: '9px',
+      bgcolor: resaltado && !activo ? 'rgba(255,255,255,0.06)' : 'transparent',
+      '&:hover': !activo ? { bgcolor: 'rgba(255,255,255,0.05)' } : undefined,
       '&:hover .estrella, & .estrella.fija': { opacity: 1 },
-      '&::before': activo ? {
-        content: '""', position: 'absolute', left: -8, top: 7, bottom: 7, width: 3,
-        borderRadius: '0 3px 3px 0', bgcolor: color,
-      } : undefined,
     }}>
+      {activo && (
+        esReducido ? (
+          <Box
+            aria-hidden="true"
+            sx={{
+              position: 'absolute', inset: 0, borderRadius: '9px',
+              background: ESCENARIO.activoNavegacion,
+              '&::before': {
+                content: '""', position: 'absolute', left: -8, top: 7, bottom: 7, width: 3,
+                borderRadius: '0 3px 3px 0', background: ESCENARIO.lineaLuz,
+              },
+            }}
+          />
+        ) : (
+          <motion.div
+            layoutId="tw-nav-activa"
+            aria-hidden="true"
+            transition={{ duration: DURACION_S.base, ease: CURVA_CINEMATOGRAFICA }}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: 9,
+              background: ESCENARIO.activoNavegacion,
+            }}
+          >
+            <Box sx={{
+              position: 'absolute', left: -8, top: 7, bottom: 7, width: 3,
+              borderRadius: '0 3px 3px 0', background: ESCENARIO.lineaLuz,
+            }} />
+          </motion.div>
+        )
+      )}
+
       <Box component="a" role="link" href="#" aria-current={activo ? 'page' : undefined}
         onClick={(ev: React.MouseEvent) => { ev.preventDefault(); onClick() }}
         sx={{
+          position: 'relative', zIndex: 1,
           display: 'flex', alignItems: 'center', gap: 1.25, pl: 1.25, pr: onFavorito ? 4 : 1.25, py: 0.8,
-          textDecoration: 'none', color: activo ? color : '#333', borderRadius: '8px',
-          '&:focus-visible': { outline: `2px solid ${ACENTO.base}`, outlineOffset: -2 },
+          textDecoration: 'none',
+          color: activo ? ESCENARIO.textoPrimario : ESCENARIO.textoSecundario,
+          borderRadius: '9px',
+          transition: 'color 150ms ease',
+          '&:hover': { color: ESCENARIO.textoPrimario },
+          '&:focus-visible': { outline: `2px solid ${ACENTO.claro}`, outlineOffset: -2 },
         }}>
         <Box sx={{
-          display: 'flex', color: activo ? color : '#8C8C8C', flexShrink: 0,
+          display: 'flex', color: activo ? ACENTO.claro : 'inherit', flexShrink: 0,
           '& svg': { fontSize: 18 },
         }}>{icono}</Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -200,7 +255,7 @@ function Fila({ icono, etiqueta, detalle, activo, color, favorito, onClick, onFa
             {etiqueta}
           </Typography>
           {detalle && (
-            <Typography noWrap component="div" sx={{ fontSize: 11, color: '#8C8C8C', lineHeight: 1.3 }}>
+            <Typography noWrap component="div" sx={{ fontSize: 11, color: ESCENARIO.textoSecundario, lineHeight: 1.3 }}>
               {detalle}
             </Typography>
           )}
@@ -212,9 +267,9 @@ function Fila({ icono, etiqueta, detalle, activo, color, favorito, onClick, onFa
             aria-label={favorito ? `Quitar ${etiqueta} de favoritos` : `Agregar ${etiqueta} a favoritos`}
             onClick={onFavorito}
             sx={{
-              position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)',
-              opacity: 0, transition: 'opacity .15s', p: 0.4,
-              color: favorito ? '#F59E0B' : '#A3A3A3', '&:hover': { color: '#F59E0B' },
+              position: 'absolute', zIndex: 2, right: 4, top: '50%', transform: 'translateY(-50%)',
+              opacity: 0, transition: 'opacity 150ms ease', p: 0.4,
+              color: favorito ? ESTADO.alerta : ESCENARIO.textoSecundario, '&:hover': { color: ESTADO.alerta },
               '&:focus-visible': { opacity: 1 },
             }}>
             {favorito ? <StarRounded sx={{ fontSize: 16 }} /> : <StarBorderRounded sx={{ fontSize: 16 }} />}
@@ -234,24 +289,24 @@ function TituloSeccion({ texto, abierta, cuenta, onClick }: {
       sx={{
         display: 'flex', alignItems: 'center', gap: 0.5, width: 'calc(100% - 16px)', mx: 1, mt: 1.25, mb: 0.25,
         px: 0.75, py: 0.5, border: 'none', bgcolor: 'transparent', borderRadius: '6px', font: 'inherit',
-        cursor: onClick ? 'pointer' : 'default', color: '#737373', textAlign: 'left',
-        '&:hover': onClick ? { color: '#262626', bgcolor: alpha(PALETA.tinta, 0.04) } : undefined,
-        '&:focus-visible': { outline: `2px solid ${ACENTO.base}` },
+        cursor: onClick ? 'pointer' : 'default', color: ESCENARIO.textoSecundario, textAlign: 'left',
+        '&:hover': onClick ? { color: ESCENARIO.textoPrimario, bgcolor: 'rgba(255,255,255,0.05)' } : undefined,
+        '&:focus-visible': { outline: `2px solid ${ACENTO.claro}` },
       }}>
       {onClick && (
-        <ChevronRightRounded sx={{ fontSize: 16, transition: 'transform .15s', transform: abierta ? 'rotate(90deg)' : 'none' }} />
+        <ChevronRightRounded sx={{ fontSize: 16, transition: 'transform 150ms ease', transform: abierta ? 'rotate(90deg)' : 'none' }} />
       )}
-      <Typography component="span" sx={{ fontSize: 10.8, fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', flex: 1 }} noWrap>
+      <Typography component="span" sx={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', flex: 1 }} noWrap>
         {texto}
       </Typography>
       {cuenta != null && !abierta && (
-        <Typography component="span" sx={{ fontSize: 10.5, color: '#A3A3A3', fontWeight: 600 }}>{cuenta}</Typography>
+        <Typography component="span" sx={{ fontSize: 10.5, color: ESCENARIO.textoSecundario, fontWeight: 600 }}>{cuenta}</Typography>
       )}
     </Box>
   )
 }
 
-// ─── Árbol del módulo activo ─────────────────────────────────────────────────
+// ─── Árbol del módulo activo (escenario tinta) ───────────────────────────────
 
 function ArbolModulo({ ancho, onIr, buscador }: {
   ancho: number; onIr?: () => void; buscador: React.RefObject<HTMLInputElement | null>
@@ -261,15 +316,24 @@ function ArbolModulo({ ancho, onIr, buscador }: {
   const { t } = useTranslation()
   const mod = useModuleNav()
   const pantallas = usePantallas()
-  const { secciones, alternarSeccion, favoritos, alternarFavorito, setPlegado } = useNavStore()
+  const { secciones, alternarSeccion, favoritos, alternarFavorito, setPlegado, setPaletaAbierta, registrarReciente } = useNavStore()
+  const { esReducido } = useModoRendimiento()
   const [texto, setTexto] = useState('')
   const [cursor, setCursor] = useState(0)
   const cuerpo = useRef<HTMLDivElement>(null)
 
   const items = mod.navItems as Entrada[]
   const activa = rutaActiva(pathname, items)
-  const color = mod.activeColor
   const porRuta = useMemo(() => new Map(pantallas.map(p => [p.ruta, p])), [pantallas])
+
+  // Registrar pantalla activa en «recientes» para el Command Center
+  useEffect(() => {
+    if (!activa) return
+    const p = porRuta.get(activa)
+    if (p) {
+      registrarReciente({ ruta: p.ruta, etiqueta: p.etiqueta, modulo: p.modulo.nombre })
+    }
+  }, [activa, porRuta, registrarReciente])
 
   const sueltos = items.filter(i => !i.section || !mod.sections.includes(i.section))
   const grupos = mod.sections
@@ -278,8 +342,6 @@ function ArbolModulo({ ancho, onIr, buscador }: {
   const clave = (s: string) => `${mod.logoShort}:${s}`
   const abierta = (s: string) => secciones[clave(s)] ?? true
 
-  // Al llegar a una pantalla, su sección se abre aunque el usuario la hubiera
-  // plegado: lo contrario esconde justo dónde está.
   useEffect(() => {
     const g = grupos.find(x => x.items.some(i => i.path === activa))
     if (g && !abierta(g.seccion)) alternarSeccion(clave(g.seccion), true)
@@ -295,7 +357,6 @@ function ArbolModulo({ ancho, onIr, buscador }: {
       .map(p => {
         const hay = normal(`${p.etiqueta} ${p.seccion} ${p.modulo.nombre} ${p.modulo.corto}`)
         if (!palabras.every(w => hay.includes(w))) return null
-        // Primero lo que empieza por lo escrito, después lo del módulo actual.
         const puntaje = (normal(p.etiqueta).startsWith(palabras[0]) ? 0 : 2)
           + (p.modulo.corto === mod.logoShort ? 0 : 1)
         return { p, puntaje }
@@ -307,7 +368,11 @@ function ArbolModulo({ ancho, onIr, buscador }: {
   }, [q, pantallas, mod.logoShort])
   useEffect(() => { setCursor(0) }, [q])
 
-  const ir = (ruta: string) => { setTexto(''); navigate(ruta); onIr?.() }
+  const ir = (ruta: string) => {
+    setTexto('')
+    navegarConTransicion(navigate, ruta)
+    onIr?.()
+  }
   const favs = favoritos.map(r => porRuta.get(r)).filter(Boolean) as Pantalla[]
 
   const teclas = (e: React.KeyboardEvent) => {
@@ -318,77 +383,95 @@ function ArbolModulo({ ancho, onIr, buscador }: {
   }
 
   const fila = (i: Entrada) => (
-    <Fila key={i.path} icono={i.icon} etiqueta={t(i.label)} color={color}
+    <Fila key={i.path} icono={i.icon} etiqueta={t(i.label)}
       activo={i.path === activa} favorito={favoritos.includes(i.path)}
+      esReducido={esReducido}
       onClick={() => ir(i.path)} onFavorito={() => alternarFavorito(i.path)} />
   )
 
   return (
     <Box data-tour="plataforma.navegacion" sx={{
       width: ancho, flexShrink: 0, height: '100%', display: 'flex', flexDirection: 'column',
-      bgcolor: '#FBFBFA', borderRight: `1px solid ${PALETA.niebla}`, minWidth: 0,
+      bgcolor: SUPERFICIE.barra, borderRight: `1px solid ${SUPERFICIE.divisorOscuro}`, minWidth: 0,
     }}>
       {/* Módulo activo */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, px: 1.75, pt: 1.75, pb: 1.25 }}>
         <Box sx={{
-          width: 32, height: 32, borderRadius: '9px', flexShrink: 0, background: mod.logoGradient,
+          width: 32, height: 32, borderRadius: '9px', flexShrink: 0,
+          background: `linear-gradient(135deg, ${ACENTO.base} 0%, ${ACENTO.profundo} 100%)`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: `0 3px 10px ${alpha(color, 0.3)}`,
+          border: '1px solid rgba(255,255,255,0.14)',
         }}>
-          <Typography sx={{ color: '#FFF', fontWeight: 800, fontSize: 11, letterSpacing: '-0.4px' }}>{mod.logoShort}</Typography>
+          <Typography sx={{ color: ESCENARIO.textoPrimario, fontWeight: 800, fontSize: 11, letterSpacing: '-0.4px' }}>{mod.logoShort}</Typography>
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography noWrap sx={{ fontWeight: 800, fontSize: 13.5, lineHeight: 1.2, color: '#1A1A1A' }}>{mod.logoLine1}</Typography>
-          <Typography noWrap sx={{ fontWeight: 600, fontSize: 12, lineHeight: 1.2, color: '#737373' }}>{mod.logoLine2}</Typography>
+          <Typography noWrap sx={{ fontWeight: 800, fontSize: 13.5, lineHeight: 1.2, color: ESCENARIO.textoPrimario }}>{mod.logoLine1}</Typography>
+          <Typography noWrap sx={{ fontWeight: 600, fontSize: 11.5, lineHeight: 1.2, color: ESCENARIO.textoSecundario }}>{mod.logoLine2}</Typography>
         </Box>
         {!onIr && (
           <Tooltip title="Ocultar el menú (Ctrl+B)">
             <IconButton size="small" onClick={() => setPlegado(true)} aria-label="Ocultar el menú"
-              sx={{ color: '#A3A3A3', '&:hover': { color: '#262626' } }}>
+              sx={{ color: ESCENARIO.textoSecundario, '&:hover': { color: ESCENARIO.textoPrimario } }}>
               <KeyboardDoubleArrowLeftRounded fontSize="small" />
             </IconButton>
           </Tooltip>
         )}
       </Box>
 
-      {/* Buscador de pantallas, en todos los módulos */}
+      {/* Buscador de pantallas + acceso directo a la paleta Ctrl+K */}
       <Box data-tour="plataforma.buscador" sx={{ px: 1.5, pb: 1 }}>
         <Box sx={{
           display: 'flex', alignItems: 'center', gap: 0.75, px: 1.1, height: 34, borderRadius: '9px',
-          bgcolor: '#FFF', border: `1px solid ${PALETA.niebla}`,
-          '&:focus-within': { borderColor: ACENTO.base, boxShadow: `0 0 0 3px ${alpha(ACENTO.base, 0.15)}` },
+          bgcolor: SUPERFICIE.espacios, border: `1px solid ${SUPERFICIE.divisorOscuro}`,
+          '&:focus-within': { borderColor: ACENTO.claro },
         }}>
-          <SearchRounded sx={{ fontSize: 17, color: '#A3A3A3' }} />
+          <SearchRounded sx={{ fontSize: 17, color: ESCENARIO.textoSecundario }} />
           <InputBase inputRef={buscador} value={texto} onChange={e => setTexto(e.target.value)} onKeyDown={teclas}
             placeholder="Buscar pantalla…" inputProps={{ 'aria-label': 'Buscar pantalla en todos los módulos' }}
-            sx={{ flex: 1, fontSize: 13 }} />
+            sx={{
+              flex: 1, fontSize: 13, color: ESCENARIO.textoPrimario,
+              '& input::placeholder': { color: ESCENARIO.textoSecundario, opacity: 1 },
+            }} />
           {texto ? (
-            <IconButton size="small" onClick={() => setTexto('')} aria-label="Borrar la búsqueda" sx={{ p: 0.25 }}>
+            <IconButton size="small" onClick={() => setTexto('')} aria-label="Borrar la búsqueda"
+              sx={{ p: 0.25, color: ESCENARIO.textoSecundario }}>
               <CloseRounded sx={{ fontSize: 15 }} />
             </IconButton>
           ) : (
-            <Typography component="kbd" sx={{
-              fontSize: 10, color: '#A3A3A3', border: `1px solid ${PALETA.niebla}`, borderRadius: '4px',
-              px: 0.5, fontFamily: 'inherit', display: ancho > 230 ? 'block' : 'none',
-            }}>Ctrl K</Typography>
+            <Box
+              component="button"
+              type="button"
+              onClick={() => setPaletaAbierta(true)}
+              aria-label="Abrir paleta de comandos"
+              sx={{
+                fontSize: 10, color: ESCENARIO.textoSecundario, bgcolor: 'transparent',
+                border: `1px solid ${SUPERFICIE.divisorOscuro}`, borderRadius: '4px',
+                px: 0.6, py: 0.15, fontFamily: 'inherit', cursor: 'pointer',
+                display: ancho > 230 ? 'block' : 'none',
+                '&:hover': { color: ESCENARIO.textoPrimario, borderColor: ACENTO.claro },
+              }}
+            >
+              Ctrl K
+            </Box>
           )}
         </Box>
       </Box>
 
       <Box ref={cuerpo} sx={{
         flex: 1, overflowY: 'auto', overflowX: 'hidden', pb: 2,
-        scrollbarWidth: 'thin', scrollbarColor: '#D4D4D4 transparent',
+        scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.16) transparent',
       }}>
         {q ? (
           <>
             <TituloSeccion texto={resultados.length ? `${resultados.length} pantalla(s)` : 'Sin resultados'} />
             {resultados.map((p, i) => (
-              <Fila key={p.ruta} icono={p.icono} etiqueta={p.etiqueta} color={p.modulo.color}
+              <Fila key={p.ruta} icono={p.icono} etiqueta={p.etiqueta}
                 detalle={`${p.modulo.nombre}${p.seccion ? ` · ${p.seccion}` : ''}`}
-                activo={p.ruta === activa} resaltado={i === cursor} onClick={() => ir(p.ruta)} />
+                activo={p.ruta === activa} resaltado={i === cursor} esReducido={esReducido}
+                onClick={() => ir(p.ruta)} />
             ))}
             {!resultados.length && (
-              <Typography sx={{ px: 2.5, fontSize: 12.5, color: '#8C8C8C' }}>
+              <Typography sx={{ px: 2.5, fontSize: 12.5, color: ESCENARIO.textoSecundario }}>
                 Ninguna pantalla se llama así. Pruebe con otra palabra: «órdenes», «llantas», «inventario»…
               </Typography>
             )}
@@ -399,9 +482,9 @@ function ArbolModulo({ ancho, onIr, buscador }: {
               <>
                 <TituloSeccion texto="Favoritos" />
                 {favs.map(p => (
-                  <Fila key={`f-${p.ruta}`} icono={<StarRounded sx={{ color: '#F59E0B' }} />} etiqueta={p.etiqueta}
+                  <Fila key={`f-${p.ruta}`} icono={<StarRounded sx={{ color: ESTADO.alerta }} />} etiqueta={p.etiqueta}
                     detalle={p.modulo.corto !== mod.logoShort ? p.modulo.nombre : undefined}
-                    color={p.modulo.color} activo={p.ruta === activa} favorito
+                    activo={p.ruta === activa} favorito esReducido={esReducido}
                     onClick={() => ir(p.ruta)} onFavorito={() => alternarFavorito(p.ruta)} />
                 ))}
               </>
@@ -423,7 +506,7 @@ function ArbolModulo({ ancho, onIr, buscador }: {
               )
             })}
             {!items.length && (
-              <Fila icono={<HomeOutlined />} etiqueta="Inicio" color={color} activo={false} onClick={() => ir('/')} />
+              <Fila icono={<HomeOutlined />} etiqueta="Inicio" activo={false} esReducido={esReducido} onClick={() => ir('/')} />
             )}
           </>
         )}
@@ -435,7 +518,7 @@ function ArbolModulo({ ancho, onIr, buscador }: {
 // ─── El panel completo ───────────────────────────────────────────────────────
 
 export function PanelNavegacion() {
-  const { plegado, ancho, setAncho, alternarPlegado, setPlegado, movil, setMovil } = useNavStore()
+  const { plegado, ancho, setAncho, alternarPlegado, setPlegado, movil, setMovil, paletaAbierta, setPaletaAbierta } = useNavStore()
   const buscador = useRef<HTMLInputElement>(null)
   const buscadorMovil = useRef<HTMLInputElement>(null)
   const [arrastrando, setArrastrando] = useState(false)
@@ -444,7 +527,7 @@ export function PanelNavegacion() {
 
   useEffect(() => { setMovil(false) }, [pathname, setMovil])
 
-  // Atajos de VS Code: Ctrl+B pliega, Ctrl+K busca.
+  // Atajos: Ctrl+B pliega, Ctrl/⌘+K abre la paleta de comandos.
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
@@ -452,17 +535,13 @@ export function PanelNavegacion() {
       if (k === 'b') { e.preventDefault(); alternarPlegado() }
       if (k === 'k') {
         e.preventDefault()
-        if (window.innerWidth < 900) { setMovil(true); setTimeout(() => buscadorMovil.current?.focus(), 250); return }
-        setPlegado(false)
-        setTimeout(() => buscador.current?.focus(), 30)
+        setPaletaAbierta(true)
       }
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
-  }, [alternarPlegado, setPlegado, setMovil])
+  }, [alternarPlegado, setPaletaAbierta])
 
-  // El borde se arrastra con eventos de la ventana: si el puntero se sale del
-  // asa, el arrastre no se corta.
   useEffect(() => {
     if (!arrastrando) return
     const mover = (e: PointerEvent) => {
@@ -502,9 +581,9 @@ export function PanelNavegacion() {
                   position: 'absolute', top: 0, bottom: 0, right: -3, width: 6, cursor: 'col-resize', zIndex: 2,
                   '&::after': {
                     content: '""', position: 'absolute', top: 0, bottom: 0, left: 2, width: 2,
-                    bgcolor: arrastrando ? ACENTO.base : 'transparent', transition: 'background .15s',
+                    bgcolor: arrastrando ? ACENTO.claro : 'transparent', transition: 'background 150ms ease',
                   },
-                  '&:hover::after': { bgcolor: alpha(ACENTO.base, 0.6) },
+                  '&:hover::after': { bgcolor: alpha(ACENTO.claro, 0.6) },
                 }} />
             </Tooltip>
           </Box>
@@ -513,11 +592,16 @@ export function PanelNavegacion() {
 
       {/* En pantallas angostas, el mismo panel como cajón. */}
       <Drawer open={movil} onClose={() => setMovil(false)} disableAutoFocus sx={{ display: { md: 'none' } }}
-        PaperProps={{ sx: { flexDirection: 'row', height: '100%', maxWidth: '92vw' } }}>
+        PaperProps={{ sx: { flexDirection: 'row', height: '100%', maxWidth: '92vw', bgcolor: SUPERFICIE.barra } }}>
         <FranjaModulos onIr={() => setMovil(false)} />
         <ArbolModulo ancho={Math.min(280, window.innerWidth - ANCHO_FRANJA - 30)}
           onIr={() => setMovil(false)} buscador={buscadorMovil} />
       </Drawer>
+
+      {/* Paleta de comandos Ctrl/⌘ + K cargada con React.lazy */}
+      <Suspense fallback={null}>
+        {paletaAbierta && <PaletaComandosLazy />}
+      </Suspense>
     </>
   )
 }

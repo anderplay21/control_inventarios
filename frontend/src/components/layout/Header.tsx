@@ -1,11 +1,11 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   AppBar, Toolbar, Typography, Box, IconButton, Avatar, Badge,
   Chip, Tooltip, alpha, Popover, List, ListItem, Divider, Button,
 } from '@mui/material'
 import {
   Notifications, QrCode2, LogoutOutlined, NotificationsNone,
-  SupportAgent, MenuRounded, ChevronRightRounded,
+  SupportAgent, MenuRounded, ChevronRightRounded, SearchRounded,
 } from '@mui/icons-material'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -14,12 +14,13 @@ import { useQuery, useIsFetching, useIsMutating } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { MARCA, ACENTO, PALETA, SUPERFICIE } from '@/config/marca'
+import { MARCA, ACENTO, ESCENARIO, ESTADO, PALETA, SUPERFICIE } from '@/config/marca'
 import { Logotipo } from '@/components/Logotipo'
 import { useMigas } from './PanelNavegacion'
 import { useNavStore } from '@/store/navStore'
 import { BotonAppMovil } from '@/components/AppMovil'
 import { CentroAyuda } from '@/components/primerosPasos/CentroAyuda'
+import { useModoRendimiento } from '@/movimiento'
 
 // Barra superior: las mismas superficies oscuras que tenían el panel de espacios y la barra lateral
 const BAR_BG = `linear-gradient(90deg, ${PALETA.abismo} 0%, ${SUPERFICIE.barra} 60%, #171717 100%)`
@@ -49,10 +50,20 @@ export function Header({ titulo }: { titulo?: string }) {
   const { t } = useTranslation()
   const migas = useMigas(titulo)
   const abrirMenuMovil = useNavStore(s => s.setMovil)
+  const abrirPaleta = useNavStore(s => s.setPaletaAbierta)
+  const { esReducido } = useModoRendimiento()
   const [alertAnchor, setAlertAnchor] = useState<HTMLElement | null>(null)
+  const [compacta, setCompacta] = useState(false)
   const isFetching = useIsFetching()
   const isMutating = useIsMutating()
   const busy = isFetching + isMutating > 0
+
+  useEffect(() => {
+    const onScroll = () => setCompacta(window.scrollY > 12)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   const { data: alertCount } = useQuery({
     queryKey: ['alertas-count'],
@@ -75,13 +86,18 @@ export function Header({ titulo }: { titulo?: string }) {
       color="transparent"
       elevation={0}
       sx={{
-        backgroundColor: PALETA.tinta,
-        backgroundImage: BAR_BG,
-        color: '#FFFFFF',
+        backgroundColor: compacta ? PALETA.abismo : PALETA.tinta,
+        backgroundImage: compacta ? 'none' : BAR_BG,
+        color: ESCENARIO.textoPrimario,
         borderBottom: `1px solid ${SUPERFICIE.divisorOscuro}`,
+        transition: 'background-color 180ms ease',
       }}
     >
-      <Toolbar sx={{ gap: 1.5, minHeight: '60px !important', px: { xs: 1.5, sm: 2.5 } }}>
+      <Toolbar sx={{
+        gap: 1.5,
+        minHeight: compacta ? '52px !important' : '60px !important',
+        px: { xs: 1.5, sm: 2.5 },
+      }}>
         {/* En el teléfono el menú es un cajón: este botón lo abre. */}
         <IconButton onClick={() => abrirMenuMovil(true)} aria-label="Abrir el menú"
           sx={{ display: { xs: 'inline-flex', md: 'none' }, ...iconoOscuroSx(ACENTO.claro), mr: -0.5 }}>
@@ -151,6 +167,40 @@ export function Header({ titulo }: { titulo?: string }) {
         </Box>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          {/* Indicador «En vivo» */}
+          <Box
+            sx={{
+              display: { xs: 'none', lg: 'inline-flex' },
+              alignItems: 'center',
+              gap: 0.65,
+              px: 1.1,
+              py: 0.35,
+              mr: 0.5,
+              borderRadius: 99,
+              border: `1px solid ${SUPERFICIE.divisorOscuro}`,
+              bgcolor: alpha(ESTADO.exito, 0.1),
+            }}
+          >
+            <Box
+              sx={{
+                width: 6,
+                height: 6,
+                borderRadius: '50%',
+                bgcolor: ESTADO.exito,
+                animation: esReducido ? 'none' : 'pulseSoft 2.4s ease-in-out infinite',
+              }}
+            />
+            <Typography sx={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.04em', color: ESCENARIO.textoPrimario }}>
+              {t('commandCenter.enVivo', 'En vivo')}
+            </Typography>
+          </Box>
+
+          <Tooltip title="Paleta de comandos (Ctrl+K)">
+            <IconButton size="small" onClick={() => abrirPaleta(true)} aria-label="Paleta de comandos" sx={iconoOscuroSx(ACENTO.claro)}>
+              <SearchRounded fontSize="small" />
+            </IconButton>
+          </Tooltip>
+
           <CentroAyuda buttonSx={iconoOscuroSx(ACENTO.claro)} />
 
           <Tooltip title="Soporte técnico">
