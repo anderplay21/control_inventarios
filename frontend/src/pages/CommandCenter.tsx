@@ -1,24 +1,25 @@
 import React from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { Box, Typography, alpha } from '@mui/material'
 import { Schedule, OpenInNew } from '@mui/icons-material'
 import { Layout } from '@/components/layout/Layout'
 import { COMMAND_CENTER_DASHBOARDS } from '@/config/commandCenter'
+import { CommandCenterPortada } from '@/components/commandCenter/CommandCenterPortada'
 
 import { COLOR_MODULO } from '@/config/marca'
 const CC_COLOR = COLOR_MODULO
 
 export default function CommandCenter() {
   const { dashboardId } = useParams<{ dashboardId: string }>()
-  const navigate = useNavigate()
 
-  // Si no hay ID, redirige al primer dashboard disponible
-  React.useEffect(() => {
-    if (!dashboardId) {
-      const first = COMMAND_CENTER_DASHBOARDS.find(d => d.url) ?? COMMAND_CENTER_DASHBOARDS[0]
-      navigate(first.path, { replace: true })
-    }
-  }, [dashboardId, navigate])
+  // Sin ID específico, mostramos la portada cinematográfica del Command Center
+  if (!dashboardId) {
+    return (
+      <Layout title="Command Center" noPadding>
+        <CommandCenterPortada />
+      </Layout>
+    )
+  }
 
   const dashboard = COMMAND_CENTER_DASHBOARDS.find(d => d.id === dashboardId)
 
