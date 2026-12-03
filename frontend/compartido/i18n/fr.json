@@ -1178,6 +1178,37 @@
           }
         }
       }
+    },
+    "movimiento": {
+      "titulo": "Efectos visuales",
+      "descripcion": "Ajusta las animaciones y la atmósfera según tu equipo",
+      "estadoAlto": "Activo: Completos",
+      "estadoReducido": "Activo: Reducidos",
+      "auto": "Automático",
+      "completos": "Completos",
+      "reducidos": "Reducidos",
+      "ayuda": "En modo automático, TittanWare reduce efectos si tu equipo tiene pocos recursos, ahorro de datos o preferencia de movimiento reducido."
+    },
+    "paletaComandos": {
+      "placeholder": "Buscar pantallas, módulos o acciones…",
+      "pantallas": "Pantallas",
+      "acciones": "Acciones rápidas",
+      "asistente": "Preguntar a TittanBot",
+      "sinResultados": "Sin coincidencias. Prueba con otro término o pregunta a TittanBot.",
+      "atajo": "↑↓ navegar · Enter abrir · Esc cerrar",
+      "irInicio": "Ir al Command Center",
+      "abrirAyuda": "Ver todos los tutoriales",
+      "cambiarEfectos": "Alternar efectos visuales",
+      "preguntarBot": "Preguntar a TittanBot: «{{consulta}}»"
+    },
+    "commandCenter": {
+      "enVivo": "En vivo",
+      "tusModulos": "Tus módulos",
+      "continuar": "Continuar donde ibas",
+      "alertasDia": "Alertas del día",
+      "sinAlertas": "Sin alertas pendientes hoy",
+      "tablerosEjecutivos": "Tableros ejecutivos",
+      "abrirModulo": "Entrar al módulo"
     }
   }
 }

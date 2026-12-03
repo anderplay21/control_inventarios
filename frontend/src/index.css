@@ -164,3 +164,41 @@ html, body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Dirección de arte: «luz azul sobre acero oscuro» ───────────────────── */
+@keyframes resplandorRespira {
+  0%, 100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.07) translate3d(0, -1%, 0);
+    opacity: 1;
+  }
+}
+
+/* View Transitions API */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-rendimiento="reducido"] ::view-transition-old(root),
+html[data-rendimiento="reducido"] ::view-transition-new(root) {
+  animation-duration: 150ms;
+  animation-timing-function: ease;
+}
+
+/* Modo rendimiento reducido: sin vidrio, sin grano, sin animaciones largas */
+html[data-rendimiento="reducido"] .glass,
+html[data-rendimiento="reducido"] .glass-dark {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-rendimiento="reducido"] .anim-page-in,
+html[data-rendimiento="reducido"] .anim-stagger > * {
+  animation: fadeIn 150ms ease both !important;
+  animation-delay: 0ms !important;
+}

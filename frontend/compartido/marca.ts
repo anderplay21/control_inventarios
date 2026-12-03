@@ -138,3 +138,36 @@ export const SUPERFICIE = {
   tarjeta: PALETA.lienzo,
   divisor: PALETA.niebla,
 } as const
+
+/**
+ * Tokens cinematográficos («luz azul sobre acero oscuro»).
+ *
+ * Centralizados aquí para que ningún componente escriba hexadecimales sueltos
+ * ni sombras o vidrios ad-hoc fuera del presupuesto de rendimiento.
+ */
+export const ESCENARIO = {
+  /** Texto principal sobre abismo o tinta (contraste AAA). */
+  textoPrimario: '#F5F7FA',
+  /** Texto secundario AA sobre tinta (#1A1A1A -> ~6.7:1) y abismo (#0D0D0D). */
+  textoSecundario: '#A6ADBB',
+  /** Superficie elevada oscura (tarjetas y pósters en Command Center / portadas). */
+  tarjetaOscura: '#14161B',
+  /** Fondo sólido al 96 % para reemplazar vidrio en modo rendimiento reducido. */
+  solidoOscuro96: 'rgba(13, 15, 20, 0.96)',
+  /** Vidrio ahumado oscuro (solo paleta Ctrl+K, menús y popovers en modo alto). */
+  vidrioOscuro: 'rgba(13, 15, 20, 0.80)',
+  /** Vidrio claro (solo popovers/tooltips claros en modo alto). */
+  vidrioClaro: 'rgba(255, 255, 255, 0.88)',
+  /** Fondo sólido claro al 96 % para modo reducido. */
+  solidoClaro96: 'rgba(255, 255, 255, 0.96)',
+  /** Borde de luz 1 px: degradado sutil del acento azul a transparente. */
+  bordeLuz: 'linear-gradient(135deg, rgba(47, 111, 235, 0.55) 0%, rgba(123, 164, 245, 0.16) 45%, rgba(255, 255, 255, 0.06) 100%)',
+  /** Línea de luz vertical/horizontal del acento. */
+  lineaLuz: 'linear-gradient(180deg, rgba(123, 164, 245, 0.95) 0%, rgba(47, 111, 235, 0.85) 100%)',
+  /** Resplandor ambiental fijo (radial azul sobre acero oscuro). */
+  resplandorAzul: 'radial-gradient(60% 60% at 50% 0%, rgba(47, 111, 235, 0.24) 0%, rgba(27, 79, 184, 0.08) 45%, transparent 75%)',
+  /** Viñeta periférica suave para dar profundidad al escenario oscuro. */
+  vineta: 'radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.45) 100%)',
+  /** Relleno de opción activa en navegación oscura (acento al 30 % degradado). */
+  activoNavegacion: 'linear-gradient(90deg, rgba(47, 111, 235, 0.30) 0%, rgba(47, 111, 235, 0.08) 100%)',
+} as const
