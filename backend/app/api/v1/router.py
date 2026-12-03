@@ -149,6 +149,7 @@ RUTAS = (
     ("lubricacion_importar", "router", "eam"),
     ("lubricacion_informes", "router", "eam"),
     ("tittanbot", "router", None),
+    ("primeros_pasos", "router", None),
     ("ags", "router", "ags"),
     ("catalogos", "router", None),
     # Planta de reencauche: la carcasa como unidad de trabajo, sobre el WMS y el TMS.

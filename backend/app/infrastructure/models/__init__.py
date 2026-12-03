@@ -268,3 +268,6 @@ from app.infrastructure.models import movil  # noqa: F401,E402
 
 # Consola del operador: bot IA, automatizaciones Telegram/WhatsApp y APK TittanAdmin.
 from app.infrastructure.models import admin_bot  # noqa: F401,E402
+
+# Sistema de incorporación («Primeros pasos»).
+from app.infrastructure.models import primeros_pasos  # noqa: F401,E402
