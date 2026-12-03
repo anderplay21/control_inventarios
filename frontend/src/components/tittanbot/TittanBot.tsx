@@ -41,6 +41,10 @@ const useChat = create<{
   set: (p: Partial<{ abierto: boolean; conversacion: number | null; mensajes: Mensaje[] }>) => void
 }>(set => ({ abierto: false, conversacion: null, mensajes: [], set: p => set(p) }))
 
+export function abrirTittanBot() {
+  useChat.setState({ abierto: true })
+}
+
 const DEGRADADO = `linear-gradient(135deg, ${ACENTO.base} 0%, ${ACENTO.profundo} 100%)`
 
 const SUGERENCIAS = [

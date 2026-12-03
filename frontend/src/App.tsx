@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'react-hot-toast'
 import { TittanBot } from '@/components/tittanbot/TittanBot'
 import { TourProvider } from '@/components/primerosPasos/TourProvider'
+import { PrimerosPasosIntegracion } from '@/components/primerosPasos/PrimerosPasosIntegracion'
 import { theme } from '@/theme/theme'
 import { useAuthStore } from '@/store/authStore'
 import { ControlInactividad } from '@/utils/inactividad'
@@ -826,6 +827,7 @@ export default function App() {
           {/* El asistente va fuera de las rutas: así la conversación sigue
               abierta al cambiar de pantalla. */}
           <TittanBot />
+          <PrimerosPasosIntegracion />
           </TourProvider>
         </BrowserRouter>
       </ThemeProvider>

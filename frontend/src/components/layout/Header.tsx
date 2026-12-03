@@ -19,6 +19,7 @@ import { Logotipo } from '@/components/Logotipo'
 import { useMigas } from './PanelNavegacion'
 import { useNavStore } from '@/store/navStore'
 import { BotonAppMovil } from '@/components/AppMovil'
+import { CentroAyuda } from '@/components/primerosPasos/CentroAyuda'
 
 // Barra superior: las mismas superficies oscuras que tenían el panel de espacios y la barra lateral
 const BAR_BG = `linear-gradient(90deg, ${PALETA.abismo} 0%, ${SUPERFICIE.barra} 60%, #171717 100%)`
@@ -150,6 +151,8 @@ export function Header({ titulo }: { titulo?: string }) {
         </Box>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <CentroAyuda buttonSx={iconoOscuroSx(ACENTO.claro)} />
+
           <Tooltip title="Soporte técnico">
             <IconButton size="small" onClick={() => navigate('/soporte')} sx={iconoOscuroSx(ACENTO.claro)}>
               <SupportAgent fontSize="small" />
