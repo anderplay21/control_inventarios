@@ -24,6 +24,8 @@ import { useAuthStore } from '@/store/authStore'
 import { ACENTO, PALETA } from '@/config/marca'
 import { tittanbotApi, type AccionPendiente, type Descarga } from '@/api/tittanbot'
 import { mensajeDeError } from '@/utils/errorApi'
+import { iniciarTourGlobal } from '@/components/primerosPasos/TourProvider'
+import { PlayArrowRounded } from '@mui/icons-material'
 
 export interface Mensaje {
   rol: 'usuario' | 'asistente'
@@ -32,6 +34,29 @@ export interface Mensaje {
   resuelta?: 'si' | 'no'
   descargas?: Descarga[]
   error?: boolean
+  tourId?: string
+}
+
+const REGLAS_TOUR: Array<{ patron: RegExp; tourId: string }> = [
+  { patron: /\b(orden(es)? de trabajo|\bot\b)/i, tourId: 'eam.ot' },
+  { patron: /\b(preventivo|rutina|plan(es)? de mantenimiento)/i, tourId: 'eam.preventivo' },
+  { patron: /\b(lubricaci[oó]n|aceite|muestra|lubr-?ia)/i, tourId: 'eam.lubricacion' },
+  { patron: /\b(llanta|neum[aá]tico)/i, tourId: 'eam.llantas' },
+  { patron: /\b(activo|veh[ií]culo|equipo)/i, tourId: 'eam.basico' },
+  { patron: /\b(recepci[oó]n|ubicaci[oó]n|despacho|bodega|wms)/i, tourId: 'wms.operacion' },
+  { patron: /\b(grafo|flujo de planta|mes)/i, tourId: 'mes.flujo' },
+  { patron: /\b(asiento|comprobante|balance|contabilidad|erp)/i, tourId: 'erp.contabilidad' },
+  { patron: /\b(venta|cobrar|pos|caja)/i, tourId: 'pos.venta' },
+  { patron: /\b(prospecto|lead|crm)/i, tourId: 'crm.prospeccion' },
+]
+
+function detectarTourSugerido(pregunta: string): string | undefined {
+  const esComo = /(c[oó]mo|d[oó]nde|gu[ií]a|tutorial|mu[eé]strame|explica|pasos)/i.test(pregunta)
+  if (!esComo) return undefined
+  for (const r of REGLAS_TOUR) {
+    if (r.patron.test(pregunta)) return r.tourId
+  }
+  return 'plataforma.basico'
 }
 
 /** La conversación vive fuera del componente: cerrar el pop-up o cambiar de
@@ -129,6 +154,21 @@ export function Burbuja({ m, onConfirmar, ocupado }: {
             </Box>
           </Button>
         ))}
+
+        {m.tourId && (
+          <Button
+            size="small"
+            variant="contained"
+            startIcon={<PlayArrowRounded />}
+            onClick={() => {
+              useChat.setState({ abierto: false })
+              iniciarTourGlobal(m.tourId!)
+            }}
+            sx={{ mt: 1, textTransform: 'none', fontWeight: 700, borderRadius: 99, bgcolor: ACENTO.base }}
+          >
+            Muéstrame
+          </Button>
+        )}
       </Box>
     </Box>
   )
@@ -181,7 +221,8 @@ export function TittanBot() {
     try {
       const r = await tittanbotApi.mensaje(mensaje, useChat.getState().conversacion)
       set({ conversacion: r.conversacion_id })
-      agregar({ rol: 'asistente', texto: r.texto, accion: r.accion, descargas: r.descargas?.length ? r.descargas : undefined })
+      const tourId = detectarTourSugerido(mensaje)
+      agregar({ rol: 'asistente', texto: r.texto, accion: r.accion, descargas: r.descargas?.length ? r.descargas : undefined, tourId })
     } catch (e) {
       agregar({ rol: 'asistente', texto: mensajeDeError(e), error: true })
     } finally {
