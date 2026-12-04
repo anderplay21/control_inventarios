@@ -12,7 +12,12 @@
 # Arranque:  docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
 services:
   postgres:
-    image: postgres:16-alpine
+    # PostgreSQL 16.15 con PostGIS 3.5.7 (geocercas del TMS), fijada por huella.
+    # Misma versión mayor y menor que la postgres:16-alpine anterior, y también
+    # Alpine (musl): el directorio de datos y la intercalación es_CO.UTF-8 se
+    # abren tal cual. Verificado en local sobre el mismo volumen (ver
+    # deploy/POSTGIS.md). La extensión la crea el backend al arrancar.
+    image: postgis/postgis:16-3.5-alpine@sha256:47e961a569fd52ff31f0fe205ed91eeab17d9f5fff6722e6d7ea6b588748b293
     container_name: prod_postgres
     restart: always
     environment:
@@ -86,8 +91,7 @@ services:
       # 10 + 15 = 25 por proceso; con 4 procesos son 100 y queda margen.
       DATABASE_MAX_OVERFLOW: ${DATABASE_MAX_OVERFLOW:-15}
       # Motor de rutas Valhalla (TMS geocercas). Vacío = apagado sin afectar el
-      # resto de la app. Al activar el perfil `valhalla`, apuntar en .env.prod a
-      # http://valhalla:8002.
+      # resto de la app. En producción, .env.prod lo apunta a http://valhalla:8002.
       VALHALLA_URL: ${VALHALLA_URL:-}
     # Varios procesos para aprovechar los núcleos. Regla práctica: 2 por vCPU.
     command: >
@@ -157,12 +161,12 @@ services:
   # Motor de rutas por carretera para camión (TMS geocercas en corredor).
   # Solo red interna (sin `ports`): el backend lo consulta por http://valhalla:8002.
   # Los tiles de Colombia se compilan fuera del servidor (deploy/valhalla/build_tiles.sh)
-  # y se montan en el volumen `valhalla_tiles`. Se activa con `--profile valhalla`
-  # para que un despliegue sin tiles aún cargados no reinicie este contenedor en bucle.
+  # y se cargan en el volumen `valhalla_tiles` ANTES de desplegar (ver
+  # deploy/valhalla/README.md): sin ellos el contenedor no tiene qué servir.
+  # Imagen fijada por huella: los tiles se compilan con esta misma versión.
   valhalla:
-    image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest
+    image: ghcr.io/gis-ops/docker-valhalla/valhalla@sha256:060da5b92e6024a67f65135c236d918b021d63e73d1808a0d55b7e7cbd17240c
     container_name: prod_valhalla
-    profiles: ["valhalla"]
     restart: unless-stopped
     environment:
       serve_tiles: "True"

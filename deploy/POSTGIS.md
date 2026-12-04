@@ -1,99 +1,45 @@
-# Migración controlada de PostgreSQL 16 a PostGIS 3.4 en producción
+# PostGIS en producción
 
-Esta guía documenta el cambio de imagen de `postgres:16-alpine` a `postgis/postgis:16-3.4-alpine` y la activación de la extensión PostGIS en el esquema dedicado `ext_postgis`, preservando el aislamiento multiempresa (`search_path` sin `public`).
+La base de producción corre `postgis/postgis:16-3.5-alpine` (PostgreSQL 16.15 + PostGIS 3.5.7), fijada por huella en `docker-compose.prod.yml`. Antes era `postgres:16-alpine` 16.15: misma versión mayor y menor, y ambas Alpine (musl), así que el directorio de datos y la intercalación `es_CO.UTF-8` se abren sin `pg_upgrade` ni reindexar.
 
-> **Importante:** Este procedimiento se ejecuta en ventana de mantenimiento sobre el servidor de producción. **Nunca** cambies la imagen sin verificar primero el respaldo.
+## Por qué la extensión vive en `ext_postgis` y no en `public`
 
----
+TittanWare fija `SET search_path TO "<esquema>"` en cada transacción y deja `public` fuera, para que una tabla que falte en una empresa nunca se resuelva contra otra. Con PostGIS en un esquema propio, el `search_path` pasa a ser `"<esquema>", ext_postgis`: los tipos y funciones espaciales quedan visibles para todas las empresas y `public` sigue fuera.
 
-## 1. Por qué `ext_postgis` y no `public`
+## Cómo se activó (y cómo se repite en otro servidor)
 
-TittanWare fija `SET search_path TO "{esquema}"` en cada transacción (`backend/app/core/database.py` y `backend/app/main.py`) excluyendo `public` intencionalmente para que una tabla faltante en un cliente jamás se resuelva contra otra empresa.
+**No se edita `docker-compose.prod.yml` en el servidor.** `deploy/actualizar.sh` hace `git merge --ff-only` y se detiene si encuentra un archivo versionado modificado allí: los despliegues siguientes quedarían bloqueados. El cambio de imagen va por commit y se despliega como cualquier otro:
 
-Al instalar PostGIS en un esquema dedicado `ext_postgis` y usar `SET search_path TO "{esquema}", ext_postgis`:
-- Todas las funciones, operadores, tipos (`geometry`, `geography`) y `spatial_ref_sys` quedan disponibles en todos los esquemas de empresa.
-- `public` sigue completamente fuera del `search_path` de los inquilinos.
+1. El commit cambia `image:` del servicio `postgres`.
+2. Al desplegar, `actualizar.sh` hace un `pg_dump` completo (`backups/predespliegue-*.dump`) **antes** de recrear contenedores.
+3. `up -d` recrea `prod_postgres` con la imagen nueva sobre el mismo volumen `pgdata`. El backend espera a que esté sano (`depends_on: service_healthy`).
+4. Al arrancar, el backend (`_preparar_postgis` en `backend/app/main.py`) crea el esquema `ext_postgis`, la extensión y, si faltara, la definición de EPSG:9377. Luego la migración de cada empresa crea las tablas espaciales del TMS.
 
----
+La parada es la de cualquier despliegue que recrea la base: del orden de un minuto.
 
-## 2. Procedimiento paso a paso
-
-### Paso 1 — Respaldo completo antes de tocar nada
-
-```bash
-# Desde la raíz del despliegue en el servidor
-./deploy/respaldo.sh
-
-# Verificar que el dump recién creado no esté vacío
-ls -lh backups/ | tail -n 5
-```
-
-### Paso 2 — Detener el backend (evitar escrituras durante el cambio)
+### Verificación después del despliegue
 
 ```bash
-docker compose -f docker-compose.prod.yml --env-file .env.prod stop backend
-```
+cd /opt/tittanware
+sudo docker logs prod_backend 2>&1 | grep -E "PostGIS (disponible|no disponible)"
+# Debe decir: PostGIS disponible en esquema ext_postgis (EPSG:9377=True)
 
-### Paso 3 — Cambiar la imagen de PostgreSQL en `docker-compose.prod.yml`
-
-En el servicio `postgres`, cambiar únicamente la línea `image:`:
-
-```yaml
-  postgres:
-    image: postgis/postgis:16-3.4-alpine
-```
-
-Ambos contenedores usan **PostgreSQL 16** (mismo formato binario de `pgdata`), por lo que no se requiere `pg_upgrade`.
-
-### Paso 4 — Recrear el contenedor de Postgres y esperar estado `healthy`
-
-```bash
-docker compose -f docker-compose.prod.yml --env-file .env.prod up -d postgres
-docker compose -f docker-compose.prod.yml --env-file .env.prod ps postgres
-```
-
-### Paso 5 — Crear esquema `ext_postgis`, instalar PostGIS y validar `EPSG:9377`
-
-```bash
-source .env.prod
-docker exec -i prod_postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
-CREATE SCHEMA IF NOT EXISTS ext_postgis;
-CREATE EXTENSION IF NOT EXISTS postgis SCHEMA ext_postgis;
-
--- Verificar versión instalada
-SELECT ext_postgis.PostGIS_Full_Version();
-
--- Verificar existencia de EPSG:9377 (MAGNA-SIRGAS / Origen Nacional Colombia)
-SELECT srid, auth_name, auth_srid, left(srtext, 80)
-FROM ext_postgis.spatial_ref_sys
-WHERE srid = 9377;
-
--- Prueba rápida de transformación métrica (Bogotá -> Medellín en metros)
-SELECT round(ext_postgis.ST_Distance(
-    ext_postgis.ST_Transform(ext_postgis.ST_SetSRID(ext_postgis.ST_MakePoint(-74.0721, 4.7110), 4326), 9377),
-    ext_postgis.ST_Transform(ext_postgis.ST_SetSRID(ext_postgis.ST_MakePoint(-75.5636, 6.2442), 4326), 9377)
-)::numeric, 1) AS distancia_bog_med_m;
+PGU=$(sed -n 's/^POSTGRES_USER=//p' .env.prod); PGD=$(sed -n 's/^POSTGRES_DB=//p' .env.prod)
+sudo docker exec -i prod_postgres psql -U "$PGU" -d "$PGD" -At <<'SQL'
+select extname, extversion, extnamespace::regnamespace from pg_extension where extname = 'postgis';
+select count(*) from ext_postgis.spatial_ref_sys where srid = 9377;
+select table_schema || '.' || table_name from information_schema.columns where udt_name = 'geometry' order by 1;
 SQL
 ```
 
-El resultado esperado de `distancia_bog_med_m` es aproximadamente `239000`–`245000` metros (~240 km en línea recta).
+### Prueba previa en local (se hizo antes del cambio)
 
-> Si en alguna instalación futura `EPSG:9377` no estuviera en `spatial_ref_sys` (en PostGIS 3.4 sí viene incluido por defecto), el backend inserta/verifica su definición oficial PROJ4 en `_preparar_postgis()`.
+Base con `postgres:16-alpine` y los mismos parámetros de producción → el backend crea todas las tablas → se apaga y se arranca la imagen de PostGIS **sobre el mismo volumen** → el backend arranca (health 200), activa PostGIS, crea las tablas espaciales del TMS, y `ST_Distance` en EPSG:9377 entre Bogotá y Medellín da ~236,7 km.
 
-### Paso 6 — Levantar el backend y verificar logs
+## Reversa
 
-```bash
-docker compose -f docker-compose.prod.yml --env-file .env.prod up -d backend
-docker logs -f --tail=80 prod_backend
-```
+Si algo falla **antes** de que el backend cree la extensión: volver la línea `image:` a `postgres:16-alpine` por commit y desplegar.
 
-Confirmar en los logs que aparece `PostGIS disponible en esquema ext_postgis` y que no hay errores en `_migrar_todo()`.
-
----
-
-## 3. Rollback
-
-Si algo falla antes de crear tablas con columnas geométricas:
-1. Detener `backend` y `postgres`.
-2. Volver `image: postgres:16-alpine` en `docker-compose.prod.yml`.
-3. Si ya se ejecutó `CREATE EXTENSION postgis`, restaurar el respaldo del Paso 1 sobre un volumen limpio antes de volver a `postgres:16-alpine` (una base con extensión `postgis` registrada requiere los binarios de PostGIS para abrir sus funciones).
+Si la extensión ya existe, `postgres:16-alpine` no puede abrir la base (no tiene los binarios de PostGIS). Dos caminos:
+- **Preferido:** quedarse en la imagen de PostGIS y corregir lo que falle; PostGIS no altera las tablas existentes.
+- **Volver atrás del todo:** restaurar el `backups/predespliegue-*.dump` del despliegue que activó PostGIS sobre un volumen limpio con `postgres:16-alpine`. Se pierde lo escrito después de ese respaldo.

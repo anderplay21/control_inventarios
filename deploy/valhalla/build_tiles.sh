@@ -11,7 +11,8 @@ set -euo pipefail
 
 OUT_DIR="${1:-$(pwd)/valhalla_build}"
 PBF_URL="https://download.geofabrik.de/south-america/colombia-latest.osm.pbf"
-IMAGE="ghcr.io/gis-ops/docker-valhalla/valhalla:latest"
+# La MISMA imagen que sirve los tiles en docker-compose.prod.yml (fijada por huella).
+IMAGE="ghcr.io/gis-ops/docker-valhalla/valhalla@sha256:060da5b92e6024a67f65135c236d918b021d63e73d1808a0d55b7e7cbd17240c"
 
 mkdir -p "$OUT_DIR"
 echo "==> Directorio de salida: $OUT_DIR"
