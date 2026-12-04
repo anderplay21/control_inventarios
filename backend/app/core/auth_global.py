@@ -59,6 +59,7 @@ RUTAS_PUBLICAS = (
 
 # Rutas de dispositivos: no aceptan sesión de usuario, sino el token del equipo.
 RUTAS_DISPOSITIVO = ("/api/v1/wms/cubicador/",)
+RUTAS_DISPOSITIVO_TMS = ("/api/v1/tms/posiciones",)
 
 # Lo único que abre el token de un usuario del portal de un depositante.
 RUTAS_PORTAL = ("/api/v1/wms/portal/", "/api/v1/auth/me", "/api/v1/auth/change-password")
@@ -94,6 +95,8 @@ async def exigir_sesion(request: Request) -> None:
     # rutas; allí la dependencia `cubicador_actual` lo valida contra la huella
     # guardada. En el resto de la API solo vale el token de acceso.
     if request.url.path.startswith(RUTAS_DISPOSITIVO) and payload.get("type") == "cubicador":
+        return
+    if request.url.path.startswith(RUTAS_DISPOSITIVO_TMS) and payload.get("type") == "tms_dispositivo":
         return
     if payload.get("type") != "access":
         raise HTTPException(

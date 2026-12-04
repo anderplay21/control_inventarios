@@ -1052,6 +1052,30 @@ async def crear_evento(
     evento = TMSEvento(**data.model_dump(), registrado_por_id=current_user.id)
     db.add(evento)
     await db.flush()
+    # Compatibilidad retroactiva: un evento ACTUALIZACION_GPS con coordenadas
+    # también alimenta la ingesta de posiciones y la cola de cumplimiento.
+    if (
+        data.tipo_evento == TipoEventoTMSEnum.ACTUALIZACION_GPS
+        and data.lat is not None
+        and data.lng is not None
+    ):
+        from app.core.database import postgis_disponible
+        if postgis_disponible():
+            viaje = await db.get(TMSViaje, data.viaje_id)
+            if viaje and viaje.vehiculo_id:
+                from app.core.tms_posiciones_service import ingestar_posiciones
+                await ingestar_posiciones(
+                    db,
+                    [{
+                        "viaje_id": viaje.id,
+                        "vehiculo_id": viaje.vehiculo_id,
+                        "lat": data.lat,
+                        "lng": data.lng,
+                        "velocidad_kmh": data.velocidad_kmh,
+                        "timestamp_dispositivo": evento.timestamp,
+                    }],
+                    fuente="EVENTO_TMS",
+                )
 
     # Si el evento es LLEGADA_DESTINO, actualizar estado del viaje si aplica
     if data.tipo_evento == TipoEventoTMSEnum.LLEGADA_DESTINO:

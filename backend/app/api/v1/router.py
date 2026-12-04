@@ -121,6 +121,7 @@ RUTAS = (
     ("hcm", "router", "gh"),
     ("tms", "router", "tms"),
     ("tms_geocercas", "router", "tms"),
+    ("tms_posiciones", "router", "tms"),
     ("dms", "router", "dms"),
     ("qms", "router", "qms"),
     ("grc", "router", "grc"),

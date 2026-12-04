@@ -2559,7 +2559,9 @@ async def _migrar_esquema(esquema: str) -> None:
         from app.core.database import postgis_disponible
         if postgis_disponible():
             from app.core.tms_geocercas_service import asegurar_tablas_geocercas
+            from app.core.tms_posiciones_service import asegurar_tablas_posiciones
             await asegurar_tablas_geocercas(conn)
+            await asegurar_tablas_posiciones(conn)
         else:
             for sql in (
                 "ALTER TABLE IF EXISTS tms_ruta ADD COLUMN IF NOT EXISTS origen_lat DOUBLE PRECISION",
