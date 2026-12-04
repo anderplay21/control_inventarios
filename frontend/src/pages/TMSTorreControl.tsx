@@ -26,12 +26,16 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { apiClient as api } from '@/api/client';
+import { tmsApi } from '@/api/tms';
+import { MapaSeguimiento } from '@/components/mapa/MapaSeguimiento';
 import { listaDe } from '@/utils/listaApi';
 
-import { COLOR_MODULO, VAR } from '@/config/marca';
+import { ACENTO, COLOR_MODULO, VAR } from '@/config/marca';
 // ─── Interfaces ────────────────────────────────────────────────────────────────
 
 interface VehiculoEnRuta {
+  viajeId: number;
+  codigo: string;
   placa: string;
   conductor: string;
   origen: string;
@@ -252,17 +256,25 @@ export default function TMSTorreControl() {
 
   // ── Lo que pinta la pantalla, derivado de lo anterior ──
   const vehiculosEnRuta: VehiculoEnRuta[] = enTransito.slice(0, 12).map((v) => ({
+    viajeId: v.id,
+    codigo: v.codigo,
     placa: v.vehiculo_placa ?? '—',
     conductor: v.conductor_nombre ?? 'Sin asignar',
     origen: v.origen_ciudad ?? '—',
     destino: v.destino_ciudad ?? '—',
-    // La velocidad instantánea viene por evento de GPS, no por viaje: pedirla
-    // para doce viajes serían doce consultas más en una pantalla que ya se
-    // refresca sola. Se deja en cero y la columna lo muestra como «—».
     velocidad: 0,
     porcentaje: avance(v),
     estado: situacion(v),
   }));
+
+  const [viajeMapaId, setViajeMapaId] = useState<number | null>(null);
+  const viajeActivoMapa = vehiculosEnRuta.find((v) => v.viajeId === viajeMapaId) ?? vehiculosEnRuta[0] ?? null;
+  const { data: trazadoMapaTorre } = useQuery({
+    queryKey: ['tms-viaje-trazado-vial', viajeActivoMapa?.viajeId],
+    queryFn: () => tmsApi.trazadoVialViaje(viajeActivoMapa!.viajeId, true),
+    enabled: Boolean(viajeActivoMapa?.viajeId),
+    staleTime: 5 * 60_000,
+  });
 
   const alertasActivas: AlertaActiva[] = alertasAPI.slice(0, 10).map((a) => ({
     id: a.id,
@@ -436,16 +448,18 @@ export default function TMSTorreControl() {
                 </Typography>
                 {vehiculosEnRuta.map((v) => (
                   <Box
-                    key={v.placa}
+                    key={v.viajeId}
+                    onClick={() => setViajeMapaId(v.viajeId)}
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
                       gap: 1,
                       mb: 1.2,
                       p: 1,
+                      cursor: 'pointer',
                       borderRadius: 1,
                       bgcolor: '#0D1B2E',
-                      border: '1px solid #162038',
+                      border: viajeActivoMapa?.viajeId === v.viajeId ? `1px solid ${ACENTO.base}` : `1px solid ${VAR.borde}`,
                     }}
                   >
                     <Box
@@ -641,6 +655,36 @@ export default function TMSTorreControl() {
               </Box>
             </Grid>
           </Grid>
+
+          {viajeActivoMapa && trazadoMapaTorre && (
+            <Box sx={{ p: 2, borderTop: `1px solid ${VAR.borde}` }}>
+              <Typography sx={{ color: VAR.textoTerciario, fontSize: 11, fontWeight: 700, mb: 1 }}>
+                Ruta por carretera · {viajeActivoMapa.codigo} ({viajeActivoMapa.placa}) — {viajeActivoMapa.origen} → {viajeActivoMapa.destino}
+              </Typography>
+              <MapaSeguimiento
+                actual={
+                  trazadoMapaTorre.ultima_posicion
+                    ? {
+                        lat: trazadoMapaTorre.ultima_posicion.lat,
+                        lng: trazadoMapaTorre.ultima_posicion.lng,
+                        etiqueta: `${viajeActivoMapa.codigo} · ${viajeActivoMapa.placa}`,
+                      }
+                    : null
+                }
+                tipoTrazado={trazadoMapaTorre.tipo}
+                motivoLineaRecta={trazadoMapaTorre.motivo}
+                trazadoGeoJSON={trazadoMapaTorre.geojson_linea as Record<string, unknown> | null}
+                corredorGeoJSON={trazadoMapaTorre.corredor_geojson}
+                restanteGeoJSON={trazadoMapaTorre.restante?.geojson_linea as Record<string, unknown> | null}
+                zonasGeoJSON={trazadoMapaTorre.zonas}
+                claveAjuste={viajeActivoMapa.viajeId}
+                altura={240}
+                marcaActual="camion"
+                avancePct={trazadoMapaTorre.avance ? Math.round(trazadoMapaTorre.avance.fraccion * 100) : undefined}
+                notaAvance={trazadoMapaTorre.tipo !== 'LINEA_RECTA' ? 'Avance medido sobre la ruta por carretera' : undefined}
+              />
+            </Box>
+          )}
         </Box>
 
         {/* ══════════════════════════════════════════════════════════════

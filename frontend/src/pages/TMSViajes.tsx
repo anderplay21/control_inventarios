@@ -153,6 +153,16 @@ function NuevoViajeDialog({ open, onClose, onCreado, vehiculos, conductores }: {
     queryFn: () => apiClient.get('/tms/rutas', { params: { activo: true } }).then((r) => r.data),
     enabled: open,
   })
+  const normCiudad = (s: string) =>
+    (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(',')[0].trim()
+  const rutaSugerida = !form.rutaId && form.origenCiudad.trim() && form.destinoCiudad.trim()
+    ? (() => {
+        const o = normCiudad(form.origenCiudad)
+        const d = normCiudad(form.destinoCiudad)
+        const m = rutasCatalogo.filter(r => normCiudad(r.origen) === o && normCiudad(r.destino) === d)
+        return m.length === 1 ? m[0] : null
+      })()
+    : null
 
   const set = (k: keyof NuevoViajeForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((p) => ({ ...p, [k]: e.target.value }))
   const handleClose = () => { setStep(0); setForm(FORM_INIT); onClose() }
@@ -244,6 +254,24 @@ function NuevoViajeDialog({ open, onClose, onCreado, vehiculos, conductores }: {
                   ))}
                 </Select>
               </FormControl>
+              {rutaSugerida && (
+                <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 1, px: 1.5, py: 0.75, borderRadius: 1.5, border: `1px solid ${TMS_COLOR}` }}>
+                  <Typography fontSize={12}>
+                    Sugerencia: <b>{rutaSugerida.nombre}</b>{rutaSugerida.trazado_activo_id ? ' (con geocerca aprobada)' : ''}
+                  </Typography>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={() => setForm(p => ({
+                      ...p,
+                      rutaId: String(rutaSugerida.id),
+                      distanciaKm: rutaSugerida.distancia_km != null ? String(rutaSugerida.distancia_km) : p.distanciaKm,
+                    }))}
+                  >
+                    Usar ruta
+                  </Button>
+                </Stack>
+              )}
             </Grid>
             <Grid size={{ xs: 6 }}><TextField label="Ciudad Origen" size="small" fullWidth value={form.origenCiudad} onChange={set('origenCiudad')} /></Grid>
             <Grid size={{ xs: 6 }}><TextField label="Ciudad Destino" size="small" fullWidth value={form.destinoCiudad} onChange={set('destinoCiudad')} /></Grid>

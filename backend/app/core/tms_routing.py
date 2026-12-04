@@ -191,6 +191,7 @@ async def calcular_ruta_valhalla(
     excluir: Optional[Sequence[Tuple[float, float]]] = None,
     valhalla_url: Optional[str] = None,
     client: Optional[httpx.AsyncClient] = None,
+    timeout_s: Optional[float] = None,
 ) -> List[AlternativaTrazado]:
     """Calcula una ruta de camión con Valhalla y devuelve la principal + alternativas."""
     if len(puntos) < 2:
@@ -218,7 +219,8 @@ async def calcular_ruta_valhalla(
         if client is not None:
             resp = await client.post(f"{base}/route", json=payload)
         else:
-            async with httpx.AsyncClient(timeout=settings.VALHALLA_TIMEOUT_S) as c:
+            t_out = float(timeout_s) if timeout_s is not None else settings.VALHALLA_TIMEOUT_S
+            async with httpx.AsyncClient(timeout=t_out) as c:
                 resp = await c.post(f"{base}/route", json=payload)
     except httpx.HTTPError as exc:
         raise ValhallaNoDisponibleError(
