@@ -19,7 +19,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import { Layout } from '@/components/layout/Layout'
 import { sstApi, type Brigadista, type Simulacro } from '@/api/sst'
 import { FormularioRegistro, useCrud, Cifra, Encabezado, fmtFecha, type Campo } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const SST_COLOR = COLOR_MODULO
 const ROLES: [string, string][] = [['COORDINADOR', 'Coordinador de emergencias'], ['PRIMEROS_AUXILIOS', 'Primeros auxilios'],
@@ -94,7 +94,7 @@ export default function SSTEmergencias() {
                         : <Chip size="small" label="Sin certificar" variant="outlined" />}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar ${b.nombre}`} onClick={() => setDlgB({ abierto: true, r: b })}><Edit fontSize="small" /></IconButton></Tooltip>
-                        <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${b.nombre}`} onClick={() => { if (window.confirm(`¿Retirar a ${b.nombre} de la brigada?`)) brig.retirar.mutate(b.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                        <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${b.nombre}`} onClick={() => { if (window.confirm(`¿Retirar a ${b.nombre} de la brigada?`)) brig.retirar.mutate(b.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -119,7 +119,7 @@ export default function SSTEmergencias() {
                       <TableCell sx={{ fontSize: 12, maxWidth: 300 }}>{s.observaciones ?? '—'}{s.acciones_mejora && <Typography fontSize={11} color="text.secondary">Mejora: {s.acciones_mejora}</Typography>}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar simulacro ${s.tipo}`} onClick={() => setDlgS({ abierto: true, r: s })}><Edit fontSize="small" /></IconButton></Tooltip>
-                        <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar simulacro ${s.tipo}`} onClick={() => { if (window.confirm('¿Retirar este simulacro?')) sims.retirar.mutate(s.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                        <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar simulacro ${s.tipo}`} onClick={() => { if (window.confirm('¿Retirar este simulacro?')) sims.retirar.mutate(s.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
                       </TableCell>
                     </TableRow>
                   ))}

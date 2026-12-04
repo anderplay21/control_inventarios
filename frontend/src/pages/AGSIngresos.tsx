@@ -27,6 +27,7 @@ import {
   type ResumenIngresos, type ProduccionProfesional, type VentaServicio,
   type ClienteRanking, type CierreCaja,
 } from '@/utils/ags'
+import { VAR } from '@/config/marca'
 
 const RANGOS = [
   { label: 'Hoy', desde: () => hoyISO(), hasta: () => hoyISO() },
@@ -446,7 +447,7 @@ export default function AGSIngresos() {
                       <TableCell align="right">
                         {p.no_show > 0 && (
                           <Chip size="small" label={p.no_show}
-                            sx={{ height: 19, fontSize: 10, bgcolor: alpha('#DC2626', 0.13), color: '#DC2626' }} />
+                            sx={{ height: 19, fontSize: 10, bgcolor: alpha('#DC2626', 0.13), color: VAR.peligro }} />
                         )}
                       </TableCell>
                     </TableRow>

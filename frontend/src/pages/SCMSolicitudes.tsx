@@ -9,7 +9,7 @@ import { NoteAdd, Add, Send, CheckCircle, Cancel, Refresh, DeleteOutline } from 
 import toast from 'react-hot-toast'
 import { mensajeDeError } from '@/utils/errorApi'
 import { Layout } from '@/components/layout/Layout'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import {
   getSolicitudes, createSolicitud, enviarSolicitud, aprobarSolicitud, rechazarSolicitud,
   Solicitud, EstadoSolicitud, PrioridadSCM, CategoriaSCM, SolicitudItem,
@@ -169,12 +169,12 @@ export default function SCMSolicitudes() {
                       <TableCell align="center">
                         <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
                           {s.estado === 'BORRADOR' && (
-                            <Tooltip title="Enviar a aprobación"><IconButton size="small" onClick={() => accion(() => enviarSolicitud(s.id), 'Enviada a aprobación')} sx={{ color: '#f59e0b' }}><Send fontSize="small" /></IconButton></Tooltip>
+                            <Tooltip title="Enviar a aprobación"><IconButton size="small" onClick={() => accion(() => enviarSolicitud(s.id), 'Enviada a aprobación')} sx={{ color: VAR.alerta }}><Send fontSize="small" /></IconButton></Tooltip>
                           )}
                           {s.estado === 'PENDIENTE' && (
                             <>
                               <Tooltip title="Aprobar"><IconButton size="small" onClick={() => accion(() => aprobarSolicitud(s.id), 'Solicitud aprobada')} sx={{ color: '#22c55e' }}><CheckCircle fontSize="small" /></IconButton></Tooltip>
-                              <Tooltip title="Rechazar"><IconButton size="small" onClick={() => { setRechazarId(s.id); setMotivo('') }} sx={{ color: '#ef4444' }}><Cancel fontSize="small" /></IconButton></Tooltip>
+                              <Tooltip title="Rechazar"><IconButton size="small" onClick={() => { setRechazarId(s.id); setMotivo('') }} sx={{ color: VAR.peligro }}><Cancel fontSize="small" /></IconButton></Tooltip>
                             </>
                           )}
                         </Box>

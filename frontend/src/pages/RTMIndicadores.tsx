@@ -17,6 +17,7 @@ import { Layout } from '@/components/layout/Layout'
 import { rtm, num, pesos } from '@/api/reencauche'
 import { Encabezado, Cifra, TablaRegistros } from '@/components/comun/Registro'
 import { COLOR, SelectorPropietario } from '@/components/reencauche/comun'
+import { VAR } from '@/config/marca'
 
 const fecha = (d: Date) => d.toLocaleDateString('en-CA')
 const pct = (v?: number | null) => (v == null ? '—' : `${num(v, 1)} %`)
@@ -93,7 +94,7 @@ export default function RTMIndicadores() {
                 {d.embudo.etapas.map((e: any) => (
                   <Box key={e.etapa} sx={{ mb: 1 }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }}>
-                      <span>{e.etapa}</span><span><span style={{ color: '#DC2626' }}>−{e.rechazadas}</span> · siguen <b>{e.siguen}</b></span>
+                      <span>{e.etapa}</span><span><span style={{ color: VAR.peligro }}>−{e.rechazadas}</span> · siguen <b>{e.siguen}</b></span>
                     </Box>
                     <LinearProgress variant="determinate" value={d.recepcion.recibidas ? (e.siguen / d.recepcion.recibidas) * 100 : 0}
                       sx={{ height: 6, borderRadius: 3, bgcolor: alpha(COLOR, 0.1), '& .MuiLinearProgress-bar': { bgcolor: COLOR } }} />

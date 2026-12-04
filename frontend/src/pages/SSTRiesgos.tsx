@@ -19,7 +19,7 @@ import { Warning, Edit, DeleteForever } from '@mui/icons-material'
 import { Layout } from '@/components/layout/Layout'
 import { sstApi, type Riesgo } from '@/api/sst'
 import { FormularioRegistro, useCrud, Encabezado, fmtFecha, type Campo } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const SST_COLOR = COLOR_MODULO
 const CLASES: [string, string][] = [['FISICO', 'Físico'], ['QUIMICO', 'Químico'], ['BIOLOGICO', 'Biológico'], ['BIOMECANICO', 'Biomecánico'],
@@ -110,7 +110,7 @@ export default function SSTRiesgos() {
                     <TableCell sx={{ fontSize: 12 }}>{fmtFecha(r.fecha_revision)}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar ${r.codigo}`} onClick={() => setDlg({ abierto: true, r })}><Edit fontSize="small" /></IconButton></Tooltip>
-                      <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${r.codigo}`} onClick={() => { if (window.confirm(`¿Retirar ${r.codigo}?`)) crud.retirar.mutate(r.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                      <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${r.codigo}`} onClick={() => { if (window.confirm(`¿Retirar ${r.codigo}?`)) crud.retirar.mutate(r.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
                     </TableCell>
                   </TableRow>
                 )

@@ -25,7 +25,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { apsApi, n0, n1, pct, nombreP, nombreU, mesCorto, CLASE_DEMANDA, type SerieResumen } from '@/api/aps'
 import { Encabezado, Cifra, Etiqueta, errorApi } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const C = COLOR_MODULO
 const AREAS = ['Comercial', 'Mercadeo', 'Operaciones', 'Finanzas', 'Gerencia']
@@ -45,13 +45,13 @@ function GraficoPronostico({ historia, periodos, pron, inf, sup, consenso }: {
   const banda = inf && sup ? `${sup.map((v, i) => `${i ? 'L' : 'M'}${x(i + off)},${y(v)}`).join(' ')} ${inf.slice().reverse().map((v, i) => `L${x(off + inf.length - 1 - i)},${y(v)}`).join(' ')} Z` : ''
   return (
     <svg width="100%" viewBox={`0 0 ${w} ${alto}`} role="img" aria-label="Historia y pronóstico">
-      {[0, 0.5, 1].map(f => <g key={f}><line x1={pl} x2={w - 10} y1={y(max * f)} y2={y(max * f)} stroke="#F1F5F9" /><text x={2} y={y(max * f) + 3} fontSize={10} fill="#64748B">{n0(max * f)}</text></g>)}
+      {[0, 0.5, 1].map(f => <g key={f}><line x1={pl} x2={w - 10} y1={y(max * f)} y2={y(max * f)} stroke={VAR.divisor} /><text x={2} y={y(max * f) + 3} fontSize={10} fill={VAR.textoSecundario}>{n0(max * f)}</text></g>)}
       {banda && <path d={banda} fill={C} opacity={0.12} />}
       <path d={linea(h.map(v => v[1]), 0)} fill="none" stroke="#334155" strokeWidth={1.8} />
       <path d={linea([h[h.length - 1]?.[1] ?? pron[0], ...pron], off - 1)} fill="none" stroke={C} strokeWidth={2} strokeDasharray="6 4" />
-      {consenso && consenso.some(v => v != null) && consenso.map((v, i) => v != null && <circle key={i} cx={x(i + off)} cy={y(v)} r={4} fill="#D97706"><title>Consenso {n0(v)}</title></circle>)}
-      <line x1={x(off - 0.5)} x2={x(off - 0.5)} y1={8} y2={alto - pb} stroke="#CBD5E1" strokeDasharray="3 3" />
-      {h.filter((_, i) => i % 3 === 0).map(([p], k) => <text key={p} x={x(k * 3)} y={alto - 6} fontSize={10} fill="#64748B" textAnchor="middle">{mesCorto(p)}</text>)}
+      {consenso && consenso.some(v => v != null) && consenso.map((v, i) => v != null && <circle key={i} cx={x(i + off)} cy={y(v)} r={4} fill={VAR.alerta}><title>Consenso {n0(v)}</title></circle>)}
+      <line x1={x(off - 0.5)} x2={x(off - 0.5)} y1={8} y2={alto - pb} stroke={VAR.borde} strokeDasharray="3 3" />
+      {h.filter((_, i) => i % 3 === 0).map(([p], k) => <text key={p} x={x(k * 3)} y={alto - 6} fontSize={10} fill={VAR.textoSecundario} textAnchor="middle">{mesCorto(p)}</text>)}
       {periodos.map((p, i) => i % 2 === 0 && <text key={p} x={x(off + i)} y={alto - 6} fontSize={10} fill={C} textAnchor="middle">{mesCorto(p)}</text>)}
     </svg>
   )
@@ -195,7 +195,7 @@ function Pronostico({ sel, setSel }: { sel: SerieResumen | null; setSel: (s: Ser
                 <TableBody>
                   {s.estadistico.comparacion.map((c, i) => (
                     <TableRow key={c.metodo} sx={{ '& td': { fontSize: 12, fontWeight: i === 0 ? 700 : 400 } }}>
-                      <TableCell>{i === 0 && <CheckCircle sx={{ fontSize: 14, color: '#16A34A', verticalAlign: 'middle', mr: 0.5 }} />}{c.nombre}</TableCell>
+                      <TableCell>{i === 0 && <CheckCircle sx={{ fontSize: 14, color: VAR.exito, verticalAlign: 'middle', mr: 0.5 }} />}{c.nombre}</TableCell>
                       <TableCell align="right">{n1(c.rmse)}</TableCell><TableCell align="right">{pct(c.wape)}</TableCell><TableCell align="right">{pct(c.sesgo)}</TableCell>
                     </TableRow>
                   ))}

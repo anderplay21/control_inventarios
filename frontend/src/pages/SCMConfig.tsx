@@ -18,7 +18,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient } from '@/api/client'
 import { mensajeDeError } from '@/utils/errorApi'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 const SCM_COLOR = COLOR_MODULO
 const BORDER  = `rgba(12,77,140,0.25)`
@@ -36,7 +36,7 @@ interface Parametros {
 
 function Regla({ titulo, donde, children }: { titulo: string; donde: string; children: React.ReactNode }) {
   return (
-    <Box sx={{ p: 2, bgcolor: '#F9FAFB', borderRadius: 1.5, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+    <Box sx={{ p: 2, bgcolor: VAR.fondoSutil, borderRadius: 1.5, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
       <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{titulo}</Typography>
       {children}
       <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>{donde}</Typography>
@@ -103,7 +103,7 @@ export default function SCMConfig() {
         {tab === 0 && form && (
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, md: 6 }}>
-              <Card sx={{ bgcolor: '#fff', border: `1px solid ${BORDER}`, borderRadius: 2, height: '100%' }}>
+              <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${BORDER}`, borderRadius: 2, height: '100%' }}>
                 <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.8 }}>Aprobación</Typography>
                   <Regla titulo="Doble aprobación de órdenes de compra"
@@ -120,7 +120,7 @@ export default function SCMConfig() {
               </Card>
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
-              <Card sx={{ bgcolor: '#fff', border: `1px solid ${BORDER}`, borderRadius: 2, height: '100%' }}>
+              <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${BORDER}`, borderRadius: 2, height: '100%' }}>
                 <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.8 }}>Alertas del tablero</Typography>
                   <Regla titulo="OC sin confirmar"

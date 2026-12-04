@@ -22,7 +22,7 @@ import { Layout } from '@/components/layout/Layout'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import { sstApi, type Periodo } from '@/api/sst'
 import { Encabezado, FormularioRegistro, errorApi, type Campo } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const SST_COLOR = COLOR_MODULO
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
@@ -84,7 +84,7 @@ function Periodos() {
               <TableCell align="right">{p.dias_ausencia_medica}</TableCell>
               <TableCell sx={{ whiteSpace: 'nowrap' }}>
                 <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar ${MESES[p.mes - 1]} ${p.anio}`} onClick={() => setDlg({ abierto: true, r: p })}><Edit fontSize="small" /></IconButton></Tooltip>
-                <Tooltip title="Eliminar"><IconButton size="small" aria-label={`Eliminar ${MESES[p.mes - 1]} ${p.anio}`} onClick={() => { if (window.confirm('¿Eliminar este período?')) retirar.mutate(p.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                <Tooltip title="Eliminar"><IconButton size="small" aria-label={`Eliminar ${MESES[p.mes - 1]} ${p.anio}`} onClick={() => { if (window.confirm('¿Eliminar este período?')) retirar.mutate(p.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
               </TableCell>
             </TableRow>
           ))}

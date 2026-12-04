@@ -29,7 +29,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const GH_COLOR = COLOR_MODULO
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -75,11 +75,11 @@ function SkeletonKPI() {
     >
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
         <Box>
-          <Box sx={{ bgcolor: '#F3F4F6', height: 48, borderRadius: 1, mb: 1, width: 90 }} />
-          <Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1, width: 120 }} />
-          <Box sx={{ bgcolor: '#F3F4F6', height: 12, borderRadius: 1, width: 80, mt: 0.5 }} />
+          <Box sx={{ bgcolor: VAR.fondoSutil, height: 48, borderRadius: 1, mb: 1, width: 90 }} />
+          <Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1, width: 120 }} />
+          <Box sx={{ bgcolor: VAR.fondoSutil, height: 12, borderRadius: 1, width: 80, mt: 0.5 }} />
         </Box>
-        <Box sx={{ bgcolor: '#F3F4F6', width: 44, height: 44, borderRadius: '11px' }} />
+        <Box sx={{ bgcolor: VAR.fondoSutil, width: 44, height: 44, borderRadius: '11px' }} />
       </Stack>
       <Box sx={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
         <LinearProgress variant="determinate" value={0} sx={{ height: 4, borderRadius: 0 }} />
@@ -93,10 +93,10 @@ function SkeletonStat() {
     <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5, height: '100%' }}>
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
         <Box>
-          <Box sx={{ bgcolor: '#F3F4F6', height: 40, borderRadius: 1, mb: 1, width: 60 }} />
-          <Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1, width: 140 }} />
+          <Box sx={{ bgcolor: VAR.fondoSutil, height: 40, borderRadius: 1, mb: 1, width: 60 }} />
+          <Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1, width: 140 }} />
         </Box>
-        <Box sx={{ bgcolor: '#F3F4F6', width: 44, height: 44, borderRadius: '11px' }} />
+        <Box sx={{ bgcolor: VAR.fondoSutil, width: 44, height: 44, borderRadius: '11px' }} />
       </Stack>
     </Paper>
   )
@@ -410,7 +410,7 @@ export default function GHDashboard() {
                     <Chip
                       label="TOTAL"
                       size="small"
-                      sx={{ fontSize: 10, height: 18, fontWeight: 700, bgcolor: '#F3F4F6', color: '#6B7280' }}
+                      sx={{ fontSize: 10, height: 18, fontWeight: 700, bgcolor: VAR.fondoSutil, color: VAR.textoSecundario }}
                     />
                   }
                 />
@@ -434,7 +434,7 @@ export default function GHDashboard() {
                     <Chip
                       label="ACTIVO"
                       size="small"
-                      sx={{ fontSize: 10, height: 18, fontWeight: 700, bgcolor: alpha('#16A34A', 0.1), color: '#16A34A' }}
+                      sx={{ fontSize: 10, height: 18, fontWeight: 700, bgcolor: alpha('#16A34A', 0.1), color: VAR.exito }}
                     />
                   }
                 />
@@ -580,7 +580,7 @@ export default function GHDashboard() {
                           height: 20,
                           fontWeight: 700,
                           bgcolor: alpha('#D97706', 0.15),
-                          color: '#D97706',
+                          color: VAR.alerta,
                         }}
                       />
                     ) : null
@@ -622,7 +622,7 @@ export default function GHDashboard() {
                             <TableRow key={i}>
                               {Array.from({ length: 4 }).map((_, j) => (
                                 <TableCell key={j}>
-                                  <Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1 }} />
+                                  <Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1 }} />
                                 </TableCell>
                               ))}
                             </TableRow>
@@ -682,7 +682,7 @@ export default function GHDashboard() {
                             <TableRow key={i}>
                               {Array.from({ length: 3 }).map((_, j) => (
                                 <TableCell key={j}>
-                                  <Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1 }} />
+                                  <Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1 }} />
                                 </TableCell>
                               ))}
                             </TableRow>

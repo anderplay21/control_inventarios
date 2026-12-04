@@ -48,7 +48,7 @@ import LinkIcon from '@mui/icons-material/Link'
 import PersonAddIcon from '@mui/icons-material/PersonAdd'
 import AddIcon from '@mui/icons-material/Add'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 import { listaDe } from '@/utils/listaApi'
 const GH_COLOR = COLOR_MODULO
@@ -465,7 +465,7 @@ export default function GHCapacitacion() {
               <TableContainer component={Paper} variant="outlined">
                 <Table size="small">
                   <TableHead>
-                    <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+                    <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                       <TableCell sx={{ fontWeight: 700 }}>Nombre</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Tipo</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Duración</TableCell>
@@ -583,7 +583,7 @@ export default function GHCapacitacion() {
                 <TableContainer component={Paper} variant="outlined">
                   <Table size="small">
                     <TableHead>
-                      <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+                      <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                         <TableCell sx={{ fontWeight: 700 }}>Colaborador</TableCell>
                         <TableCell sx={{ fontWeight: 700 }}>Estado</TableCell>
                         <TableCell sx={{ fontWeight: 700 }}>Fecha Completado</TableCell>
@@ -683,7 +683,7 @@ export default function GHCapacitacion() {
               <TableContainer component={Paper} variant="outlined">
                 <Table size="small">
                   <TableHead>
-                    <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+                    <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                       <TableCell sx={{ fontWeight: 700 }}>Colaborador</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Capacitación</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Fecha Vencimiento</TableCell>

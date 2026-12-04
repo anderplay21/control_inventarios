@@ -24,7 +24,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { lmsApi, type IntentoAbierto, type ResultadoIntento, type Modulo, type Contenido } from '@/api/lms'
 import { FormularioRegistro, errorApi, type Campo } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const LMS_COLOR = COLOR_MODULO
 const TIPOS_CONTENIDO: [string, string][] = [['VIDEO', 'Video'], ['DOCUMENTO', 'Documento'], ['PRESENTACION', 'Presentación'], ['ENLACE', 'Enlace'], ['QUIZ', 'Actividad'], ['SIMULACION', 'Simulación'], ['SCORM', 'Paquete SCORM']]
@@ -131,7 +131,7 @@ export default function LMSCurso() {
               <Typography fontWeight={700} sx={{ p: 1.5, bgcolor: alpha(LMS_COLOR, 0.06) }}>{m.nombre}</Typography>
               {m.contenidos.map(x => (
                 <Box key={x.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1, borderTop: '1px solid #F1F5F9' }}>
-                  {x.completado ? <CheckCircle sx={{ color: '#15803D' }} /> : <RadioButtonUnchecked sx={{ color: 'text.disabled' }} />}
+                  {x.completado ? <CheckCircle sx={{ color: VAR.exitoTexto }} /> : <RadioButtonUnchecked sx={{ color: 'text.disabled' }} />}
                   <Box sx={{ color: LMS_COLOR, display: 'flex' }}>{icono(x.tipo)}</Box>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography fontSize={14}>{x.titulo}</Typography>
@@ -165,14 +165,14 @@ export default function LMSCurso() {
                   <Typography fontWeight={700} sx={{ flex: 1 }}>{m.orden}. {m.nombre}</Typography>
                   <Button size="small" startIcon={<Add />} onClick={() => setDlgCont({ abierto: true, r: null, modulo: m.id })}>Contenido</Button>
                   <Tooltip title="Editar módulo"><IconButton size="small" aria-label={`Editar módulo ${m.nombre}`} onClick={() => setDlgMod({ abierto: true, r: m })}><Edit fontSize="small" /></IconButton></Tooltip>
-                  <Tooltip title="Borrar módulo"><IconButton size="small" aria-label={`Borrar módulo ${m.nombre}`} onClick={() => { if (window.confirm(`¿Borrar el módulo «${m.nombre}» y sus contenidos?`)) borrarMod.mutate(m.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                  <Tooltip title="Borrar módulo"><IconButton size="small" aria-label={`Borrar módulo ${m.nombre}`} onClick={() => { if (window.confirm(`¿Borrar el módulo «${m.nombre}» y sus contenidos?`)) borrarMod.mutate(m.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
                 </Box>
                 {m.contenidos.map(x => (
                   <Box key={x.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.75, borderTop: '1px solid #F1F5F9' }}>
                     <Box sx={{ color: LMS_COLOR, display: 'flex' }}>{icono(x.tipo)}</Box>
                     <Typography fontSize={13} sx={{ flex: 1 }}>{x.orden}. {x.titulo}</Typography>
                     <IconButton size="small" aria-label={`Editar ${x.titulo}`} onClick={() => setDlgCont({ abierto: true, r: x, modulo: m.id })}><Edit fontSize="small" /></IconButton>
-                    <IconButton size="small" aria-label={`Borrar ${x.titulo}`} onClick={() => { if (window.confirm(`¿Borrar «${x.titulo}»?`)) borrarCont.mutate(x.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton>
+                    <IconButton size="small" aria-label={`Borrar ${x.titulo}`} onClick={() => { if (window.confirm(`¿Borrar «${x.titulo}»?`)) borrarCont.mutate(x.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton>
                   </Box>
                 ))}
               </Paper>

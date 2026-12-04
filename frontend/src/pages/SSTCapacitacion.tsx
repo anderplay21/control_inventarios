@@ -12,7 +12,7 @@ import { School, Edit, DeleteForever } from '@mui/icons-material'
 import { Layout } from '@/components/layout/Layout'
 import { sstApi, type Capacitacion } from '@/api/sst'
 import { FormularioRegistro, useCrud, Cifra, Encabezado, fmtFecha, type Campo } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const SST_COLOR = COLOR_MODULO
 const ESTADOS: [string, string][] = [['PROGRAMADA', 'Programada'], ['EN_CURSO', 'En curso'], ['COMPLETADA', 'Completada'], ['CANCELADA', 'Cancelada']]
@@ -84,7 +84,7 @@ export default function SSTCapacitacion() {
                   <TableCell><Chip size="small" label={ESTADOS.find(e => e[0] === c.estado)?.[1] ?? c.estado} sx={{ fontSize: 11, fontWeight: 700, bgcolor: alpha(COLOR_EST[c.estado] ?? '#6B7280', 0.12), color: COLOR_EST[c.estado] ?? '#6B7280' }} /></TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>
                     <Tooltip title="Editar / registrar asistencia"><IconButton size="small" aria-label={`Editar ${c.codigo}`} onClick={() => setDlg({ abierto: true, r: c })}><Edit fontSize="small" /></IconButton></Tooltip>
-                    <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${c.codigo}`} onClick={() => { if (window.confirm(`¿Retirar ${c.codigo}?`)) crud.retirar.mutate(c.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                    <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${c.codigo}`} onClick={() => { if (window.confirm(`¿Retirar ${c.codigo}?`)) crud.retirar.mutate(c.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
                   </TableCell>
                 </TableRow>
               ))}

@@ -17,7 +17,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const GH_COLOR = COLOR_MODULO
 
@@ -311,13 +311,13 @@ export default function GHIncapacidades() {
                 <thead>
                   <tr style={{ background: alpha(GH_COLOR, 0.06) }}>
                     {['Colaborador', 'Tipo', 'Diagnóstico', 'Entidad Emisora', 'Fecha Inicio', 'Fecha Fin', 'Días', 'Costo Empresa', 'Estado', 'Acciones'].map(h => (
-                      <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6B7280', whiteSpace: 'nowrap' }}>{h}</th>
+                      <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 12, fontWeight: 700, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.length === 0 ? (
-                    <tr><td colSpan={10} style={{ padding: 32, textAlign: 'center', color: '#9CA3AF' }}>Sin registros</td></tr>
+                    <tr><td colSpan={10} style={{ padding: 32, textAlign: 'center', color: VAR.textoTerciario }}>Sin registros</td></tr>
                   ) : filtered.map((inc, idx) => (
                     <tr key={inc.id} style={{ background: idx % 2 === 0 ? '#fff' : '#FAFAFA', borderBottom: '1px solid #F3F4F6' }}>
                       <td style={{ padding: '10px 14px' }}>
@@ -381,7 +381,7 @@ export default function GHIncapacidades() {
                 {colabOptions.length > 0 && (
                   <Paper sx={{ mt: 0.5, maxHeight: 160, overflow: 'auto', border: '1px solid #E5E7EB' }}>
                     {colabOptions.map(c => (
-                      <Box key={c.id} sx={{ px: 2, py: 1, cursor: 'pointer', '&:hover': { bgcolor: '#F9FAFB' } }}
+                      <Box key={c.id} sx={{ px: 2, py: 1, cursor: 'pointer', '&:hover': { bgcolor: VAR.fondoSutil } }}
                         onClick={() => {
                           setSelectedColab(c)
                           setForm(prev => ({ ...prev, colaborador_id: String(c.id) }))

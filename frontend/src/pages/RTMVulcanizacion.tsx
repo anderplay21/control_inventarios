@@ -20,6 +20,7 @@ import { Layout } from '@/components/layout/Layout'
 import { rtm, fechaHora, num } from '@/api/reencauche'
 import { Encabezado, TablaRegistros, Etiqueta, errorApi } from '@/components/comun/Registro'
 import { COLOR, Paginacion } from '@/components/reencauche/comun'
+import { VAR } from '@/config/marca'
 
 const ESTADO: Record<string, [string, string]> = {
   LIBRE: ['Libre', '#15803D'], ARMANDO: ['Armando ciclo', '#0369A1'], EN_CICLO: ['En ciclo', '#B45309'], MANTENIMIENTO: ['Mantenimiento', '#64748B'],
@@ -114,7 +115,7 @@ export default function RTMVulcanizacion() {
               columnas={[
                 { titulo: 'Código', valor: (c: any) => <b style={{ fontFamily: 'monospace' }}>{c.codigo}</b> },
                 { titulo: 'Medida', valor: (c: any) => c.medida }, { titulo: 'Banda', valor: (c: any) => c.banda },
-                { titulo: 'Receta', valor: (c: any) => c.receta ?? <span style={{ color: '#DC2626' }}>Sin receta en {primero}</span> },
+                { titulo: 'Receta', valor: (c: any) => c.receta ?? <span style={{ color: VAR.peligro }}>Sin receta en {primero}</span> },
               ]} />
           </Grid>
           <Grid size={{ xs: 12, md: 7 }}>

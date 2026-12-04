@@ -25,6 +25,7 @@ import {
   AGS_COLOR, AGS_DARK, fmtCOP, fmtCortoCOP, fmtFecha, fmtFechaHora, estadoCita,
   type Cliente, type HistorialCliente,
 } from '@/utils/ags'
+import { VAR } from '@/config/marca'
 
 const CLIENTE_VACIO = {
   nombre: '', documento: '', telefono: '', email: '', direccion: '',
@@ -284,7 +285,7 @@ export default function AGSClientes() {
                           <Tooltip title={`${c.citas_no_asistio} inasistencias. Conviene pedirle confirmación o anticipo.`}>
                             <Chip
                               size="small" label={`${c.citas_no_asistio} no-show`}
-                              sx={{ height: 17, fontSize: 9.5, bgcolor: alpha('#DC2626', 0.13), color: '#DC2626' }}
+                              sx={{ height: 17, fontSize: 9.5, bgcolor: alpha('#DC2626', 0.13), color: VAR.peligro }}
                             />
                           </Tooltip>
                         )}

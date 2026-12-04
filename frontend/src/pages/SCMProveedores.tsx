@@ -8,7 +8,7 @@ import { Store, Search, Star, StarBorder, Assessment } from '@mui/icons-material
 import { Layout } from '@/components/layout/Layout'
 import { getProveedoresSCM, ProveedorSCM, ClasificacionProveedor } from '@/api/scm'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const SCM_COLOR = COLOR_MODULO
 const PAGE_BG   = '#F0F2F5'
 const BORDER    = `rgba(12,77,140,0.25)`
@@ -31,7 +31,7 @@ function ScoreStars({ score }: { score?: number | null }) {
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.3 }}>
       {Array.from({ length: 5 }).map((_, i) =>
         i < full
-          ? <Star key={i} sx={{ fontSize: 14, color: '#f59e0b' }} />
+          ? <Star key={i} sx={{ fontSize: 14, color: VAR.alerta }} />
           : <StarBorder key={i} sx={{ fontSize: 14, color: 'text.disabled' }} />
       )}
       <Typography sx={{ ml: 0.5, fontSize: 12, color: 'text.secondary' }}>{score.toFixed(1)}</Typography>
@@ -74,7 +74,7 @@ export default function SCMProveedores() {
             InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ color: 'text.secondary', fontSize: 18 }} /></InputAdornment> }}
             sx={{
               width: 240,
-              '& .MuiOutlinedInput-root': { color: 'text.primary', bgcolor: '#F1F5F9', '& fieldset': { borderColor: '#E5E7EB' }, '&:hover fieldset': { borderColor: alpha(SCM_COLOR, 0.5) } },
+              '& .MuiOutlinedInput-root': { color: 'text.primary', bgcolor: VAR.fondoSutil, '& fieldset': { borderColor: VAR.divisor }, '&:hover fieldset': { borderColor: alpha(SCM_COLOR, 0.5) } },
             }}
           />
         </Box>

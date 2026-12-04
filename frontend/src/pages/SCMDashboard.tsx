@@ -7,7 +7,7 @@ import { Grain, ShoppingCart, Pending, LocalShipping, Business, TrendingUp, Warn
 import { Layout } from '@/components/layout/Layout'
 import { getSCMDashboard, SCMDashboardData } from '@/api/scm'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const SCM_COLOR = COLOR_MODULO
 const BORDER  = `rgba(12,77,140,0.25)`
 
@@ -21,7 +21,7 @@ const ESTADO_COLORS: Record<string, string> = {
 interface KPIProps { label: string; value: string | number; icon: React.ReactNode; color: string; sub?: string }
 function KPICard({ label, value, icon, color, sub }: KPIProps) {
   return (
-    <Card sx={{ bgcolor: '#fff', border: `1px solid ${alpha(color, 0.3)}`, borderRadius: 2 }}>
+    <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${alpha(color, 0.3)}`, borderRadius: 2 }}>
       <CardContent sx={{ p: '14px !important' }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <Box>
@@ -120,7 +120,7 @@ export default function SCMDashboard() {
 
             {/* Alertas: OC que el proveedor no confirma y proveedores sin evaluar,
                 con los plazos de Configuración SCM. */}
-            <Card sx={{ bgcolor: '#fff', border: `1px solid ${BORDER}`, borderRadius: 2, mb: 3 }}>
+            <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${BORDER}`, borderRadius: 2, mb: 3 }}>
               <CardContent>
                 <Typography sx={{ fontWeight: 700, color: 'text.primary', fontSize: 14, mb: 0.5 }}>
                   Alertas ({data?.alertas?.length ?? 0})
@@ -144,7 +144,7 @@ export default function SCMDashboard() {
             {/* Estado charts */}
             <Grid container spacing={2}>
               <Grid size={{ xs: 12, md: 6 }}>
-                <Card sx={{ bgcolor: '#fff', border: `1px solid ${BORDER}`, borderRadius: 2 }}>
+                <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${BORDER}`, borderRadius: 2 }}>
                   <CardContent>
                     <Typography sx={{ fontWeight: 700, color: 'text.primary', fontSize: 14, mb: 2 }}>Órdenes de Compra por Estado</Typography>
                     <EstadoBar data={data?.oc_por_estado ?? {}} max={maxOC} />
@@ -152,7 +152,7 @@ export default function SCMDashboard() {
                 </Card>
               </Grid>
               <Grid size={{ xs: 12, md: 6 }}>
-                <Card sx={{ bgcolor: '#fff', border: `1px solid ${BORDER}`, borderRadius: 2 }}>
+                <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${BORDER}`, borderRadius: 2 }}>
                   <CardContent>
                     <Typography sx={{ fontWeight: 700, color: 'text.primary', fontSize: 14, mb: 2 }}>Solicitudes por Estado</Typography>
                     <EstadoBar data={data?.sol_por_estado ?? {}} max={maxSol} />

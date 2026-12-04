@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Layout } from '@/components/layout/Layout'
 import { scmApi, getProveedoresSCM, type RiesgoSCM } from '@/api/scm'
 import { FormularioRegistro, useCrud, Encabezado, fmtFecha, type Campo } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const SCM_COLOR = COLOR_MODULO
 const CATEGORIAS: [string, string][] = [['PROVEEDOR', 'Proveedor'], ['REGULATORIO', 'Regulatorio'], ['OPERATIVO', 'Operativo'],
@@ -85,7 +85,7 @@ export default function SCMRiesgos() {
                   <TableCell sx={{ fontSize: 12 }}>{fmtFecha(r.fecha_revision)}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>
                     <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar ${r.titulo}`} onClick={() => setDlg({ abierto: true, r })}><Edit fontSize="small" /></IconButton></Tooltip>
-                    <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${r.titulo}`} onClick={() => { if (window.confirm('¿Retirar este riesgo?')) crud.retirar.mutate(r.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                    <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${r.titulo}`} onClick={() => { if (window.confirm('¿Retirar este riesgo?')) crud.retirar.mutate(r.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
                   </TableCell>
                 </TableRow>
               ))}

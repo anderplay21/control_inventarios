@@ -19,6 +19,7 @@ import { Layout } from '@/components/layout/Layout'
 import { rtm, pesos, fechaHora, num } from '@/api/reencauche'
 import { Encabezado, TablaRegistros, Etiqueta, errorApi } from '@/components/comun/Registro'
 import { COLOR, SelectorPropietario, Paginacion } from '@/components/reencauche/comun'
+import { VAR } from '@/config/marca'
 
 const ESTADO: Record<string, string> = { BORRADOR: '#64748B', APROBADA: '#B45309', FACTURADA: '#15803D', ANULADA: '#94A3B8' }
 
@@ -97,7 +98,7 @@ export default function RTMLiquidacion() {
             { titulo: 'Entrega', valor: (l: any) => l.entrega }, { titulo: 'Fecha', valor: (l: any) => fechaHora(l.creada_en) },
             { titulo: 'Total', valor: (l: any) => pesos(l.total), alinear: 'right' },
             { titulo: 'Estado', valor: (l: any) => <Etiqueta texto={l.estado.toLowerCase()} color={ESTADO[l.estado]} /> },
-            { titulo: 'Aviso', valor: (l: any) => l.aviso_factura ? <span style={{ color: '#B45309' }}>{l.aviso_factura}</span> : '' },
+            { titulo: 'Aviso', valor: (l: any) => l.aviso_factura ? <span style={{ color: VAR.alertaTexto }}>{l.aviso_factura}</span> : '' },
           ]} />
         <Paginacion total={lista.data?.total ?? 0} pagina={pag} porPagina={por} onPagina={setPag} onPorPagina={setPor} />
         <Detalle id={sel} onCerrar={() => setSel(null)} />

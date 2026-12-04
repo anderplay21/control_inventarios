@@ -34,7 +34,7 @@ import {
 } from '@mui/material'
 import Grid from '@mui/material/Grid2'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import {
   HealthAndSafety as HealthAndSafetyIcon,
   Add as AddIcon,
@@ -555,7 +555,7 @@ export default function GHSST() {
               <Grid size={{ xs: 6, sm: 3 }}>
                 <Paper elevation={0} sx={{ p: 2.5, border: '1px solid #E5E7EB', borderRadius: '14px', bgcolor: alpha('#EF4444', 0.07) }}>
                   <Stack direction="row" alignItems="center" spacing={1.5}>
-                    <ErrorOutlineIcon sx={{ color: '#EF4444', fontSize: 30 }} />
+                    <ErrorOutlineIcon sx={{ color: VAR.peligro, fontSize: 30 }} />
                     <Box>
                       <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.5 }}>Accidentes</Typography>
                       <Typography variant="h4" fontWeight={700} color="#EF4444">{accidentesCount}</Typography>
@@ -566,7 +566,7 @@ export default function GHSST() {
               <Grid size={{ xs: 6, sm: 3 }}>
                 <Paper elevation={0} sx={{ p: 2.5, border: '1px solid #E5E7EB', borderRadius: '14px', bgcolor: alpha('#F59E0B', 0.07) }}>
                   <Stack direction="row" alignItems="center" spacing={1.5}>
-                    <WarningIcon sx={{ color: '#F59E0B', fontSize: 30 }} />
+                    <WarningIcon sx={{ color: VAR.alerta, fontSize: 30 }} />
                     <Box>
                       <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.5 }}>Incidentes</Typography>
                       <Typography variant="h4" fontWeight={700} color="#F59E0B">{incidentesCount}</Typography>
@@ -588,7 +588,7 @@ export default function GHSST() {
               <Grid size={{ xs: 6, sm: 3 }}>
                 <Paper elevation={0} sx={{ p: 2.5, border: '1px solid #E5E7EB', borderRadius: '14px', bgcolor: alpha('#3B82F6', 0.07) }}>
                   <Stack direction="row" alignItems="center" spacing={1.5}>
-                    <CalendarTodayIcon sx={{ color: '#3B82F6', fontSize: 30 }} />
+                    <CalendarTodayIcon sx={{ color: VAR.informacion, fontSize: 30 }} />
                     <Box>
                       <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.5 }}>Días Perdidos</Typography>
                       <Typography variant="h4" fontWeight={700} color="#3B82F6">{diasPerdidos}</Typography>
@@ -653,14 +653,14 @@ export default function GHSST() {
                   <TableHead>
                     <TableRow sx={{ bgcolor: alpha(GH_COLOR, 0.05) }}>
                       {['Fecha', 'Tipo', 'Colaborador', 'Sede', 'Descripción', 'Días Inc.', 'Investigado', 'Estado', 'Acciones'].map(h => (
-                        <TableCell key={h} sx={{ fontWeight: 700, fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{h}</TableCell>
+                        <TableCell key={h} sx={{ fontWeight: 700, fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{h}</TableCell>
                       ))}
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {filteredIncidentes.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={9} sx={{ textAlign: 'center', py: 4, color: '#9CA3AF' }}>Sin registros</TableCell>
+                        <TableCell colSpan={9} sx={{ textAlign: 'center', py: 4, color: VAR.textoTerciario }}>Sin registros</TableCell>
                       </TableRow>
                     ) : filteredIncidentes.map(inc => {
                       const tipoStyle = TIPO_SST_CHIP[inc.tipo_sst] ?? { bg: '#F3F4F6', fg: '#6B7280' }
@@ -686,8 +686,8 @@ export default function GHSST() {
                           <TableCell sx={{ textAlign: 'center', fontSize: 13 }}>{inc.dias_incapacidad}</TableCell>
                           <TableCell sx={{ textAlign: 'center' }}>
                             {inc.investigado
-                              ? <CheckCircleIcon sx={{ color: '#16A34A', fontSize: 20 }} />
-                              : <CancelIcon sx={{ color: '#EF4444', fontSize: 20 }} />}
+                              ? <CheckCircleIcon sx={{ color: VAR.exito, fontSize: 20 }} />
+                              : <CancelIcon sx={{ color: VAR.peligro, fontSize: 20 }} />}
                           </TableCell>
                           <TableCell>
                             <Chip
@@ -713,7 +713,7 @@ export default function GHSST() {
                                     size="small"
                                     onClick={() => incMarkInvMut.mutate(inc.id)}
                                     disabled={incMarkInvMut.isPending}
-                                    sx={{ color: '#16A34A' }}
+                                    sx={{ color: VAR.exito }}
                                   >
                                     <AssignmentTurnedInIcon fontSize="small" />
                                   </IconButton>
@@ -846,14 +846,14 @@ export default function GHSST() {
                   <TableHead>
                     <TableRow sx={{ bgcolor: alpha(GH_COLOR, 0.05) }}>
                       {['Fuente', 'Área', 'Descripción', 'Prob.', 'Impacto', 'Nivel', 'Control', 'Responsable', 'Revisión', 'Estado', 'Acciones'].map(h => (
-                        <TableCell key={h} sx={{ fontWeight: 700, fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{h}</TableCell>
+                        <TableCell key={h} sx={{ fontWeight: 700, fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{h}</TableCell>
                       ))}
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {filteredRiesgos.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={11} sx={{ textAlign: 'center', py: 4, color: '#9CA3AF' }}>Sin registros</TableCell>
+                        <TableCell colSpan={11} sx={{ textAlign: 'center', py: 4, color: VAR.textoTerciario }}>Sin registros</TableCell>
                       </TableRow>
                     ) : filteredRiesgos.map(r => {
                       const nivelStyle = riskColor(r.nivel_riesgo)
@@ -950,14 +950,14 @@ export default function GHSST() {
                   <TableHead>
                     <TableRow sx={{ bgcolor: alpha(GH_COLOR, 0.05) }}>
                       {['Empresa', 'Sede', 'Fecha', 'Tipo', 'Inspector', 'Hallazgos', 'Estado', 'Acciones'].map(h => (
-                        <TableCell key={h} sx={{ fontWeight: 700, fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{h}</TableCell>
+                        <TableCell key={h} sx={{ fontWeight: 700, fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{h}</TableCell>
                       ))}
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {inspecciones.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8} sx={{ textAlign: 'center', py: 4, color: '#9CA3AF' }}>Sin registros</TableCell>
+                        <TableCell colSpan={8} sx={{ textAlign: 'center', py: 4, color: VAR.textoTerciario }}>Sin registros</TableCell>
                       </TableRow>
                     ) : inspecciones.map(ins => (
                       <TableRow key={ins.id} hover>

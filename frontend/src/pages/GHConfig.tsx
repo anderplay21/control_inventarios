@@ -13,7 +13,7 @@ import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const GH_COLOR = COLOR_MODULO
 
@@ -72,10 +72,10 @@ function ItemCard({
           })}
         </Box>
         <Tooltip title="Editar">
-          <IconButton size="small" onClick={onEdit}><EditIcon sx={{ fontSize: 14, color: '#9CA3AF' }} /></IconButton>
+          <IconButton size="small" onClick={onEdit}><EditIcon sx={{ fontSize: 14, color: VAR.textoTerciario }} /></IconButton>
         </Tooltip>
         <Tooltip title="Eliminar">
-          <IconButton size="small" onClick={onDelete}><DeleteIcon sx={{ fontSize: 14, color: '#EF4444' }} /></IconButton>
+          <IconButton size="small" onClick={onDelete}><DeleteIcon sx={{ fontSize: 14, color: VAR.peligro }} /></IconButton>
         </Tooltip>
       </Stack>
     </Paper>

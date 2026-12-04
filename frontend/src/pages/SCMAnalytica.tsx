@@ -5,7 +5,7 @@ import { Analytics, TrendingUp, TrendingDown, AccountBalance, Speed } from '@mui
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
 import { Layout } from '@/components/layout/Layout'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const SCM_COLOR = COLOR_MODULO
 const BORDER = `rgba(12,77,140,0.25)`
 
@@ -39,8 +39,8 @@ const OTD_DATA = [
 ]
 
 const TT = {
-  contentStyle: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 8, color: '#111827', fontSize: 11 },
-  labelStyle: { color: '#6B7280' },
+  contentStyle: { background: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: 8, color: VAR.textoPrincipal, fontSize: 11 },
+  labelStyle: { color: VAR.textoSecundario },
 }
 
 export default function SCMAnalytica() {
@@ -61,7 +61,7 @@ export default function SCMAnalytica() {
             <Chip label="SCM" size="small" sx={{ bgcolor: alpha(SCM_COLOR, 0.15), color: '#5B9BD5', fontWeight: 700, border: `1px solid ${alpha(SCM_COLOR, 0.35)}` }} />
           </Box>
           <ToggleButtonGroup value={periodo} exclusive onChange={(_, v) => v && setPeriodo(v)} size="small"
-            sx={{ '& .MuiToggleButton-root': { color: 'text.secondary', borderColor: '#E5E7EB', '&.Mui-selected': { bgcolor: alpha(SCM_COLOR, 0.25), color: '#5B9BD5' } } }}>
+            sx={{ '& .MuiToggleButton-root': { color: 'text.secondary', borderColor: VAR.divisor, '&.Mui-selected': { bgcolor: alpha(SCM_COLOR, 0.25), color: '#5B9BD5' } } }}>
             <ToggleButton value="3m">3 M</ToggleButton>
             <ToggleButton value="6m">6 M</ToggleButton>
             <ToggleButton value="1a">1 A</ToggleButton>
@@ -72,7 +72,7 @@ export default function SCMAnalytica() {
         <Grid container spacing={2} sx={{ mb: 3 }}>
           {KPIS.map(k => (
             <Grid key={k.label} size={{ xs: 12, sm: 6, md: 3 }}>
-              <Card sx={{ bgcolor: '#fff', border: `1px solid ${alpha(k.color, 0.3)}`, borderRadius: 2 }}>
+              <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${alpha(k.color, 0.3)}`, borderRadius: 2 }}>
                 <CardContent sx={{ p: '14px !important' }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <Box>
@@ -91,12 +91,12 @@ export default function SCMAnalytica() {
         <Grid container spacing={2} sx={{ mb: 2 }}>
           {/* Gasto vs Presupuesto */}
           <Grid size={{ xs: 12, md: 7 }}>
-            <Card sx={{ bgcolor: '#fff', border: `1px solid ${BORDER}`, borderRadius: 2 }}>
+            <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${BORDER}`, borderRadius: 2 }}>
               <CardContent>
                 <Typography sx={{ fontWeight: 700, color: 'text.primary', fontSize: 13, mb: 2 }}>Gasto vs Presupuesto (M COP)</Typography>
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={GASTO_MENSUAL} barGap={4}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={VAR.divisor} />
                     <XAxis dataKey="mes" tick={{ fill: '#9CA3AF', fontSize: 11 }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fill: '#9CA3AF', fontSize: 11 }} axisLine={false} tickLine={false} />
                     <Tooltip {...TT} />
@@ -110,7 +110,7 @@ export default function SCMAnalytica() {
 
           {/* Distribución por categoría */}
           <Grid size={{ xs: 12, md: 5 }}>
-            <Card sx={{ bgcolor: '#fff', border: `1px solid ${BORDER}`, borderRadius: 2 }}>
+            <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${BORDER}`, borderRadius: 2 }}>
               <CardContent>
                 <Typography sx={{ fontWeight: 700, color: 'text.primary', fontSize: 13, mb: 2 }}>Distribución de Gasto por Categoría</Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -137,12 +137,12 @@ export default function SCMAnalytica() {
         </Grid>
 
         {/* OTD Trend */}
-        <Card sx={{ bgcolor: '#fff', border: `1px solid ${BORDER}`, borderRadius: 2 }}>
+        <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${BORDER}`, borderRadius: 2 }}>
           <CardContent>
             <Typography sx={{ fontWeight: 700, color: 'text.primary', fontSize: 13, mb: 2 }}>Tendencia On-Time Delivery (%)</Typography>
             <ResponsiveContainer width="100%" height={160}>
               <LineChart data={OTD_DATA}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                <CartesianGrid strokeDasharray="3 3" stroke={VAR.divisor} />
                 <XAxis dataKey="mes" tick={{ fill: '#9CA3AF', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis domain={[60, 100]} tick={{ fill: '#9CA3AF', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip {...TT} />

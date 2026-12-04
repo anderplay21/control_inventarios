@@ -17,7 +17,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const GH_COLOR = COLOR_MODULO
 
@@ -436,13 +436,13 @@ export default function GHReclutamiento() {
                     <thead>
                       <tr style={{ background: alpha(GH_COLOR, 0.06) }}>
                         {['Título', 'Cargo', '# Vacantes', 'Salario', 'Modalidad', 'Estado', 'Apertura', 'Cierre', 'Acciones'].map(h => (
-                          <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6B7280', whiteSpace: 'nowrap' }}>{h}</th>
+                          <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 12, fontWeight: 700, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {vacantes.length === 0 ? (
-                        <tr><td colSpan={9} style={{ padding: 32, textAlign: 'center', color: '#9CA3AF' }}>Sin vacantes</td></tr>
+                        <tr><td colSpan={9} style={{ padding: 32, textAlign: 'center', color: VAR.textoTerciario }}>Sin vacantes</td></tr>
                       ) : vacantes.map((v, idx) => (
                         <tr key={v.id} style={{ background: idx % 2 === 0 ? '#fff' : '#FAFAFA', borderBottom: '1px solid #F3F4F6' }}>
                           <td style={{ padding: '10px 14px' }}><Typography variant="body2" fontWeight={600}>{v.titulo}</Typography><Typography variant="caption" color="text.secondary">{v.empresa_nombre}</Typography></td>
@@ -509,13 +509,13 @@ export default function GHReclutamiento() {
                     <thead>
                       <tr style={{ background: alpha(GH_COLOR, 0.06) }}>
                         {['Nombre Completo', 'Email', 'Teléfono', 'Vacante', 'Estado', 'Puntuación', 'Fecha', 'Acciones'].map(h => (
-                          <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6B7280', whiteSpace: 'nowrap' }}>{h}</th>
+                          <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 12, fontWeight: 700, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {postulaciones.length === 0 ? (
-                        <tr><td colSpan={8} style={{ padding: 32, textAlign: 'center', color: '#9CA3AF' }}>Sin postulaciones</td></tr>
+                        <tr><td colSpan={8} style={{ padding: 32, textAlign: 'center', color: VAR.textoTerciario }}>Sin postulaciones</td></tr>
                       ) : postulaciones.map((p, idx) => (
                         <tr key={p.id} style={{ background: idx % 2 === 0 ? '#fff' : '#FAFAFA', borderBottom: '1px solid #F3F4F6' }}>
                           <td style={{ padding: '10px 14px' }}>
@@ -590,13 +590,13 @@ export default function GHReclutamiento() {
                     <thead>
                       <tr style={{ background: alpha(GH_COLOR, 0.06) }}>
                         {['Postulante', 'Vacante', 'Fecha/Hora', 'Tipo', 'Entrevistador', 'Resultado', 'Calificación', 'Acciones'].map(h => (
-                          <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6B7280', whiteSpace: 'nowrap' }}>{h}</th>
+                          <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 12, fontWeight: 700, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {entFiltered.length === 0 ? (
-                        <tr><td colSpan={8} style={{ padding: 32, textAlign: 'center', color: '#9CA3AF' }}>Sin entrevistas</td></tr>
+                        <tr><td colSpan={8} style={{ padding: 32, textAlign: 'center', color: VAR.textoTerciario }}>Sin entrevistas</td></tr>
                       ) : entFiltered.map((e, idx) => (
                         <tr key={e.id} style={{ background: idx % 2 === 0 ? '#fff' : '#FAFAFA', borderBottom: '1px solid #F3F4F6' }}>
                           <td style={{ padding: '10px 14px' }}>
@@ -776,7 +776,7 @@ export default function GHReclutamiento() {
                 {postOptions.length > 0 && (
                   <Paper sx={{ mt: 0.5, maxHeight: 160, overflow: 'auto', border: '1px solid #E5E7EB' }}>
                     {postOptions.map(p => (
-                      <Box key={p.id} sx={{ px: 2, py: 1, cursor: 'pointer', '&:hover': { bgcolor: '#F9FAFB' } }}
+                      <Box key={p.id} sx={{ px: 2, py: 1, cursor: 'pointer', '&:hover': { bgcolor: VAR.fondoSutil } }}
                         onClick={() => {
                           setFormEnt(prev => ({ ...prev, postulacion_id: String(p.id) }))
                           setPostSearch(`${p.nombres} ${p.apellidos} — ${p.vacante_titulo ?? ''}`)

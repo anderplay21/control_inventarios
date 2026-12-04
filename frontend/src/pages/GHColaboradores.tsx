@@ -21,7 +21,7 @@ import { Layout } from '@/components/layout/Layout'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO, SERIES } from '@/config/marca'
+import { COLOR_MODULO, SERIES, VAR } from '@/config/marca'
 const GH_COLOR = COLOR_MODULO
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -526,7 +526,7 @@ function DirectorioTab() {
           <TextField
             size="small" placeholder="Buscar colaborador..." value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
-            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 16, color: '#9CA3AF' }} /></InputAdornment> }}
+            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 16, color: VAR.textoTerciario }} /></InputAdornment> }}
             sx={{ flex: 2, minWidth: 200 }}
           />
           <TextField select size="small" label="Área" value={areaId} onChange={e => { setAreaId(e.target.value); setPage(1) }} sx={{ flex: 1, minWidth: 140 }}>
@@ -552,16 +552,16 @@ function DirectorioTab() {
       <Card elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '12px', overflow: 'hidden' }}>
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: '#F9FAFB' }}>
-              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280', width: 48 }}></TableCell>
-              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Código</TableCell>
-              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Nombre Completo</TableCell>
-              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Cargo</TableCell>
-              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Área</TableCell>
-              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Contrato</TableCell>
-              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Estado</TableCell>
-              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Fecha Ingreso</TableCell>
-              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280', textAlign: 'right' }}>Acciones</TableCell>
+            <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
+              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario, width: 48 }}></TableCell>
+              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Código</TableCell>
+              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Nombre Completo</TableCell>
+              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Cargo</TableCell>
+              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Área</TableCell>
+              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Contrato</TableCell>
+              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Estado</TableCell>
+              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Fecha Ingreso</TableCell>
+              <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario, textAlign: 'right' }}>Acciones</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -576,7 +576,7 @@ function DirectorioTab() {
               : items.length === 0
                 ? (
                   <TableRow>
-                    <TableCell colSpan={9} sx={{ textAlign: 'center', py: 4, color: '#9CA3AF', fontSize: 13 }}>
+                    <TableCell colSpan={9} sx={{ textAlign: 'center', py: 4, color: VAR.textoTerciario, fontSize: 13 }}>
                       No se encontraron colaboradores
                     </TableCell>
                   </TableRow>
@@ -596,10 +596,10 @@ function DirectorioTab() {
                           </Typography>
                         </Box>
                       </TableCell>
-                      <TableCell sx={{ fontSize: 12, fontFamily: 'monospace', color: '#6B7280' }}>{colab.codigo ?? '—'}</TableCell>
+                      <TableCell sx={{ fontSize: 12, fontFamily: 'monospace', color: VAR.textoSecundario }}>{colab.codigo ?? '—'}</TableCell>
                       <TableCell sx={{ fontSize: 12, fontWeight: 600 }}>{colab.nombres} {colab.apellidos}</TableCell>
-                      <TableCell sx={{ fontSize: 12, color: '#6B7280' }}>{colab.cargo_nombre ?? '—'}</TableCell>
-                      <TableCell sx={{ fontSize: 12, color: '#6B7280' }}>{colab.area_nombre ?? '—'}</TableCell>
+                      <TableCell sx={{ fontSize: 12, color: VAR.textoSecundario }}>{colab.cargo_nombre ?? '—'}</TableCell>
+                      <TableCell sx={{ fontSize: 12, color: VAR.textoSecundario }}>{colab.area_nombre ?? '—'}</TableCell>
                       <TableCell>
                         {colab.tipo_contrato
                           ? <Chip label={colab.tipo_contrato.replace(/_/g, ' ')} size="small" sx={{ fontSize: 10, height: 20, bgcolor: alpha(GH_COLOR, 0.1), color: GH_COLOR, fontWeight: 600 }} />
@@ -610,14 +610,14 @@ function DirectorioTab() {
                           ? <Chip label={colab.estado_laboral} size="small" sx={{ fontSize: 10, height: 20, bgcolor: estadoCfg.bg, color: estadoCfg.color, fontWeight: 700 }} />
                           : <Typography fontSize={12} color="#9CA3AF">—</Typography>}
                       </TableCell>
-                      <TableCell sx={{ fontSize: 12, color: '#6B7280' }}>{colab.fecha_ingreso ?? '—'}</TableCell>
+                      <TableCell sx={{ fontSize: 12, color: VAR.textoSecundario }}>{colab.fecha_ingreso ?? '—'}</TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
                         <Stack direction="row" gap={0.5} justifyContent="flex-end">
                           <Tooltip title="Editar">
-                            <IconButton size="small" onClick={() => openEdit(colab)}><EditIcon sx={{ fontSize: 14, color: '#9CA3AF' }} /></IconButton>
+                            <IconButton size="small" onClick={() => openEdit(colab)}><EditIcon sx={{ fontSize: 14, color: VAR.textoTerciario }} /></IconButton>
                           </Tooltip>
                           <Tooltip title="Eliminar">
-                            <IconButton size="small" onClick={() => openDelete(colab)}><DeleteIcon sx={{ fontSize: 14, color: '#EF4444' }} /></IconButton>
+                            <IconButton size="small" onClick={() => openDelete(colab)}><DeleteIcon sx={{ fontSize: 14, color: VAR.peligro }} /></IconButton>
                           </Tooltip>
                           <Tooltip title="Vincular usuario">
                             <IconButton size="small" onClick={() => openAsignar(colab)}><PersonAddIcon sx={{ fontSize: 14, color: GH_COLOR }} /></IconButton>
@@ -758,12 +758,12 @@ function ContratosTab() {
               ) : (
                 <Table size="small">
                   <TableHead>
-                    <TableRow sx={{ bgcolor: '#F9FAFB' }}>
-                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Tipo</TableCell>
-                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Inicio</TableCell>
-                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Fin</TableCell>
-                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Salario</TableCell>
-                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280' }}>Estado</TableCell>
+                    <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
+                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Tipo</TableCell>
+                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Inicio</TableCell>
+                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Fin</TableCell>
+                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Salario</TableCell>
+                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>Estado</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -776,7 +776,7 @@ function ContratosTab() {
                           <TableCell sx={{ fontSize: 12, color: c.fecha_fin ? 'text.primary' : '#9CA3AF' }}>{c.fecha_fin ?? 'Indefinido'}</TableCell>
                           <TableCell sx={{ fontSize: 12 }}>{formatCOP(c.salario)}</TableCell>
                           <TableCell>
-                            {c.estado && <Chip label={c.estado} size="small" sx={{ fontSize: 10, height: 20, bgcolor: '#F3F4F6', color: '#374151' }} />}
+                            {c.estado && <Chip label={c.estado} size="small" sx={{ fontSize: 10, height: 20, bgcolor: VAR.fondoSutil, color: VAR.textoSecundario }} />}
                           </TableCell>
                         </TableRow>
                       )

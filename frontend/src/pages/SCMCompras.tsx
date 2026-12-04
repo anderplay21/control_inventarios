@@ -9,7 +9,7 @@ import { AddShoppingCart, Visibility, Edit, Refresh } from '@mui/icons-material'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 import { mensajeDeError } from '@/utils/errorApi'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import {
   getOrdenesCompra, getOrdenCompra, actualizarEstadoOrden,
   OrdenCompra, EstadoOrden,
@@ -110,7 +110,7 @@ export default function SCMCompras() {
           </Box>
         </Box>
 
-        <Card sx={{ bgcolor: '#fff', border: `1px solid ${BORDER}`, borderRadius: 2 }}>
+        <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${BORDER}`, borderRadius: 2 }}>
           <TableContainer>
             <Table size="small">
               <TableHead>
@@ -154,7 +154,7 @@ export default function SCMCompras() {
                         <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
                           <Tooltip title="Ver detalle"><IconButton size="small" onClick={() => verDetalle(o.id)} sx={{ color: 'text.secondary', '&:hover': { color: '#5B9BD5' } }}><Visibility fontSize="small" /></IconButton></Tooltip>
                           {transiciones && transiciones.length > 0 && (
-                            <Tooltip title="Cambiar estado"><IconButton size="small" onClick={() => { setOpenEstado({ id: o.id, actual: o.estado }); setNuevoEstado('') }} sx={{ color: '#f59e0b' }}><Edit fontSize="small" /></IconButton></Tooltip>
+                            <Tooltip title="Cambiar estado"><IconButton size="small" onClick={() => { setOpenEstado({ id: o.id, actual: o.estado }); setNuevoEstado('') }} sx={{ color: VAR.alerta }}><Edit fontSize="small" /></IconButton></Tooltip>
                           )}
                         </Box>
                       </TableCell>

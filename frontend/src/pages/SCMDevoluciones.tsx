@@ -19,7 +19,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { scmApi, getOrdenesCompra, type DevolucionSCM } from '@/api/scm'
 import { FormularioRegistro, useCrud, Cifra, Encabezado, fmtFecha, errorApi, type Campo } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const SCM_COLOR = COLOR_MODULO
 const MOTIVOS: [string, string][] = [['DEFECTO_CALIDAD', 'Defecto de calidad'], ['CANTIDAD_INCORRECTA', 'Cantidad incorrecta'],
@@ -100,7 +100,7 @@ export default function SCMDevoluciones() {
                         onClick={() => { setFr({ estado: d.estado === 'PENDIENTE' ? 'EN_PROCESO' : d.estado, resolucion: d.resolucion ?? '', valor_recuperado: d.valor_recuperado != null ? String(d.valor_recuperado) : '' }); setResolver(d) }}>
                         <Gavel fontSize="small" /></IconButton></Tooltip>}
                       {!cerrada && <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar ${d.numero}`} onClick={() => setDlg({ abierto: true, r: d })}><Edit fontSize="small" /></IconButton></Tooltip>}
-                      <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${d.numero}`} onClick={() => { if (window.confirm(`¿Retirar ${d.numero}?`)) crud.retirar.mutate(d.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                      <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${d.numero}`} onClick={() => { if (window.confirm(`¿Retirar ${d.numero}?`)) crud.retirar.mutate(d.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
                     </TableCell>
                   </TableRow>
                 )

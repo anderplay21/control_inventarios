@@ -22,6 +22,7 @@ import { publicClient as api } from '@/api/publico'
 import {
   AGS_COLOR, AGS_DARK, fmtCOP, fmtMinutos, fmtFecha, hoyISO, sumarDiasISO, DIAS_SEMANA,
 } from '@/utils/ags'
+import { VAR } from '@/config/marca'
 
 interface NegocioPublico {
   nombre: string
@@ -282,7 +283,7 @@ export default function AGSReservaPublica() {
         <Container maxWidth="sm" sx={{ py: 4 }}>
           <Card>
             <CardContent sx={{ p: 3, textAlign: 'center' }}>
-              <CheckCircle sx={{ fontSize: 56, color: '#16A34A', mb: 1 }} />
+              <CheckCircle sx={{ fontSize: 56, color: VAR.exito, mb: 1 }} />
               <Typography variant="h6" fontWeight={800} gutterBottom>
                 {reserva.requiere_confirmacion ? '¡Reserva registrada!' : '¡Cita confirmada!'}
               </Typography>

@@ -15,7 +15,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { sstApi, type EntregaEPP } from '@/api/sst'
 import { FormularioRegistro, useCrud, Cifra, Encabezado, fmtFecha, errorApi, type Campo } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const SST_COLOR = COLOR_MODULO
 const TIPOS_EPP: [string, string][] = [['CABEZA', 'Cabeza (casco)'], ['OJOS_CARA', 'Ojos y cara'], ['AUDITIVO', 'Auditivo'],
@@ -95,7 +95,7 @@ export default function SSTEPP() {
                         onClick={() => { const m = window.prompt('Motivo de la devolución (desgaste, cambio de cargo, retiro…)'); if (m !== null) devolver.mutate({ id: e.id, motivo: m }) }}>
                         <AssignmentReturn fontSize="small" /></IconButton></Tooltip>}
                       <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar ${e.numero}`} onClick={() => setDlg({ abierto: true, r: e })}><Edit fontSize="small" /></IconButton></Tooltip>
-                      <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${e.numero}`} onClick={() => { if (window.confirm(`¿Retirar ${e.numero}?`)) crud.retirar.mutate(e.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                      <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${e.numero}`} onClick={() => { if (window.confirm(`¿Retirar ${e.numero}?`)) crud.retirar.mutate(e.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
                     </TableCell>
                   </TableRow>
                 )

@@ -14,7 +14,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { lmsApi, type Ruta, type Curso } from '@/api/lms'
 import { Encabezado, errorApi } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const LMS_COLOR = COLOR_MODULO
 type Form = { nombre: string; descripcion: string; cargo_objetivo: string; area_objetivo: string; cursos: Curso[] }
@@ -55,7 +55,7 @@ export default function LMSRutas() {
                   <Box><Typography fontSize={12} color="text.secondary">{r.codigo}{r.cargo_objetivo ? ` · para ${r.cargo_objetivo}` : ''}</Typography><Typography fontWeight={800}>{r.nombre}</Typography></Box>
                   <Box>
                     <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar ${r.nombre}`} onClick={() => abrir(r)}><Edit fontSize="small" /></IconButton></Tooltip>
-                    <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${r.nombre}`} onClick={() => { if (window.confirm(`¿Retirar la ruta «${r.nombre}»?`)) retirar.mutate(r.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                    <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${r.nombre}`} onClick={() => { if (window.confirm(`¿Retirar la ruta «${r.nombre}»?`)) retirar.mutate(r.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
                   </Box>
                 </Box>
                 {r.descripcion && <Typography fontSize={13} color="text.secondary">{r.descripcion}</Typography>}

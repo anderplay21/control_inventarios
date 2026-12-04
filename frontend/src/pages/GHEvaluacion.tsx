@@ -18,7 +18,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 import { listaDe } from '@/utils/listaApi'
 const GH_COLOR = COLOR_MODULO
@@ -329,11 +329,11 @@ export default function GHEvaluacion() {
             <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: 2 }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+                  <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                     {['Colaborador', 'Evaluador', 'Período', 'Tipo', 'Fecha', 'Calificación', 'Estado', 'Acciones'].map(h => (
                       <TableCell
                         key={h}
-                        sx={{ fontWeight: 700, fontSize: 12, color: '#374151', py: 1.5 }}
+                        sx={{ fontWeight: 700, fontSize: 12, color: VAR.textoSecundario, py: 1.5 }}
                       >
                         {h}
                       </TableCell>
@@ -381,7 +381,7 @@ export default function GHEvaluacion() {
                                 <Chip
                                   label="Auto"
                                   size="small"
-                                  sx={{ bgcolor: '#F3F4F6', color: '#6B7280', fontWeight: 600, fontSize: 11 }}
+                                  sx={{ bgcolor: VAR.fondoSutil, color: VAR.textoSecundario, fontWeight: 600, fontSize: 11 }}
                                 />
                               ) : (
                                 <Typography fontSize={13}>{ev.evaluador_nombre}</Typography>
@@ -401,7 +401,7 @@ export default function GHEvaluacion() {
                             </TableCell>
 
                             {/* Fecha */}
-                            <TableCell sx={{ fontSize: 12, color: '#6B7280' }}>{ev.fecha}</TableCell>
+                            <TableCell sx={{ fontSize: 12, color: VAR.textoSecundario }}>{ev.fecha}</TableCell>
 
                             {/* Calificación */}
                             <TableCell>
@@ -454,7 +454,7 @@ export default function GHEvaluacion() {
                                   <IconButton
                                     size="small"
                                     onClick={() => handleEditEval(ev)}
-                                    sx={{ color: '#6B7280', '&:hover': { color: GH_COLOR } }}
+                                    sx={{ color: VAR.textoSecundario, '&:hover': { color: GH_COLOR } }}
                                   >
                                     <EditIcon sx={{ fontSize: 17 }} />
                                   </IconButton>
@@ -479,11 +479,11 @@ export default function GHEvaluacion() {
                                     </Typography>
                                   ) : (
                                     <>
-                                      <Table size="small" sx={{ bgcolor: 'white', borderRadius: 1 }}>
+                                      <Table size="small" sx={{ bgcolor: VAR.superficie, borderRadius: 1 }}>
                                         <TableHead>
-                                          <TableRow sx={{ bgcolor: '#F3F4F6' }}>
+                                          <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                                             {['Criterio', 'Competencia', 'Calificación', 'Peso', 'Observación'].map(h => (
-                                              <TableCell key={h} sx={{ fontWeight: 700, fontSize: 11, color: '#374151', py: 1 }}>
+                                              <TableCell key={h} sx={{ fontWeight: 700, fontSize: 11, color: VAR.textoSecundario, py: 1 }}>
                                                 {h}
                                               </TableCell>
                                             ))}
@@ -512,7 +512,7 @@ export default function GHEvaluacion() {
                                                   </Box>
                                                 </TableCell>
                                                 <TableCell sx={{ fontSize: 12 }}>{d.peso}</TableCell>
-                                                <TableCell sx={{ fontSize: 12, color: '#6B7280' }}>
+                                                <TableCell sx={{ fontSize: 12, color: VAR.textoSecundario }}>
                                                   {d.observacion || '—'}
                                                 </TableCell>
                                               </TableRow>

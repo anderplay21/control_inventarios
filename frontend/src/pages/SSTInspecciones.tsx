@@ -14,7 +14,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { sstApi, type Inspeccion } from '@/api/sst'
 import { FormularioRegistro, useCrud, Cifra, Encabezado, fmtFecha, errorApi, type Campo } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const SST_COLOR = COLOR_MODULO
 const ESTADOS: Record<string, { l: string; c: string }> = {
@@ -92,9 +92,9 @@ export default function SSTInspecciones() {
                     <TableCell><Chip size="small" label={atrasada ? 'Atrasada' : e.l} sx={{ fontSize: 11, fontWeight: 700, bgcolor: alpha(atrasada ? '#DC2626' : e.c, 0.12), color: atrasada ? '#DC2626' : e.c }} /></TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       {i.estado === 'PROGRAMADA' && <Tooltip title="Iniciar"><IconButton size="small" aria-label={`Iniciar ${i.numero}`} onClick={() => estado.mutate({ id: i.id, e: 'EN_CURSO' })}><PlayArrow fontSize="small" /></IconButton></Tooltip>}
-                      {['PROGRAMADA', 'EN_CURSO'].includes(i.estado) && <Tooltip title="Completar"><IconButton size="small" aria-label={`Completar ${i.numero}`} onClick={() => estado.mutate({ id: i.id, e: 'COMPLETADA' })}><DoneAll fontSize="small" sx={{ color: '#15803D' }} /></IconButton></Tooltip>}
+                      {['PROGRAMADA', 'EN_CURSO'].includes(i.estado) && <Tooltip title="Completar"><IconButton size="small" aria-label={`Completar ${i.numero}`} onClick={() => estado.mutate({ id: i.id, e: 'COMPLETADA' })}><DoneAll fontSize="small" sx={{ color: VAR.exitoTexto }} /></IconButton></Tooltip>}
                       <Tooltip title="Editar / registrar resultado"><IconButton size="small" aria-label={`Editar ${i.numero}`} onClick={() => setDlg({ abierto: true, r: i })}><Edit fontSize="small" /></IconButton></Tooltip>
-                      <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${i.numero}`} onClick={() => { if (window.confirm(`¿Retirar ${i.numero}?`)) crud.retirar.mutate(i.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                      <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${i.numero}`} onClick={() => { if (window.confirm(`¿Retirar ${i.numero}?`)) crud.retirar.mutate(i.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
                     </TableCell>
                   </TableRow>
                 )

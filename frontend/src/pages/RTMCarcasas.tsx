@@ -17,6 +17,7 @@ import { Layout } from '@/components/layout/Layout'
 import { rtm, ESTADO_CARCASA } from '@/api/reencauche'
 import { Encabezado, TablaRegistros, Cifra, errorApi } from '@/components/comun/Registro'
 import { COLOR, SelectorPropietario, EstadoCarcasa, Paginacion, DialogoHojaDeVida, BotonEtiqueta } from '@/components/reencauche/comun'
+import { VAR } from '@/config/marca'
 
 function Lista({ onHoja }: { onHoja: (id: number) => void }) {
   const [q, setQ] = useState('')
@@ -157,7 +158,7 @@ function Conciliacion() {
           columnas={[
             { titulo: 'Recepción', valor: (n: any) => n.recepcion }, { titulo: 'Cliente', valor: (n: any) => n.cliente },
             { titulo: 'Remitidas', valor: (n: any) => n.declaradas, alinear: 'right' }, { titulo: 'Contadas', valor: (n: any) => n.contadas, alinear: 'right' },
-            { titulo: 'Dif.', valor: (n: any) => <b style={{ color: '#DC2626' }}>{n.diferencia}</b>, alinear: 'right' },
+            { titulo: 'Dif.', valor: (n: any) => <b style={{ color: VAR.peligro }}>{n.diferencia}</b>, alinear: 'right' },
           ]} />
       </Grid>
     </Grid>

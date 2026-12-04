@@ -20,6 +20,7 @@ import { Layout } from '@/components/layout/Layout'
 import { rtm, pesos } from '@/api/reencauche'
 import { Encabezado, TablaRegistros, FormularioRegistro, Etiqueta, errorApi, type Campo } from '@/components/comun/Registro'
 import { COLOR, usePropietarios } from '@/components/reencauche/comun'
+import { VAR } from '@/config/marca'
 
 const CLASES = ['BANDA', 'COJIN', 'CEMENTO', 'PARCHE', 'RELLENO', 'COMPUESTO']
 const MEDICIONES = [['diametro', 'Diámetro de raspado (mm)'], ['ancho', 'Ancho de raspado (mm)'], ['radio', 'Radio de corona (mm)'],
@@ -81,7 +82,7 @@ function Equipos() {
         columnas={[
           { titulo: 'Código', valor: (e: any) => <b>{e.codigo}</b> }, { titulo: 'Nombre', valor: (e: any) => e.nombre },
           { titulo: 'Tipo', valor: (e: any) => e.tipo.toLowerCase() }, { titulo: 'Capacidad', valor: (e: any) => e.capacidad, alinear: 'right' },
-          { titulo: 'Ubicación WMS', valor: (e: any) => e.ubicacion ?? <span style={{ color: '#DC2626' }}>Sin ubicación: no registra en la terminal</span> },
+          { titulo: 'Ubicación WMS', valor: (e: any) => e.ubicacion ?? <span style={{ color: VAR.peligro }}>Sin ubicación: no registra en la terminal</span> },
           { titulo: 'Estado', valor: (e: any) => <Etiqueta texto={e.estado.toLowerCase()} color={e.estado === 'ACTIVO' ? '#15803D' : '#64748B'} /> },
         ]} />
       <FormularioRegistro abierto={dlg.abierto} titulo={dlg.r ? 'Editar equipo' : 'Nuevo equipo'} campos={campos} registro={dlg.r}

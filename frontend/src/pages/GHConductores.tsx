@@ -55,7 +55,7 @@ import toast from 'react-hot-toast'
 import { format, differenceInDays, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { listaDe } from '@/utils/listaApi'
 const GH_COLOR = COLOR_MODULO
 
@@ -397,7 +397,7 @@ function ConductoresTab() {
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: '#F9FAFB', '& th': { fontSize: 12, fontWeight: 700, color: 'text.secondary', py: 1.5 } }}>
+              <TableRow sx={{ bgcolor: VAR.fondoSutil, '& th': { fontSize: 12, fontWeight: 700, color: 'text.secondary', py: 1.5 } }}>
                 <TableCell />
                 <TableCell>Nombre</TableCell>
                 <TableCell>Documento</TableCell>
@@ -414,7 +414,7 @@ function ConductoresTab() {
                 ? Array.from({ length: 6 }).map((_, i) => (
                     <TableRow key={i}>
                       {Array.from({ length: 9 }).map((_, j) => (
-                        <TableCell key={j}><Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1 }} /></TableCell>
+                        <TableCell key={j}><Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1 }} /></TableCell>
                       ))}
                     </TableRow>
                   ))
@@ -490,7 +490,7 @@ function ConductoresTab() {
                       <TableRow>
                         <TableCell colSpan={9} sx={{ p: 0, border: 0 }}>
                           <Collapse in={isOpen} unmountOnExit>
-                            <Box sx={{ p: 2, bgcolor: '#F9FAFB', borderBottom: '1px solid #E5E7EB' }}>
+                            <Box sx={{ p: 2, bgcolor: VAR.fondoSutil, borderBottom: '1px solid #E5E7EB' }}>
                               <Grid container spacing={3}>
                                 {/* Documentos */}
                                 <Grid size={{ xs: 12, md: 6 }}>
@@ -748,12 +748,12 @@ function AlertasTab() {
 
   function getCardColors(dias: number): { border: string; bg: string; textColor: string; icon: React.ReactNode } {
     if (dias < 0)
-      return { border: '#DC2626', bg: '#FEF2F2', textColor: '#991B1B', icon: <ErrorOutline sx={{ color: '#DC2626', fontSize: 20 }} /> }
+      return { border: '#DC2626', bg: '#FEF2F2', textColor: '#991B1B', icon: <ErrorOutline sx={{ color: VAR.peligro, fontSize: 20 }} /> }
     if (dias < 7)
       return { border: '#EA580C', bg: '#FFF7ED', textColor: '#9A3412', icon: <Warning sx={{ color: '#EA580C', fontSize: 20 }} /> }
     if (dias < 30)
-      return { border: '#D97706', bg: '#FFFBEB', textColor: '#854D0E', icon: <Warning sx={{ color: '#D97706', fontSize: 20 }} /> }
-    return { border: '#16A34A', bg: '#F0FDF4', textColor: '#166534', icon: <CheckCircleOutline sx={{ color: '#16A34A', fontSize: 20 }} /> }
+      return { border: '#D97706', bg: '#FFFBEB', textColor: '#854D0E', icon: <Warning sx={{ color: VAR.alerta, fontSize: 20 }} /> }
+    return { border: '#16A34A', bg: '#F0FDF4', textColor: '#166534', icon: <CheckCircleOutline sx={{ color: VAR.exito, fontSize: 20 }} /> }
   }
 
   if (isLoading) {
@@ -762,8 +762,8 @@ function AlertasTab() {
         {Array.from({ length: 6 }).map((_, i) => (
           <Grid key={i} size={{ xs: 12, sm: 6, md: 4 }}>
             <Card elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '14px', p: 2, height: 120 }}>
-              <Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1, mb: 1 }} />
-              <Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1, width: '60%' }} />
+              <Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1, mb: 1 }} />
+              <Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1, width: '60%' }} />
             </Card>
           </Grid>
         ))}
@@ -774,7 +774,7 @@ function AlertasTab() {
   if (alertas.length === 0) {
     return (
       <Box sx={{ textAlign: 'center', py: 8, color: 'text.secondary' }}>
-        <CheckCircleOutline sx={{ fontSize: 48, color: '#16A34A', mb: 1 }} />
+        <CheckCircleOutline sx={{ fontSize: 48, color: VAR.exito, mb: 1 }} />
         <Typography>No hay alertas de vencimiento</Typography>
       </Box>
     )

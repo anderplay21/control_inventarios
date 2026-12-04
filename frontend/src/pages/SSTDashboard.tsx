@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Layout } from '@/components/layout/Layout'
 import { sstApi } from '@/api/sst'
 import { fmtFecha } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const SST_COLOR = COLOR_MODULO
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
@@ -79,7 +79,7 @@ export default function SSTDashboard() {
                 <Typography sx={{ fontWeight: 700, fontSize: 13, mb: 2 }}>Accidentalidad mensual {anio}</Typography>
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={meses} barGap={4}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={VAR.divisor} />
                     <XAxis dataKey="nombre" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                     <Tooltip />
@@ -123,7 +123,7 @@ export default function SSTDashboard() {
             {!t?.proximas_inspecciones.length ? <Typography fontSize={12} color="text.secondary">No hay inspecciones programadas desde hoy.</Typography> : (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {t.proximas_inspecciones.map(i => (
-                  <Box key={i.id} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.25, bgcolor: '#F9FAFB', borderRadius: 1.5, flexWrap: 'wrap' }}>
+                  <Box key={i.id} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.25, bgcolor: VAR.fondoSutil, borderRadius: 1.5, flexWrap: 'wrap' }}>
                     <Typography sx={{ fontSize: 11, fontFamily: 'monospace', color: SST_COLOR, minWidth: 160 }}>{i.numero}</Typography>
                     <Typography sx={{ fontSize: 12, flex: 1, minWidth: 120 }}>{i.area ?? '—'}</Typography>
                     <Chip label={i.tipo === 'NO_PLANEADA' ? 'No planeada' : (i.tipo ?? '').replace('_', ' ').toLowerCase()} size="small" sx={{ fontSize: 10 }} />

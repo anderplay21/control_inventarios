@@ -27,6 +27,7 @@ import {
 } from '@/utils/ags'
 import { DialogoCita } from '@/components/ags/DialogoCita'
 import { DialogoCobro } from '@/components/ags/DialogoCobro'
+import { VAR } from '@/config/marca'
 
 // Altura en píxeles de un minuto de agenda. 1.4 deja una cita de 30 min en
 // 42px: suficiente para leer el nombre del cliente sin volver la columna
@@ -402,7 +403,7 @@ export default function AGSAgenda() {
                                 {cita.origen === 'ONLINE' && (
                                   <Public sx={{ fontSize: 11, color: AGS_COLOR }} />
                                 )}
-                                {cita.pagado && <Payments sx={{ fontSize: 11, color: '#16A34A' }} />}
+                                {cita.pagado && <Payments sx={{ fontSize: 11, color: VAR.exito }} />}
                               </Stack>
                               <Typography variant="caption" fontWeight={700} noWrap display="block" sx={{ fontSize: 11.5 }}>
                                 {cita.cliente}
