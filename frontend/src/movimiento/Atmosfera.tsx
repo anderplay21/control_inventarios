@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Box } from '@mui/material'
 import { ESCENARIO } from '@/config/marca'
+import { useApariencia } from '@/store/aparienciaStore'
 import { useModoRendimiento } from './useModoRendimiento'
 
 const INACTIVIDAD_MS = 60_000
@@ -19,6 +20,7 @@ const INACTIVIDAD_MS = 60_000
  */
 export function Atmosfera({ conGrano = true }: { conGrano?: boolean }) {
   const { esReducido } = useModoRendimiento()
+  const { armazonOscuro } = useApariencia()
   const ref = useRef<HTMLDivElement | null>(null)
   const [enVista, setEnVista] = useState(true)
   const [oculto, setOculto] = useState(
@@ -27,7 +29,7 @@ export function Atmosfera({ conGrano = true }: { conGrano?: boolean }) {
   const [inactivo, setInactivo] = useState(false)
 
   useEffect(() => {
-    if (esReducido) return
+    if (esReducido || !armazonOscuro) return
 
     const onVisibilidad = () => setOculto(document.hidden)
     document.addEventListener('visibilitychange', onVisibilidad)
@@ -57,7 +59,10 @@ export function Atmosfera({ conGrano = true }: { conGrano?: boolean }) {
       eventos.forEach(ev => window.removeEventListener(ev, reactivar))
       obs?.disconnect()
     }
-  }, [esReducido])
+  }, [armazonOscuro, esReducido])
+
+  // La atmósfera (resplandor, grano y viñeta) solo se dibuja si el armazón es oscuro.
+  if (!armazonOscuro) return null
 
   const animando = !esReducido && enVista && !oculto && !inactivo
 

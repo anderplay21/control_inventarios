@@ -2,7 +2,7 @@ import React from 'react'
 import { Card, CardContent, Box, Typography, alpha } from '@mui/material'
 import { TrendingUp, TrendingDown } from '@mui/icons-material'
 import { motion } from 'framer-motion'
-import { COLOR_MODULO, PALETA } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 interface KPICardProps {
   title: string
@@ -43,9 +43,9 @@ export function KPICard({
           // el menú abierto) encoge el ícono y el rótulo, en vez de dejar que una
           // palabra larga —«DISPONIBLES»— se meta debajo del ícono.
           containerType: 'inline-size',
-          background: '#FFFFFF',
+          background: VAR.superficie,
           borderRadius: '16px',
-          border: '1px solid rgba(0,0,0,0.05)',
+          border: `1px solid ${VAR.divisor}`,
           boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
           transition: 'box-shadow 0.2s ease, transform 0.2s ease',
           '&:hover': onClick ? {
@@ -77,7 +77,7 @@ export function KPICard({
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.07em',
-              color: PALETA.acero,
+              color: VAR.textoSecundario,
               minWidth: 0,
               lineHeight: 1.35,
               hyphens: 'auto',
@@ -118,7 +118,7 @@ export function KPICard({
           </Typography>
 
           {subtitle && (
-            <Typography sx={{ fontSize: 12, color: PALETA.acero, fontWeight: 500 }}>
+            <Typography sx={{ fontSize: 12, color: VAR.textoSecundario, fontWeight: 500 }}>
               {subtitle}
             </Typography>
           )}
@@ -140,7 +140,7 @@ export function KPICard({
                   transition: 'width 0.6s ease',
                 }} />
               </Box>
-              <Typography sx={{ fontSize: 11, color: PALETA.acero, mt: 0.75, fontWeight: 500 }}>
+              <Typography sx={{ fontSize: 11, color: VAR.textoSecundario, mt: 0.75, fontWeight: 500 }}>
                 {progress.toFixed(1)}% del total
               </Typography>
             </Box>

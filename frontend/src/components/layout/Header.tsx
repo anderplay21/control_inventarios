@@ -14,17 +14,17 @@ import { useQuery, useIsFetching, useIsMutating } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { MARCA, ACENTO, ESCENARIO, ESTADO, PALETA, SUPERFICIE } from '@/config/marca'
+import { MARCA, ACENTO, ESTADO, VAR } from '@/config/marca'
 import { Logotipo } from '@/components/Logotipo'
 import { useMigas } from './PanelNavegacion'
 import { useNavStore } from '@/store/navStore'
+import { useApariencia } from '@/store/aparienciaStore'
 import { BotonAppMovil } from '@/components/AppMovil'
 import { CentroAyuda } from '@/components/primerosPasos/CentroAyuda'
 import { SelectorAparienciaMenu } from '@/components/apariencia/SelectorAparienciaMenu'
 import { useModoRendimiento } from '@/movimiento'
 
-// Barra superior: las mismas superficies oscuras que tenían el panel de espacios y la barra lateral
-const BAR_BG = `linear-gradient(90deg, ${PALETA.abismo} 0%, ${SUPERFICIE.barra} 60%, #171717 100%)`
+// Barra superior adaptada a data-armazon (claro u oscuro) vía VAR.armazon*
 
 const ROL_LABEL: Record<string, string> = {
   ADMINISTRADOR:        'Admin',
@@ -38,9 +38,9 @@ const NIVEL_STYLE: Record<string, { bg: string; color: string }> = {
   INFO:        { bg: '#EFF6FF', color: '#2563EB' },
 }
 
-// Botones de icono sobre la barra oscura
+// Botones de icono sobre la barra del armazón (clara u oscura según modo)
 const iconoOscuroSx = (hover: string) => ({
-  color: 'rgba(255,255,255,0.55)', width: 36, height: 36, borderRadius: '10px',
+  color: VAR.armazonTexto2, width: 36, height: 36, borderRadius: '10px',
   '&:hover': { bgcolor: alpha(hover, 0.16), color: hover },
   transition: 'all 0.15s ease',
 })
@@ -53,6 +53,7 @@ export function Header({ titulo }: { titulo?: string }) {
   const abrirMenuMovil = useNavStore(s => s.setMovil)
   const abrirPaleta = useNavStore(s => s.setPaletaAbierta)
   const { esReducido } = useModoRendimiento()
+  const { armazonOscuro } = useApariencia()
   const [alertAnchor, setAlertAnchor] = useState<HTMLElement | null>(null)
   const [compacta, setCompacta] = useState(false)
   const isFetching = useIsFetching()
@@ -87,10 +88,10 @@ export function Header({ titulo }: { titulo?: string }) {
       color="transparent"
       elevation={0}
       sx={{
-        backgroundColor: compacta ? PALETA.abismo : PALETA.tinta,
-        backgroundImage: compacta ? 'none' : BAR_BG,
-        color: ESCENARIO.textoPrimario,
-        borderBottom: `1px solid ${SUPERFICIE.divisorOscuro}`,
+        backgroundColor: compacta ? VAR.armazonCabeceraScroll : VAR.armazonBarra,
+        backgroundImage: compacta ? 'none' : VAR.armazonCabeceraBg,
+        color: VAR.armazonTexto,
+        borderBottom: `1px solid ${VAR.armazonDivisor}`,
         transition: 'background-color 180ms ease',
       }}
     >
@@ -142,11 +143,11 @@ export function Header({ titulo }: { titulo?: string }) {
                 </Typography>
               </Box>
               <Box sx={{ display: { xs: 'none', lg: 'flex' } }}>
-                <Logotipo tamano={12} claro />
+                <Logotipo tamano={12} claro={armazonOscuro} />
               </Box>
             </Box>
           </Tooltip>
-          <Box sx={{ width: '1px', height: 26, bgcolor: 'rgba(255,255,255,0.12)', flexShrink: 0, mx: 0.5 }} />
+          <Box sx={{ width: '1px', height: 26, bgcolor: VAR.armazonDivisor, flexShrink: 0, mx: 0.5 }} />
         </Box>
 
         {/* Dónde está: módulo › sección › pantalla. El menú vive a la izquierda. */}
@@ -157,12 +158,12 @@ export function Header({ titulo }: { titulo?: string }) {
                      bgcolor: migas.color, boxShadow: `0 0 8px ${alpha(migas.color, 0.8)}` }} />
           {[migas.modulo, migas.seccion, migas.pantalla].filter(Boolean).map((m, i, arr) => (
             <React.Fragment key={i}>
-              {i > 0 && <ChevronRightRounded sx={{ fontSize: 16, color: 'rgba(255,255,255,0.3)', flexShrink: 0 }} />}
+              {i > 0 && <ChevronRightRounded sx={{ fontSize: 16, color: VAR.armazonTexto2, flexShrink: 0 }} />}
               <Typography noWrap sx={{
                 fontSize: 13, flexShrink: i === arr.length - 1 ? 1 : 0,
                 display: { xs: i === arr.length - 1 ? 'block' : 'none', md: 'block' },
                 fontWeight: i === arr.length - 1 ? 700 : 500,
-                color: i === arr.length - 1 ? '#FFFFFF' : 'rgba(255,255,255,0.55)',
+                color: i === arr.length - 1 ? VAR.armazonTexto : VAR.armazonTexto2,
               }}>
                 {m}
               </Typography>
@@ -181,7 +182,7 @@ export function Header({ titulo }: { titulo?: string }) {
               py: 0.35,
               mr: 0.5,
               borderRadius: 99,
-              border: `1px solid ${SUPERFICIE.divisorOscuro}`,
+              border: `1px solid ${VAR.armazonDivisor}`,
               bgcolor: alpha(ESTADO.exito, 0.1),
             }}
           >
@@ -194,7 +195,7 @@ export function Header({ titulo }: { titulo?: string }) {
                 animation: esReducido ? 'none' : 'pulseSoft 2.4s ease-in-out infinite',
               }}
             />
-            <Typography sx={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.04em', color: ESCENARIO.textoPrimario }}>
+            <Typography sx={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.04em', color: VAR.armazonTexto }}>
               {t('commandCenter.enVivo', 'En vivo')}
             </Typography>
           </Box>
@@ -329,7 +330,7 @@ export function Header({ titulo }: { titulo?: string }) {
               {initials}
             </Avatar>
             <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-              <Typography sx={{ fontWeight: 600, fontSize: 13, color: '#FFFFFF', lineHeight: 1.2 }}>
+              <Typography sx={{ fontWeight: 600, fontSize: 13, color: VAR.armazonTexto, lineHeight: 1.2 }}>
                 {user?.nombre} {user?.apellido}
               </Typography>
               <Chip
@@ -337,8 +338,8 @@ export function Header({ titulo }: { titulo?: string }) {
                 size="small"
                 sx={{
                   height: 16, fontSize: 10, fontWeight: 700,
-                  bgcolor: alpha(ACENTO.claro, 0.16), color: ACENTO.claro,
-                  border: `1px solid ${alpha(ACENTO.claro, 0.3)}`,
+                  bgcolor: alpha(ACENTO.base, 0.16), color: VAR.armazonAcento,
+                  border: `1px solid ${alpha(ACENTO.base, 0.3)}`,
                   '& .MuiChip-label': { px: 1 },
                 }}
               />

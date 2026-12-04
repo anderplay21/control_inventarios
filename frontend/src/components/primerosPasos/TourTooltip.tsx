@@ -6,7 +6,7 @@ import {
 import { CloseRounded, ArrowBackRounded, ArrowForwardRounded, CheckRounded } from '@mui/icons-material'
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { ACENTO, ESCENARIO, PALETA, SUPERFICIE } from '@/config/marca'
+import { ACENTO, ESCENARIO, PALETA, SUPERFICIE, VAR } from '@/config/marca'
 import { CURVA_CINEMATOGRAFICA, DURACION_S, useModoRendimiento } from '@/movimiento'
 import type { PasoTour } from './types'
 
@@ -30,7 +30,7 @@ function TextoConNegrita({ texto }: { texto: string }) {
     <>
       {partes.map((p, i) =>
         p.startsWith('**') && p.endsWith('**') ? (
-          <Box component="strong" key={i} sx={{ fontWeight: 700, color: PALETA.tinta }}>
+          <Box component="strong" key={i} sx={{ fontWeight: 700, color: VAR.textoPrincipal }}>
             {p.slice(2, -2)}
           </Box>
         ) : (
@@ -152,7 +152,7 @@ export function TourTooltip({
         sx={{
           width: esMovil ? '100%' : 360,
           maxWidth: esMovil ? '100%' : 'calc(100vw - 24px)',
-          bgcolor: esReducido ? ESCENARIO.solidoClaro96 : ESCENARIO.vidrioClaro,
+          bgcolor: esReducido ? VAR.superficieElevada : VAR.superficieElevada,
           ...(esReducido
             ? {}
             : {
@@ -161,7 +161,7 @@ export function TourTooltip({
               }),
           boxShadow: theme.shadows[16],
           borderRadius: esMovil ? '18px 18px 0 0' : 3,
-          border: `1px solid ${PALETA.niebla}`,
+          border: `1px solid ${VAR.divisor}`,
           overflow: 'hidden',
           outline: 'none',
           pb: esMovil ? 'env(safe-area-inset-bottom)' : 0,
@@ -200,7 +200,7 @@ export function TourTooltip({
             <Stack direction="row" alignItems="center" spacing={0.5}>
               <Typography
                 aria-live="polite"
-                sx={{ fontSize: 11.5, fontWeight: 600, color: PALETA.acero }}
+                sx={{ fontSize: 11.5, fontWeight: 600, color: VAR.textoTerciario }}
               >
                 {t('primerosPasos.pasoContador', {
                   actual: pasoIndex + 1,
@@ -212,7 +212,7 @@ export function TourTooltip({
                 size="small"
                 onClick={onSaltar}
                 aria-label={t('primerosPasos.cerrarTutorial', 'Cerrar tutorial')}
-                sx={{ color: PALETA.acero, ml: 0.25, p: 0.4 }}
+                sx={{ color: VAR.textoTerciario, ml: 0.25, p: 0.4 }}
               >
                 <CloseRounded sx={{ fontSize: 17 }} />
               </IconButton>
@@ -223,7 +223,7 @@ export function TourTooltip({
           <Typography
             id={`tour-titulo-${paso.id}`}
             variant="h6"
-            sx={{ fontSize: 15.5, fontWeight: 700, color: PALETA.tinta, mb: 0.75, lineHeight: 1.3 }}
+            sx={{ fontSize: 15.5, fontWeight: 700, color: VAR.textoPrincipal, mb: 0.75, lineHeight: 1.3 }}
           >
             {tituloTexto}
           </Typography>
@@ -231,7 +231,7 @@ export function TourTooltip({
           {/* Cuerpo */}
           <Typography
             id={`tour-cuerpo-${paso.id}`}
-            sx={{ fontSize: 13.5, color: PALETA.grafito, lineHeight: 1.55 }}
+            sx={{ fontSize: 13.5, color: VAR.textoSecundario, lineHeight: 1.55 }}
           >
             <TextoConNegrita texto={cuerpoTexto} />
           </Typography>
@@ -248,7 +248,7 @@ export function TourTooltip({
                 maxHeight: 160,
                 objectFit: 'cover',
                 borderRadius: 2,
-                border: `1px solid ${PALETA.niebla}`,
+                border: `1px solid ${VAR.divisor}`,
               }}
             />
           )}
@@ -283,7 +283,7 @@ export function TourTooltip({
               size="small"
               variant="text"
               onClick={onSaltar}
-              sx={{ fontSize: 12.5, color: PALETA.acero, px: 0.75, minWidth: 'auto' }}
+              sx={{ fontSize: 12.5, color: VAR.textoTerciario, px: 0.75, minWidth: 'auto' }}
             >
               {t('primerosPasos.saltar', 'Saltar tutorial')}
             </Button>
@@ -405,8 +405,8 @@ export function TourTooltip({
               display: 'block',
               width: 12,
               height: 12,
-              bgcolor: SUPERFICIE.tarjeta,
-              border: `1px solid ${PALETA.niebla}`,
+              bgcolor: VAR.superficieElevada,
+              border: `1px solid ${VAR.divisor}`,
               transform: 'rotate(45deg)',
             },
           }}

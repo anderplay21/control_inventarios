@@ -17,7 +17,7 @@ import {
 import { motion } from 'framer-motion'
 import { useAuthStore } from '@/store/authStore'
 import { useNavStore, ANCHO_MIN, ANCHO_MAX } from '@/store/navStore'
-import { ACENTO, ESCENARIO, ESTADO, SUPERFICIE } from '@/config/marca'
+import { ACENTO, ESTADO, VAR } from '@/config/marca'
 import {
   CURVA_CINEMATOGRAFICA, DURACION_S, navegarConTransicion, useModoRendimiento,
 } from '@/movimiento'
@@ -104,7 +104,7 @@ function FranjaModulos({ onIr }: { onIr?: () => void }) {
   return (
     <Box data-tour="plataforma.modulos" sx={{
       width: ANCHO_FRANJA, flexShrink: 0, height: '100%', display: 'flex', flexDirection: 'column',
-      bgcolor: SUPERFICIE.espacios, borderRight: `1px solid ${SUPERFICIE.divisorOscuro}`,
+      bgcolor: VAR.armazonEspacios, borderRight: `1px solid ${VAR.armazonDivisor}`,
     }}>
       <Box ref={lista} role="tablist" aria-orientation="vertical" aria-label="Módulos" sx={{
         flex: 1, overflowY: 'auto', overflowX: 'hidden', py: 1, display: 'flex', flexDirection: 'column',
@@ -128,10 +128,10 @@ function FranjaModulos({ onIr }: { onIr?: () => void }) {
                   borderRadius: '10px', cursor: 'pointer', font: 'inherit',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   bgcolor: 'transparent',
-                  color: activo ? ESCENARIO.textoPrimario : ESCENARIO.textoSecundario,
+                  color: activo ? VAR.armazonTexto : VAR.armazonTexto2,
                   transition: 'color 150ms ease',
-                  '&:hover': { color: ESCENARIO.textoPrimario },
-                  '&:focus-visible': { outline: `2px solid ${ACENTO.claro}`, outlineOffset: 1 },
+                  '&:hover': { color: VAR.armazonTexto },
+                  '&:focus-visible': { outline: `2px solid ${VAR.armazonAcento}`, outlineOffset: 1 },
                 }}>
                 {activo && (
                   esReducido ? (
@@ -142,7 +142,7 @@ function FranjaModulos({ onIr }: { onIr?: () => void }) {
                         bgcolor: alpha(ACENTO.base, 0.24),
                         '&::before': {
                           content: '""', position: 'absolute', left: -8, top: 8, bottom: 8, width: 3,
-                          borderRadius: '0 3px 3px 0', background: ESCENARIO.lineaLuz,
+                          borderRadius: '0 3px 3px 0', background: VAR.armazonLineaLuz,
                         },
                       }}
                     />
@@ -160,7 +160,7 @@ function FranjaModulos({ onIr }: { onIr?: () => void }) {
                     >
                       <Box sx={{
                         position: 'absolute', left: -8, top: 8, bottom: 8, width: 3,
-                        borderRadius: '0 3px 3px 0', background: ESCENARIO.lineaLuz,
+                        borderRadius: '0 3px 3px 0', background: VAR.armazonLineaLuz,
                       }} />
                     </motion.div>
                   )
@@ -176,10 +176,10 @@ function FranjaModulos({ onIr }: { onIr?: () => void }) {
           )
         })}
       </Box>
-      <Box sx={{ py: 1, display: 'flex', justifyContent: 'center', borderTop: `1px solid ${SUPERFICIE.divisorOscuro}` }}>
+      <Box sx={{ py: 1, display: 'flex', justifyContent: 'center', borderTop: `1px solid ${VAR.armazonDivisor}` }}>
         <Tooltip title={plegado ? 'Mostrar el menú (Ctrl+B)' : 'Ocultar el menú (Ctrl+B)'} placement="right" arrow>
           <IconButton onClick={alternarPlegado} aria-label={plegado ? 'Mostrar el menú' : 'Ocultar el menú'}
-            sx={{ color: ESCENARIO.textoSecundario, borderRadius: '10px', '&:hover': { color: ESCENARIO.textoPrimario, bgcolor: 'rgba(255,255,255,0.07)' } }}>
+            sx={{ color: VAR.armazonTexto2, borderRadius: '10px', '&:hover': { color: VAR.armazonTexto, bgcolor: VAR.armazonHover } }}>
             <ViewSidebarOutlined fontSize="small" sx={{ transform: 'scaleX(-1)' }} />
           </IconButton>
         </Tooltip>
@@ -197,8 +197,8 @@ function Fila({ icono, etiqueta, detalle, activo, favorito, onClick, onFavorito,
   return (
     <Box role="none" sx={{
       position: 'relative', mx: 1, borderRadius: '9px',
-      bgcolor: resaltado && !activo ? 'rgba(255,255,255,0.06)' : 'transparent',
-      '&:hover': !activo ? { bgcolor: 'rgba(255,255,255,0.05)' } : undefined,
+      bgcolor: resaltado && !activo ? VAR.armazonHover : 'transparent',
+      '&:hover': !activo ? { bgcolor: VAR.armazonHover } : undefined,
       '&:hover .estrella, & .estrella.fija': { opacity: 1 },
     }}>
       {activo && (
@@ -207,10 +207,10 @@ function Fila({ icono, etiqueta, detalle, activo, favorito, onClick, onFavorito,
             aria-hidden="true"
             sx={{
               position: 'absolute', inset: 0, borderRadius: '9px',
-              background: ESCENARIO.activoNavegacion,
+              background: VAR.armazonActivo,
               '&::before': {
                 content: '""', position: 'absolute', left: -8, top: 7, bottom: 7, width: 3,
-                borderRadius: '0 3px 3px 0', background: ESCENARIO.lineaLuz,
+                borderRadius: '0 3px 3px 0', background: VAR.armazonLineaLuz,
               },
             }}
           />
@@ -223,12 +223,12 @@ function Fila({ icono, etiqueta, detalle, activo, favorito, onClick, onFavorito,
               position: 'absolute',
               inset: 0,
               borderRadius: 9,
-              background: ESCENARIO.activoNavegacion,
+              background: VAR.armazonActivo,
             }}
           >
             <Box sx={{
               position: 'absolute', left: -8, top: 7, bottom: 7, width: 3,
-              borderRadius: '0 3px 3px 0', background: ESCENARIO.lineaLuz,
+              borderRadius: '0 3px 3px 0', background: VAR.armazonLineaLuz,
             }} />
           </motion.div>
         )
@@ -240,14 +240,14 @@ function Fila({ icono, etiqueta, detalle, activo, favorito, onClick, onFavorito,
           position: 'relative', zIndex: 1,
           display: 'flex', alignItems: 'center', gap: 1.25, pl: 1.25, pr: onFavorito ? 4 : 1.25, py: 0.8,
           textDecoration: 'none',
-          color: activo ? ESCENARIO.textoPrimario : ESCENARIO.textoSecundario,
+          color: activo ? VAR.armazonTexto : VAR.armazonTexto2,
           borderRadius: '9px',
           transition: 'color 150ms ease',
-          '&:hover': { color: ESCENARIO.textoPrimario },
-          '&:focus-visible': { outline: `2px solid ${ACENTO.claro}`, outlineOffset: -2 },
+          '&:hover': { color: VAR.armazonTexto },
+          '&:focus-visible': { outline: `2px solid ${VAR.armazonAcento}`, outlineOffset: -2 },
         }}>
         <Box sx={{
-          display: 'flex', color: activo ? ACENTO.claro : 'inherit', flexShrink: 0,
+          display: 'flex', color: activo ? VAR.armazonAcento : 'inherit', flexShrink: 0,
           '& svg': { fontSize: 18 },
         }}>{icono}</Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -255,7 +255,7 @@ function Fila({ icono, etiqueta, detalle, activo, favorito, onClick, onFavorito,
             {etiqueta}
           </Typography>
           {detalle && (
-            <Typography noWrap component="div" sx={{ fontSize: 11, color: ESCENARIO.textoSecundario, lineHeight: 1.3 }}>
+            <Typography noWrap component="div" sx={{ fontSize: 11, color: VAR.armazonTexto2, lineHeight: 1.3 }}>
               {detalle}
             </Typography>
           )}
@@ -269,7 +269,7 @@ function Fila({ icono, etiqueta, detalle, activo, favorito, onClick, onFavorito,
             sx={{
               position: 'absolute', zIndex: 2, right: 4, top: '50%', transform: 'translateY(-50%)',
               opacity: 0, transition: 'opacity 150ms ease', p: 0.4,
-              color: favorito ? ESTADO.alerta : ESCENARIO.textoSecundario, '&:hover': { color: ESTADO.alerta },
+              color: favorito ? ESTADO.alerta : VAR.armazonTexto2, '&:hover': { color: ESTADO.alerta },
               '&:focus-visible': { opacity: 1 },
             }}>
             {favorito ? <StarRounded sx={{ fontSize: 16 }} /> : <StarBorderRounded sx={{ fontSize: 16 }} />}
@@ -289,9 +289,9 @@ function TituloSeccion({ texto, abierta, cuenta, onClick }: {
       sx={{
         display: 'flex', alignItems: 'center', gap: 0.5, width: 'calc(100% - 16px)', mx: 1, mt: 1.25, mb: 0.25,
         px: 0.75, py: 0.5, border: 'none', bgcolor: 'transparent', borderRadius: '6px', font: 'inherit',
-        cursor: onClick ? 'pointer' : 'default', color: ESCENARIO.textoSecundario, textAlign: 'left',
-        '&:hover': onClick ? { color: ESCENARIO.textoPrimario, bgcolor: 'rgba(255,255,255,0.05)' } : undefined,
-        '&:focus-visible': { outline: `2px solid ${ACENTO.claro}` },
+        cursor: onClick ? 'pointer' : 'default', color: VAR.armazonTexto2, textAlign: 'left',
+        '&:hover': onClick ? { color: VAR.armazonTexto, bgcolor: VAR.armazonHover } : undefined,
+        '&:focus-visible': { outline: `2px solid ${VAR.armazonAcento}` },
       }}>
       {onClick && (
         <ChevronRightRounded sx={{ fontSize: 16, transition: 'transform 150ms ease', transform: abierta ? 'rotate(90deg)' : 'none' }} />
@@ -300,7 +300,7 @@ function TituloSeccion({ texto, abierta, cuenta, onClick }: {
         {texto}
       </Typography>
       {cuenta != null && !abierta && (
-        <Typography component="span" sx={{ fontSize: 10.5, color: ESCENARIO.textoSecundario, fontWeight: 600 }}>{cuenta}</Typography>
+        <Typography component="span" sx={{ fontSize: 10.5, color: VAR.armazonTexto2, fontWeight: 600 }}>{cuenta}</Typography>
       )}
     </Box>
   )
@@ -397,7 +397,7 @@ function ArbolModulo({ ancho, onIr, buscador }: {
   return (
     <Box data-tour="plataforma.navegacion" sx={{
       width: ancho, flexShrink: 0, height: '100%', display: 'flex', flexDirection: 'column',
-      bgcolor: SUPERFICIE.barra, borderRight: `1px solid ${SUPERFICIE.divisorOscuro}`, minWidth: 0,
+      bgcolor: VAR.armazonBarra, borderRight: `1px solid ${VAR.armazonDivisor}`, minWidth: 0,
     }}>
       {/* Módulo activo */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, px: 1.75, pt: 1.75, pb: 1.25 }}>
@@ -407,16 +407,16 @@ function ArbolModulo({ ancho, onIr, buscador }: {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           border: '1px solid rgba(255,255,255,0.14)',
         }}>
-          <Typography sx={{ color: ESCENARIO.textoPrimario, fontWeight: 800, fontSize: 11, letterSpacing: '-0.4px' }}>{mod.logoShort}</Typography>
+          <Typography sx={{ color: VAR.armazonTexto, fontWeight: 800, fontSize: 11, letterSpacing: '-0.4px' }}>{mod.logoShort}</Typography>
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography noWrap sx={{ fontWeight: 800, fontSize: 13.5, lineHeight: 1.2, color: ESCENARIO.textoPrimario }}>{mod.logoLine1}</Typography>
-          <Typography noWrap sx={{ fontWeight: 600, fontSize: 11.5, lineHeight: 1.2, color: ESCENARIO.textoSecundario }}>{mod.logoLine2}</Typography>
+          <Typography noWrap sx={{ fontWeight: 800, fontSize: 13.5, lineHeight: 1.2, color: VAR.armazonTexto }}>{mod.logoLine1}</Typography>
+          <Typography noWrap sx={{ fontWeight: 600, fontSize: 11.5, lineHeight: 1.2, color: VAR.armazonTexto2 }}>{mod.logoLine2}</Typography>
         </Box>
         {!onIr && (
           <Tooltip title="Ocultar el menú (Ctrl+B)">
             <IconButton size="small" onClick={() => setPlegado(true)} aria-label="Ocultar el menú"
-              sx={{ color: ESCENARIO.textoSecundario, '&:hover': { color: ESCENARIO.textoPrimario } }}>
+              sx={{ color: VAR.armazonTexto2, '&:hover': { color: VAR.armazonTexto } }}>
               <KeyboardDoubleArrowLeftRounded fontSize="small" />
             </IconButton>
           </Tooltip>
@@ -427,19 +427,19 @@ function ArbolModulo({ ancho, onIr, buscador }: {
       <Box data-tour="plataforma.buscador" sx={{ px: 1.5, pb: 1 }}>
         <Box sx={{
           display: 'flex', alignItems: 'center', gap: 0.75, px: 1.1, height: 34, borderRadius: '9px',
-          bgcolor: SUPERFICIE.espacios, border: `1px solid ${SUPERFICIE.divisorOscuro}`,
-          '&:focus-within': { borderColor: ACENTO.claro },
+          bgcolor: VAR.armazonEspacios, border: `1px solid ${VAR.armazonDivisor}`,
+          '&:focus-within': { borderColor: VAR.armazonAcento },
         }}>
-          <SearchRounded sx={{ fontSize: 17, color: ESCENARIO.textoSecundario }} />
+          <SearchRounded sx={{ fontSize: 17, color: VAR.armazonTexto2 }} />
           <InputBase inputRef={buscador} value={texto} onChange={e => setTexto(e.target.value)} onKeyDown={teclas}
             placeholder="Buscar pantalla…" inputProps={{ 'aria-label': 'Buscar pantalla en todos los módulos' }}
             sx={{
-              flex: 1, fontSize: 13, color: ESCENARIO.textoPrimario,
-              '& input::placeholder': { color: ESCENARIO.textoSecundario, opacity: 1 },
+              flex: 1, fontSize: 13, color: VAR.armazonTexto,
+              '& input::placeholder': { color: VAR.armazonTexto2, opacity: 1 },
             }} />
           {texto ? (
             <IconButton size="small" onClick={() => setTexto('')} aria-label="Borrar la búsqueda"
-              sx={{ p: 0.25, color: ESCENARIO.textoSecundario }}>
+              sx={{ p: 0.25, color: VAR.armazonTexto2 }}>
               <CloseRounded sx={{ fontSize: 15 }} />
             </IconButton>
           ) : (
@@ -449,11 +449,11 @@ function ArbolModulo({ ancho, onIr, buscador }: {
               onClick={() => setPaletaAbierta(true)}
               aria-label="Abrir paleta de comandos"
               sx={{
-                fontSize: 10, color: ESCENARIO.textoSecundario, bgcolor: 'transparent',
-                border: `1px solid ${SUPERFICIE.divisorOscuro}`, borderRadius: '4px',
+                fontSize: 10, color: VAR.armazonTexto2, bgcolor: 'transparent',
+                border: `1px solid ${VAR.armazonDivisor}`, borderRadius: '4px',
                 px: 0.6, py: 0.15, fontFamily: 'inherit', cursor: 'pointer',
                 display: ancho > 230 ? 'block' : 'none',
-                '&:hover': { color: ESCENARIO.textoPrimario, borderColor: ACENTO.claro },
+                '&:hover': { color: VAR.armazonTexto, borderColor: VAR.armazonAcento },
               }}
             >
               Ctrl K
@@ -476,7 +476,7 @@ function ArbolModulo({ ancho, onIr, buscador }: {
                 onClick={() => ir(p.ruta)} />
             ))}
             {!resultados.length && (
-              <Typography sx={{ px: 2.5, fontSize: 12.5, color: ESCENARIO.textoSecundario }}>
+              <Typography sx={{ px: 2.5, fontSize: 12.5, color: VAR.armazonTexto2 }}>
                 Ninguna pantalla se llama así. Pruebe con otra palabra: «órdenes», «llantas», «inventario»…
               </Typography>
             )}
@@ -586,9 +586,9 @@ export function PanelNavegacion() {
                   position: 'absolute', top: 0, bottom: 0, right: -3, width: 6, cursor: 'col-resize', zIndex: 2,
                   '&::after': {
                     content: '""', position: 'absolute', top: 0, bottom: 0, left: 2, width: 2,
-                    bgcolor: arrastrando ? ACENTO.claro : 'transparent', transition: 'background 150ms ease',
+                    bgcolor: arrastrando ? VAR.armazonAcento : 'transparent', transition: 'background 150ms ease',
                   },
-                  '&:hover::after': { bgcolor: alpha(ACENTO.claro, 0.6) },
+                  '&:hover::after': { bgcolor: alpha(ACENTO.base, 0.6) },
                 }} />
             </Tooltip>
           </Box>
@@ -597,7 +597,7 @@ export function PanelNavegacion() {
 
       {/* En pantallas angostas, el mismo panel como cajón. */}
       <Drawer open={movil} onClose={() => setMovil(false)} disableAutoFocus sx={{ display: { md: 'none' } }}
-        PaperProps={{ sx: { flexDirection: 'row', height: '100%', maxWidth: '92vw', bgcolor: SUPERFICIE.barra } }}>
+        PaperProps={{ sx: { flexDirection: 'row', height: '100%', maxWidth: '92vw', bgcolor: VAR.armazonBarra } }}>
         <FranjaModulos onIr={() => setMovil(false)} />
         <ArbolModulo ancho={Math.min(280, window.innerWidth - ANCHO_FRANJA - 30)}
           onIr={() => setMovil(false)} buscador={buscadorMovil} />

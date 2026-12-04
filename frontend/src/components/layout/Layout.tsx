@@ -6,7 +6,7 @@ import { PanelNavegacion, ALTO_ENCABEZADO } from './PanelNavegacion'
 import { PortadaModulo } from './PortadaModulo'
 import { WORKSPACES } from './WorkspacePanel'
 import { useModuleNav } from './Sidebar'
-import { SUPERFICIE } from '@/config/marca'
+import { VAR } from '@/config/marca'
 import { CURVA_CSS, DURACION_MS, useModoRendimiento } from '@/movimiento'
 
 interface LayoutProps {
@@ -31,7 +31,7 @@ export function Layout({ children, title, noPadding = false }: LayoutProps) {
         display: 'flex',
         flexDirection: 'column',
         ...(noPadding ? { height: '100vh' } : { minHeight: '100vh' }),
-        bgcolor: SUPERFICIE.contenido,
+        bgcolor: VAR.fondo,
       }}
     >
       {/* Barra de marca, migas y acciones del usuario */}
@@ -63,7 +63,7 @@ export function Layout({ children, title, noPadding = false }: LayoutProps) {
               flex: 1,
               position: 'relative',
               zIndex: 2,
-              bgcolor: noPadding ? 'transparent' : SUPERFICIE.contenido,
+              bgcolor: noPadding ? 'transparent' : VAR.fondo,
               ...(wsPortada
                 ? {
                     mt: -2.5,

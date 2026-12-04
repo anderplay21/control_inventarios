@@ -10,7 +10,7 @@ import {
 import { motion, useReducedMotion } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ACENTO, ESTADO, PALETA, SUPERFICIE } from '@/config/marca'
+import { ACENTO, ESTADO, PALETA, SUPERFICIE, VAR } from '@/config/marca'
 import { useAuthStore } from '@/store/authStore'
 import { useVisibleWorkspaces } from '@/components/layout/WorkspacePanel'
 import { HITOS_PRIMEROS_PASOS, type DefinicionHito } from './hitos'
@@ -18,7 +18,7 @@ import { obtenerTour } from './registro'
 import { usePrimerosPasos } from './usePrimerosPasos'
 import { useTour } from './useTour'
 
-const COLORES_CONFETI = [ACENTO.base, ACENTO.claro, ESTADO.exito, PALETA.tinta]
+const COLORES_CONFETI = [ACENTO.base, ACENTO.claro, ESTADO.exito, VAR.textoPrincipal]
 
 function ConfetiDiscreto() {
   const reduceMotion = useReducedMotion()
@@ -175,9 +175,9 @@ export function ChecklistPrimerosPasos() {
               height: 48,
               px: 1.5,
               borderRadius: 99,
-              border: `1px solid ${PALETA.niebla}`,
-              bgcolor: SUPERFICIE.tarjeta,
-              color: PALETA.tinta,
+              border: `1px solid ${VAR.divisor}`,
+              bgcolor: VAR.superficieElevada,
+              color: VAR.textoPrincipal,
               display: 'flex',
               alignItems: 'center',
               gap: 1.1,
@@ -219,7 +219,7 @@ export function ChecklistPrimerosPasos() {
                   position: 'absolute',
                   fontSize: 9,
                   fontWeight: 800,
-                  color: PALETA.tinta,
+                  color: VAR.textoPrincipal,
                 }}
               >
                 {porcentaje}%
@@ -249,8 +249,8 @@ export function ChecklistPrimerosPasos() {
             flexDirection: 'column',
             borderRadius: 3.5,
             overflow: 'hidden',
-            bgcolor: SUPERFICIE.tarjeta,
-            border: `1px solid ${PALETA.niebla}`,
+            bgcolor: VAR.superficieElevada,
+            border: `1px solid ${VAR.divisor}`,
             boxShadow: theme.shadows[16],
           }}
         >
@@ -334,10 +334,10 @@ export function ChecklistPrimerosPasos() {
               <Stack direction="row" alignItems="center" spacing={1}>
                 <CelebrationRounded sx={{ color: ESTADO.exito, fontSize: 20 }} />
                 <Box sx={{ flex: 1 }}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 700, color: PALETA.tinta }}>
+                  <Typography sx={{ fontSize: 13, fontWeight: 700, color: VAR.textoPrincipal }}>
                     {t('primerosPasos.checklist.todoListo', '¡Completaste todos los primeros pasos!')}
                   </Typography>
-                  <Typography sx={{ fontSize: 11.5, color: PALETA.grafito }}>
+                  <Typography sx={{ fontSize: 11.5, color: VAR.textoSecundario }}>
                     {t('primerosPasos.checklist.puedesOcultar', 'Ya puedes ocultar este panel si no lo necesitas.')}
                   </Typography>
                 </Box>
@@ -365,7 +365,7 @@ export function ChecklistPrimerosPasos() {
                     fontWeight: 800,
                     letterSpacing: '0.07em',
                     textTransform: 'uppercase',
-                    color: PALETA.acero,
+                    color: VAR.textoTerciario,
                     px: 0.75,
                     mb: 0.75,
                   }}
@@ -385,8 +385,8 @@ export function ChecklistPrimerosPasos() {
                           px: 1,
                           py: 0.75,
                           borderRadius: 2,
-                          bgcolor: hecho ? alpha(ESTADO.exito, 0.05) : SUPERFICIE.contenido,
-                          border: `1px solid ${hecho ? alpha(ESTADO.exito, 0.22) : PALETA.niebla}`,
+                          bgcolor: hecho ? alpha(ESTADO.exito, 0.05) : VAR.fondoSutil,
+                          border: `1px solid ${hecho ? alpha(ESTADO.exito, 0.22) : VAR.divisor}`,
                         }}
                       >
                         <Checkbox
@@ -401,14 +401,14 @@ export function ChecklistPrimerosPasos() {
                             sx={{
                               fontSize: 12.5,
                               fontWeight: hecho ? 500 : 600,
-                              color: hecho ? PALETA.acero : PALETA.tinta,
+                              color: hecho ? VAR.textoTerciario : VAR.textoPrincipal,
                               textDecoration: hecho ? 'line-through' : 'none',
                               lineHeight: 1.3,
                             }}
                           >
                             {t(h.tituloKey, h.tituloDefault)}
                           </Typography>
-                          <Typography sx={{ fontSize: 11, color: PALETA.acero }}>
+                          <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>
                             {h.duracionMin} min
                           </Typography>
                         </Box>
@@ -447,7 +447,7 @@ export function ChecklistPrimerosPasos() {
                 setAbierto(false)
                 actualizar({ checklist_oculto: true })
               }}
-              sx={{ fontSize: 11.5, color: PALETA.acero }}
+              sx={{ fontSize: 11.5, color: VAR.textoTerciario }}
             >
               {t('primerosPasos.checklist.noVolver', 'No volver a mostrar')}
             </Button>

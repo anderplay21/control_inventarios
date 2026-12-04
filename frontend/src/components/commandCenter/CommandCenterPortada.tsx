@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { ACENTO, ESCENARIO, ESTADO, MARCA, PALETA, SUPERFICIE } from '@/config/marca'
+import { ACENTO, ESTADO, MARCA, VAR } from '@/config/marca'
 import { apiClient } from '@/api/client'
 import { useAuthStore } from '@/store/authStore'
 import { useNavStore } from '@/store/navStore'
@@ -141,7 +141,7 @@ function PosterModulo({
           p: '1px',
           border: 'none',
           borderRadius: 3.5,
-          background: ESCENARIO.bordeLuz,
+          background: VAR.armazonBordeLuz,
           cursor: 'pointer',
           textAlign: 'left',
           font: 'inherit',
@@ -167,7 +167,7 @@ function PosterModulo({
             width: '100%',
             height: '100%',
             borderRadius: '13px',
-            bgcolor: ESCENARIO.tarjetaOscura,
+            bgcolor: VAR.armazonTarjeta,
             p: 2.25,
             display: 'flex',
             flexDirection: 'column',
@@ -224,7 +224,7 @@ function PosterModulo({
                 border: `1px solid ${alpha(ACENTO.claro, 0.25)}`,
               }}
             />
-            <ArrowForwardRounded sx={{ fontSize: 17, color: ESCENARIO.textoSecundario }} />
+            <ArrowForwardRounded sx={{ fontSize: 17, color: VAR.armazonTexto2 }} />
           </Box>
 
           {/* Nombre del módulo */}
@@ -233,14 +233,14 @@ function PosterModulo({
               sx={{
                 fontSize: 15.5,
                 fontWeight: 800,
-                color: ESCENARIO.textoPrimario,
+                color: VAR.armazonTexto,
                 lineHeight: 1.25,
                 mb: 0.5,
               }}
             >
               {nombre}
             </Typography>
-            <Typography sx={{ fontSize: 11.5, color: ESCENARIO.textoSecundario }}>
+            <Typography sx={{ fontSize: 11.5, color: VAR.armazonTexto2 }}>
               {t('commandCenter.abrirModulo', 'Entrar al módulo')}
             </Typography>
           </Box>
@@ -284,8 +284,8 @@ export function CommandCenterPortada() {
         position: 'relative',
         flex: 1,
         minHeight: 'calc(100vh - 61px)',
-        bgcolor: PALETA.abismo,
-        color: ESCENARIO.textoPrimario,
+        bgcolor: VAR.armazonEspacios,
+        color: VAR.armazonTexto,
         overflowX: 'hidden',
         px: { xs: 2, sm: 4 },
         py: { xs: 3, sm: 4.5 },
@@ -314,14 +314,14 @@ export function CommandCenterPortada() {
             sx={{
               fontSize: { xs: '1.75rem', sm: '2.35rem' },
               fontWeight: 800,
-              color: ESCENARIO.textoPrimario,
+              color: VAR.armazonTexto,
               letterSpacing: '-0.025em',
               mb: 0.75,
             }}
           >
             Hola{user?.nombre ? `, ${user.nombre}` : ''}
           </Typography>
-          <Typography sx={{ fontSize: 14, color: ESCENARIO.textoSecundario, maxWidth: 580, mb: 3.5 }}>
+          <Typography sx={{ fontSize: 14, color: VAR.armazonTexto2, maxWidth: 580, mb: 3.5 }}>
             {MARCA.lema}. Elige un módulo o continúa exactamente donde quedaste.
           </Typography>
         </Revelar>
@@ -341,14 +341,14 @@ export function CommandCenterPortada() {
                 sx={{
                   p: '1px',
                   borderRadius: 3,
-                  background: ESCENARIO.bordeLuz,
+                  background: VAR.armazonBordeLuz,
                 }}
               >
                 <Box
                   sx={{
                     p: 2.25,
                     borderRadius: '11px',
-                    bgcolor: ESCENARIO.tarjetaOscura,
+                    bgcolor: VAR.armazonTarjeta,
                     height: '100%',
                   }}
                 >
@@ -358,7 +358,7 @@ export function CommandCenterPortada() {
                       fontWeight: 700,
                       letterSpacing: '0.07em',
                       textTransform: 'uppercase',
-                      color: ESCENARIO.textoSecundario,
+                      color: VAR.armazonTexto2,
                       mb: 1,
                     }}
                   >
@@ -369,14 +369,14 @@ export function CommandCenterPortada() {
                       fontSize: '2rem',
                       fontWeight: 800,
                       lineHeight: 1,
-                      color: ESCENARIO.textoPrimario,
+                      color: VAR.armazonTexto,
                       fontVariantNumeric: 'tabular-nums',
                       mb: 0.75,
                     }}
                   >
                     <CifraAnimada valor={c.valor} esReducido={esReducido} />
                   </Typography>
-                  <Typography sx={{ fontSize: 11.5, color: ESCENARIO.textoSecundario }}>
+                  <Typography sx={{ fontSize: 11.5, color: VAR.armazonTexto2 }}>
                     {c.detalle}
                   </Typography>
                   {i === 0 && (
@@ -397,7 +397,7 @@ export function CommandCenterPortada() {
             fontWeight: 800,
             letterSpacing: '0.12em',
             textTransform: 'uppercase',
-            color: ESCENARIO.textoSecundario,
+            color: VAR.armazonTexto2,
             mb: 2,
           }}
         >
@@ -440,17 +440,17 @@ export function CommandCenterPortada() {
           }}
         >
           {/* Continuar donde ibas */}
-          <Box sx={{ p: '1px', borderRadius: 3.5, background: ESCENARIO.bordeLuz }}>
-            <Box sx={{ p: 2.5, borderRadius: '13px', bgcolor: ESCENARIO.tarjetaOscura, height: '100%' }}>
+          <Box sx={{ p: '1px', borderRadius: 3.5, background: VAR.armazonBordeLuz }}>
+            <Box sx={{ p: 2.5, borderRadius: '13px', bgcolor: VAR.armazonTarjeta, height: '100%' }}>
               <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
                 <HistoryRounded sx={{ fontSize: 19, color: ACENTO.claro }} />
-                <Typography sx={{ fontSize: 14, fontWeight: 700, color: ESCENARIO.textoPrimario }}>
+                <Typography sx={{ fontSize: 14, fontWeight: 700, color: VAR.armazonTexto }}>
                   {t('commandCenter.continuar', 'Continuar donde ibas')}
                 </Typography>
               </Stack>
 
               {recientes.length === 0 ? (
-                <Typography sx={{ fontSize: 13, color: ESCENARIO.textoSecundario }}>
+                <Typography sx={{ fontSize: 13, color: VAR.armazonTexto2 }}>
                   Aquí aparecerán tus últimas pantallas visitadas para retomar tu trabajo en un clic.
                 </Typography>
               ) : (
@@ -465,9 +465,9 @@ export function CommandCenterPortada() {
                         width: '100%',
                         p: 1.25,
                         borderRadius: 2,
-                        border: `1px solid ${SUPERFICIE.divisorOscuro}`,
-                        bgcolor: SUPERFICIE.espacios,
-                        color: ESCENARIO.textoPrimario,
+                        border: `1px solid ${VAR.armazonDivisor}`,
+                        bgcolor: VAR.armazonEspacios,
+                        color: VAR.armazonTexto,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -478,10 +478,10 @@ export function CommandCenterPortada() {
                       }}
                     >
                       <Box sx={{ minWidth: 0 }}>
-                        <Typography noWrap sx={{ fontSize: 13.5, fontWeight: 600, color: ESCENARIO.textoPrimario }}>
+                        <Typography noWrap sx={{ fontSize: 13.5, fontWeight: 600, color: VAR.armazonTexto }}>
                           {r.etiqueta}
                         </Typography>
-                        <Typography noWrap sx={{ fontSize: 11.5, color: ESCENARIO.textoSecundario }}>
+                        <Typography noWrap sx={{ fontSize: 11.5, color: VAR.armazonTexto2 }}>
                           {r.modulo}
                         </Typography>
                       </Box>
@@ -494,12 +494,12 @@ export function CommandCenterPortada() {
           </Box>
 
           {/* Alertas del día */}
-          <Box sx={{ p: '1px', borderRadius: 3.5, background: ESCENARIO.bordeLuz }}>
-            <Box sx={{ p: 2.5, borderRadius: '13px', bgcolor: ESCENARIO.tarjetaOscura, height: '100%' }}>
+          <Box sx={{ p: '1px', borderRadius: 3.5, background: VAR.armazonBordeLuz }}>
+            <Box sx={{ p: 2.5, borderRadius: '13px', bgcolor: VAR.armazonTarjeta, height: '100%' }}>
               <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
                 <Stack direction="row" alignItems="center" spacing={1}>
                   <NotificationsActiveOutlined sx={{ fontSize: 19, color: alertas.length ? ESTADO.alerta : ACENTO.claro }} />
-                  <Typography sx={{ fontSize: 14, fontWeight: 700, color: ESCENARIO.textoPrimario }}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 700, color: VAR.armazonTexto }}>
                     {t('commandCenter.alertasDia', 'Alertas del día')}
                   </Typography>
                 </Stack>
@@ -522,7 +522,7 @@ export function CommandCenterPortada() {
               </Stack>
 
               {alertas.length === 0 ? (
-                <Typography sx={{ fontSize: 13, color: ESCENARIO.textoSecundario }}>
+                <Typography sx={{ fontSize: 13, color: VAR.armazonTexto2 }}>
                   {t('commandCenter.sinAlertas', 'Sin alertas pendientes hoy')}
                 </Typography>
               ) : (
@@ -533,15 +533,15 @@ export function CommandCenterPortada() {
                       sx={{
                         p: 1.25,
                         borderRadius: 2,
-                        border: `1px solid ${SUPERFICIE.divisorOscuro}`,
-                        bgcolor: SUPERFICIE.espacios,
+                        border: `1px solid ${VAR.armazonDivisor}`,
+                        bgcolor: VAR.armazonEspacios,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: 1,
                       }}
                     >
-                      <Typography noWrap sx={{ fontSize: 13, fontWeight: 600, color: ESCENARIO.textoPrimario }}>
+                      <Typography noWrap sx={{ fontSize: 13, fontWeight: 600, color: VAR.armazonTexto }}>
                         {a.titulo}
                       </Typography>
                       <Chip
@@ -577,7 +577,7 @@ export function CommandCenterPortada() {
                   fontWeight: 800,
                   letterSpacing: '0.12em',
                   textTransform: 'uppercase',
-                  color: ESCENARIO.textoSecundario,
+                  color: VAR.armazonTexto2,
                 }}
               >
                 {t('commandCenter.tablerosEjecutivos', 'Tableros ejecutivos')}
@@ -596,9 +596,9 @@ export function CommandCenterPortada() {
                     height: 34,
                     fontSize: 12.5,
                     fontWeight: 600,
-                    bgcolor: ESCENARIO.tarjetaOscura,
-                    color: ESCENARIO.textoPrimario,
-                    border: `1px solid ${SUPERFICIE.divisorOscuro}`,
+                    bgcolor: VAR.armazonTarjeta,
+                    color: VAR.armazonTexto,
+                    border: `1px solid ${VAR.armazonDivisor}`,
                     '&:hover': { borderColor: ACENTO.claro, bgcolor: alpha(ACENTO.base, 0.16) },
                   }}
                 />

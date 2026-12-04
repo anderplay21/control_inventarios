@@ -8,7 +8,7 @@ import {
 } from '@mui/icons-material'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ACENTO, ESCENARIO, PALETA, SUPERFICIE } from '@/config/marca'
+import { ACENTO, VAR } from '@/config/marca'
 import { useAuthStore } from '@/store/authStore'
 import { useNavStore } from '@/store/navStore'
 import { abrirTittanBot } from '@/components/tittanbot/TittanBot'
@@ -185,15 +185,15 @@ export default function PaletaComandos() {
           mt: '-12vh',
           borderRadius: 3.5,
           overflow: 'hidden',
-          bgcolor: esReducido ? ESCENARIO.solidoOscuro96 : ESCENARIO.vidrioOscuro,
+          bgcolor: esReducido ? VAR.armazonSolido96 : VAR.armazonVidrio,
           ...(esReducido
             ? {}
             : {
                 backdropFilter: 'blur(16px) saturate(140%)',
                 WebkitBackdropFilter: 'blur(16px) saturate(140%)',
               }),
-          color: ESCENARIO.textoPrimario,
-          border: `1px solid ${SUPERFICIE.divisorOscuro}`,
+          color: VAR.armazonTexto,
+          border: `1px solid ${VAR.armazonDivisor}`,
           boxShadow: theme.shadows[24],
         },
       }}
@@ -211,10 +211,10 @@ export default function PaletaComandos() {
           gap: 1.25,
           px: 2.25,
           py: 1.5,
-          borderBottom: `1px solid ${SUPERFICIE.divisorOscuro}`,
+          borderBottom: `1px solid ${VAR.armazonDivisor}`,
         }}
       >
-        <SearchRounded sx={{ color: ACENTO.claro, fontSize: 20 }} />
+        <SearchRounded sx={{ color: VAR.armazonAcento, fontSize: 20 }} />
         <InputBase
           inputRef={inputRef}
           fullWidth
@@ -226,8 +226,8 @@ export default function PaletaComandos() {
           sx={{
             fontSize: 15,
             fontWeight: 500,
-            color: ESCENARIO.textoPrimario,
-            '& input::placeholder': { color: ESCENARIO.textoSecundario, opacity: 1 },
+            color: VAR.armazonTexto,
+            '& input::placeholder': { color: VAR.armazonTexto2, opacity: 1 },
           }}
         />
         <Typography
@@ -235,8 +235,8 @@ export default function PaletaComandos() {
           sx={{
             fontSize: 10.5,
             fontWeight: 700,
-            color: ESCENARIO.textoSecundario,
-            border: `1px solid ${SUPERFICIE.divisorOscuro}`,
+            color: VAR.armazonTexto2,
+            border: `1px solid ${VAR.armazonDivisor}`,
             borderRadius: 1,
             px: 0.75,
             py: 0.25,
@@ -250,7 +250,7 @@ export default function PaletaComandos() {
       {/* Resultados agrupados */}
       <Box sx={{ maxHeight: 380, overflowY: 'auto', p: 1.25 }}>
         {items.length === 0 ? (
-          <Typography sx={{ py: 4, textAlign: 'center', fontSize: 13.5, color: ESCENARIO.textoSecundario }}>
+          <Typography sx={{ py: 4, textAlign: 'center', fontSize: 13.5, color: VAR.armazonTexto2 }}>
             {t('paletaComandos.sinResultados', 'Sin coincidencias. Prueba con otro término o pregunta a TittanBot.')}
           </Typography>
         ) : (
@@ -267,7 +267,7 @@ export default function PaletaComandos() {
                     fontWeight: 800,
                     letterSpacing: '0.08em',
                     textTransform: 'uppercase',
-                    color: ESCENARIO.textoSecundario,
+                    color: VAR.armazonTexto2,
                   }}
                 >
                   {g.titulo}
@@ -292,15 +292,15 @@ export default function PaletaComandos() {
                           py: 1,
                           borderRadius: 2,
                           cursor: 'pointer',
-                          background: activo ? ESCENARIO.activoNavegacion : 'transparent',
-                          borderLeft: activo ? `3px solid ${ACENTO.claro}` : '3px solid transparent',
+                          background: activo ? VAR.armazonActivo : 'transparent',
+                          borderLeft: activo ? `3px solid ${VAR.armazonAcento}` : '3px solid transparent',
                           transition: 'background 0.12s ease',
                         }}
                       >
                         <Box
                           sx={{
                             display: 'flex',
-                            color: activo ? ACENTO.claro : ESCENARIO.textoSecundario,
+                            color: activo ? VAR.armazonAcento : VAR.armazonTexto2,
                             '& svg': { fontSize: 18 },
                           }}
                         >
@@ -312,13 +312,13 @@ export default function PaletaComandos() {
                             sx={{
                               fontSize: 13.5,
                               fontWeight: activo ? 700 : 500,
-                              color: ESCENARIO.textoPrimario,
+                              color: VAR.armazonTexto,
                             }}
                           >
                             {it.titulo}
                           </Typography>
                           {it.detalle && (
-                            <Typography noWrap sx={{ fontSize: 11.5, color: ESCENARIO.textoSecundario }}>
+                            <Typography noWrap sx={{ fontSize: 11.5, color: VAR.armazonTexto2 }}>
                               {it.detalle}
                             </Typography>
                           )}
@@ -331,13 +331,13 @@ export default function PaletaComandos() {
                               height: 20,
                               fontSize: 10,
                               fontWeight: 800,
-                              bgcolor: alpha(ACENTO.claro, activo ? 0.24 : 0.12),
-                              color: activo ? ESCENARIO.textoPrimario : ACENTO.claro,
+                              bgcolor: alpha(ACENTO.base, activo ? 0.22 : 0.12),
+                              color: activo ? VAR.armazonTexto : VAR.armazonAcento,
                               '& .MuiChip-label': { px: 0.9 },
                             }}
                           />
                         )}
-                        {activo && <KeyboardReturnRounded sx={{ fontSize: 15, color: ACENTO.claro }} />}
+                        {activo && <KeyboardReturnRounded sx={{ fontSize: 15, color: VAR.armazonAcento }} />}
                       </Box>
                     )
                   })}
@@ -353,14 +353,14 @@ export default function PaletaComandos() {
         sx={{
           px: 2,
           py: 1,
-          borderTop: `1px solid ${SUPERFICIE.divisorOscuro}`,
-          bgcolor: PALETA.abismo,
+          borderTop: `1px solid ${VAR.armazonDivisor}`,
+          bgcolor: VAR.armazonEspacios,
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
         }}
       >
-        <Typography sx={{ fontSize: 11, color: ESCENARIO.textoSecundario }}>
+        <Typography sx={{ fontSize: 11, color: VAR.armazonTexto2 }}>
           {t('paletaComandos.atajo', '↑↓ navegar · Enter abrir · Esc cerrar')}
         </Typography>
       </Box>

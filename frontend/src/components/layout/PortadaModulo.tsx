@@ -2,7 +2,7 @@ import React, { Suspense, useEffect, useState } from 'react'
 import { Box, Button, Chip, Stack, Typography, alpha } from '@mui/material'
 import { PlayArrowRounded } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
-import { ACENTO, ESCENARIO, PALETA, SUPERFICIE } from '@/config/marca'
+import { ACENTO, VAR } from '@/config/marca'
 import { obtenerTour } from '@/components/primerosPasos/registro'
 import { usePrimerosPasos } from '@/components/primerosPasos/usePrimerosPasos'
 import { useTour } from '@/components/primerosPasos/useTour'
@@ -40,7 +40,7 @@ function AnilloAvance({ porcentaje, esReducido }: { porcentaje: number; esReduci
           cy="28"
           r={radio}
           fill="none"
-          stroke={SUPERFICIE.divisorOscuro}
+          stroke={VAR.armazonDivisor}
           strokeWidth="4"
         />
         <circle
@@ -48,7 +48,7 @@ function AnilloAvance({ porcentaje, esReducido }: { porcentaje: number; esReduci
           cy="28"
           r={radio}
           fill="none"
-          stroke={ACENTO.claro}
+          stroke={VAR.armazonAcento}
           strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray={circunferencia}
@@ -66,7 +66,7 @@ function AnilloAvance({ porcentaje, esReducido }: { porcentaje: number; esReduci
           placeItems: 'center',
           fontSize: 12,
           fontWeight: 800,
-          color: ESCENARIO.textoPrimario,
+          color: VAR.armazonTexto,
           fontVariantNumeric: 'tabular-nums',
         }}
       >
@@ -103,8 +103,9 @@ export function PortadaModulo({
       sx={{
         position: 'relative',
         overflow: 'hidden',
-        bgcolor: PALETA.abismo,
-        color: ESCENARIO.textoPrimario,
+        bgcolor: VAR.armazonEspacios,
+        color: VAR.armazonTexto,
+        borderBottom: `1px solid ${VAR.armazonDivisor}`,
         px: { xs: 2.5, sm: 4 },
         pt: { xs: 3, sm: 3.5 },
         pb: { xs: 4.5, sm: 5.5 },
@@ -155,9 +156,9 @@ export function PortadaModulo({
                 height: 22,
                 fontSize: 10.5,
                 fontWeight: 800,
-                bgcolor: alpha(ACENTO.base, 0.24),
-                color: ACENTO.claro,
-                border: `1px solid ${alpha(ACENTO.claro, 0.3)}`,
+                bgcolor: alpha(ACENTO.base, 0.18),
+                color: VAR.armazonAcento,
+                border: `1px solid ${alpha(ACENTO.base, 0.3)}`,
               }}
             />
             <Chip
@@ -167,9 +168,9 @@ export function PortadaModulo({
                 height: 22,
                 fontSize: 10.5,
                 fontWeight: 600,
-                bgcolor: 'rgba(255,255,255,0.06)',
-                color: ESCENARIO.textoSecundario,
-                border: `1px solid ${SUPERFICIE.divisorOscuro}`,
+                bgcolor: VAR.armazonHover,
+                color: VAR.armazonTexto2,
+                border: `1px solid ${VAR.armazonDivisor}`,
               }}
             />
           </Stack>
@@ -179,7 +180,7 @@ export function PortadaModulo({
             sx={{
               fontSize: { xs: '1.5rem', sm: '1.95rem' },
               fontWeight: 800,
-              color: ESCENARIO.textoPrimario,
+              color: VAR.armazonTexto,
               letterSpacing: '-0.02em',
               lineHeight: 1.15,
             }}
@@ -187,7 +188,7 @@ export function PortadaModulo({
             {nombreModulo}
           </Typography>
           {tituloPantalla && tituloPantalla !== nombreModulo && (
-            <Typography sx={{ fontSize: 13, color: ESCENARIO.textoSecundario, mt: 0.4 }}>
+            <Typography sx={{ fontSize: 13, color: VAR.armazonTexto2, mt: 0.4 }}>
               {tituloPantalla}
             </Typography>
           )}
@@ -202,12 +203,12 @@ export function PortadaModulo({
                 startIcon={<PlayArrowRounded />}
                 onClick={() => iniciar(tourBasico.id)}
                 sx={{
-                  color: ESCENARIO.textoPrimario,
-                  borderColor: alpha(ACENTO.claro, 0.4),
+                  color: VAR.armazonTexto,
+                  borderColor: alpha(ACENTO.base, 0.4),
                   bgcolor: alpha(ACENTO.base, 0.14),
                   '&:hover': {
-                    borderColor: ACENTO.claro,
-                    bgcolor: alpha(ACENTO.base, 0.26),
+                    borderColor: ACENTO.base,
+                    bgcolor: alpha(ACENTO.base, 0.24),
                   },
                 }}
               >

@@ -49,7 +49,7 @@ jobs:
           docker run --rm \
             -e FRONTEND_DIR=/frontend \
             -e SALIDA=/salida \
-            -e MODOS=escenario \
+            -e MODOS=claro,escenario,oscuro \
             -v "$PWD/frontend:/frontend" \
             -v "$PWD/frontend/tools/capturas_humo:/salida" \
             ci-auditor node /frontend/tools/humo.cjs

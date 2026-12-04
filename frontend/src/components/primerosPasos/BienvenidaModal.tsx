@@ -5,7 +5,7 @@ import {
 import { PlayArrowRounded, ExploreOutlined, AutoAwesomeRounded } from '@mui/icons-material'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ACENTO, MARCA, PALETA, SUPERFICIE } from '@/config/marca'
+import { ACENTO, MARCA, PALETA, SUPERFICIE, VAR } from '@/config/marca'
 import { useAuthStore } from '@/store/authStore'
 import { useVisibleWorkspaces } from '@/components/layout/WorkspacePanel'
 import { obtenerTour } from './registro'
@@ -66,9 +66,9 @@ export function BienvenidaModal() {
         sx: {
           borderRadius: 4,
           overflow: 'hidden',
-          bgcolor: SUPERFICIE.tarjeta,
+          bgcolor: VAR.superficieElevada,
           boxShadow: theme.shadows[20],
-          border: `1px solid ${PALETA.niebla}`,
+          border: `1px solid ${VAR.divisor}`,
         },
       }}
     >
@@ -109,20 +109,20 @@ export function BienvenidaModal() {
       </Box>
 
       <DialogContent sx={{ p: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 800, color: PALETA.tinta, mb: 0.75 }}>
+        <Typography variant="h4" sx={{ fontWeight: 800, color: VAR.textoPrincipal, mb: 0.75 }}>
           {t('primerosPasos.bienvenida.hola', {
             nombre: user?.nombre ?? '',
             defaultValue: `¡Hola${user?.nombre ? `, ${user.nombre}` : ''}!`,
           })}
         </Typography>
-        <Typography sx={{ fontSize: 14, color: PALETA.grafito, mb: 2.5 }}>
+        <Typography sx={{ fontSize: 14, color: VAR.textoSecundario, mb: 2.5 }}>
           {t(
             'primerosPasos.bienvenida.subtitulo',
             'Preparamos un recorrido rápido para que domines tu espacio de trabajo desde el primer minuto.'
           )}
         </Typography>
 
-        <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: PALETA.tinta, mb: 1.25 }}>
+        <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: VAR.textoPrincipal, mb: 1.25 }}>
           {t('primerosPasos.bienvenida.pregunta', '¿Qué quieres lograr primero?')}
         </Typography>
 
@@ -137,7 +137,7 @@ export function BienvenidaModal() {
                 fontWeight: 600,
                 fontSize: 12.5,
                 bgcolor: alpha(ws.color, 0.08),
-                color: PALETA.tinta,
+                color: VAR.textoPrincipal,
                 border: `1px solid ${alpha(ws.color, 0.28)}`,
                 '&:hover': {
                   bgcolor: alpha(ws.color, 0.16),
@@ -153,7 +153,7 @@ export function BienvenidaModal() {
             variant="outlined"
             startIcon={<ExploreOutlined />}
             onClick={marcarVista}
-            sx={{ color: PALETA.grafito }}
+            sx={{ color: VAR.textoSecundario }}
           >
             {t('primerosPasos.bienvenida.explorar', 'Explorar por mi cuenta')}
           </Button>
