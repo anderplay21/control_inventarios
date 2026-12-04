@@ -11,7 +11,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import { mensajeDeError } from '@/utils/errorApi'
 const GF_COLOR = COLOR_MODULO
@@ -118,12 +118,12 @@ function SimpleSection({
                 </Box>
                 <Tooltip title="Editar">
                   <IconButton size="small" onClick={() => openDialog(item)}>
-                    <EditIcon sx={{ fontSize: 14, color: '#9CA3AF' }} />
+                    <EditIcon sx={{ fontSize: 14, color: VAR.textoTerciario }} />
                   </IconButton>
                 </Tooltip>
                 <Tooltip title="Eliminar">
                   <IconButton size="small" onClick={() => setDeleteId(item.id)}>
-                    <DeleteIcon sx={{ fontSize: 14, color: '#EF4444' }} />
+                    <DeleteIcon sx={{ fontSize: 14, color: VAR.peligro }} />
                   </IconButton>
                 </Tooltip>
               </Stack>
@@ -250,8 +250,8 @@ function ProveedoresSection() {
                   </Stack>
                   {p.nit && <Typography fontSize={11} color="text.secondary">NIT: {p.nit}</Typography>}
                 </Box>
-                <Tooltip title="Editar"><IconButton size="small" onClick={() => openDialog(p)}><EditIcon sx={{ fontSize: 14, color: '#9CA3AF' }} /></IconButton></Tooltip>
-                <Tooltip title="Eliminar"><IconButton size="small" onClick={() => setDeleteId(p.id)}><DeleteIcon sx={{ fontSize: 14, color: '#EF4444' }} /></IconButton></Tooltip>
+                <Tooltip title="Editar"><IconButton size="small" onClick={() => openDialog(p)}><EditIcon sx={{ fontSize: 14, color: VAR.textoTerciario }} /></IconButton></Tooltip>
+                <Tooltip title="Eliminar"><IconButton size="small" onClick={() => setDeleteId(p.id)}><DeleteIcon sx={{ fontSize: 14, color: VAR.peligro }} /></IconButton></Tooltip>
               </Stack>
             </Paper>
           ))}
@@ -350,8 +350,8 @@ function RepuestosSection() {
                   </Stack>
                   {r.costo_referencia && <Typography fontSize={11} color="text.secondary">Costo ref.: ${r.costo_referencia.toLocaleString()}</Typography>}
                 </Box>
-                <Tooltip title="Editar"><IconButton size="small" onClick={() => openDialog(r)}><EditIcon sx={{ fontSize: 14, color: '#9CA3AF' }} /></IconButton></Tooltip>
-                <Tooltip title="Eliminar"><IconButton size="small" onClick={() => setDeleteId(r.id)}><DeleteIcon sx={{ fontSize: 14, color: '#EF4444' }} /></IconButton></Tooltip>
+                <Tooltip title="Editar"><IconButton size="small" onClick={() => openDialog(r)}><EditIcon sx={{ fontSize: 14, color: VAR.textoTerciario }} /></IconButton></Tooltip>
+                <Tooltip title="Eliminar"><IconButton size="small" onClick={() => setDeleteId(r.id)}><DeleteIcon sx={{ fontSize: 14, color: VAR.peligro }} /></IconButton></Tooltip>
               </Stack>
             </Paper>
           ))}
@@ -466,8 +466,8 @@ function GruposSection() {
                     {g.ciudad && <Typography fontSize={11} color="text.secondary">Ciudad: {g.ciudad}</Typography>}
                   </Stack>
                 </Box>
-                <Tooltip title="Editar"><IconButton size="small" onClick={() => openDialog(g)}><EditIcon sx={{ fontSize: 14, color: '#9CA3AF' }} /></IconButton></Tooltip>
-                <Tooltip title="Eliminar"><IconButton size="small" onClick={() => setDeleteId(g.id)}><DeleteIcon sx={{ fontSize: 14, color: '#EF4444' }} /></IconButton></Tooltip>
+                <Tooltip title="Editar"><IconButton size="small" onClick={() => openDialog(g)}><EditIcon sx={{ fontSize: 14, color: VAR.textoTerciario }} /></IconButton></Tooltip>
+                <Tooltip title="Eliminar"><IconButton size="small" onClick={() => setDeleteId(g.id)}><DeleteIcon sx={{ fontSize: 14, color: VAR.peligro }} /></IconButton></Tooltip>
               </Stack>
             </Paper>
           ))}

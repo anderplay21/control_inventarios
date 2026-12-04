@@ -17,7 +17,7 @@ import { Add, Delete, Edit, Lightbulb, ReportProblem } from '@mui/icons-material
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { apiClient as api } from '@/api/client'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const COLOR = COLOR_MODULO
 const BASE = '/eam/neumaticos/sugerencias'
@@ -90,7 +90,7 @@ export function ReglasSugerencia() {
   })
 
   return (
-    <Card sx={{ bgcolor: '#FFFFFF' }}>
+    <Card sx={{ bgcolor: VAR.superficie }}>
       <CardContent>
         <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1} gap={1} flexWrap="wrap">
           <Stack direction="row" alignItems="center" gap={1}>
@@ -231,7 +231,7 @@ export function UmbralesNovedad() {
     onError: (e: any) => toast.error(e?.response?.data?.detail ?? 'No se pudo guardar'),
   })
   return (
-    <Card sx={{ bgcolor: '#FFFFFF' }}>
+    <Card sx={{ bgcolor: VAR.superficie }}>
       <CardContent>
         <Stack direction="row" alignItems="center" gap={1} mb={1}>
           <ReportProblem sx={{ color: COLOR }} /><Typography fontWeight={700}>Umbrales de novedad</Typography>
@@ -271,7 +271,7 @@ export function SugerenciasVehiculo({ activoId }: { activoId: number }) {
   if (!data) return null
   const nombre = (c: string) => cat?.campos.find(x => x.campo === c)?.nombre ?? c
   return (
-    <Card sx={{ bgcolor: '#FFFFFF' }} aria-label="Sugerencias del vehículo">
+    <Card sx={{ bgcolor: VAR.superficie }} aria-label="Sugerencias del vehículo">
       <CardContent>
         <Stack direction="row" alignItems="center" gap={1} mb={1}>
           <Lightbulb sx={{ color: COLOR }} /><Typography fontWeight={700}>Sugerencias según la última inspección</Typography>

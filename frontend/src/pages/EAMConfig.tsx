@@ -39,7 +39,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { apiClient } from '@/api/client'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const EAM_COLOR = COLOR_MODULO
 
 // ── Tipos de Trabajo — catálogo rico ─────────────────────────────────────────
@@ -242,7 +242,7 @@ function ContratistasSection() {
         {contratistas.map(c => (
           <Grid key={c.id} size={{ xs: 12, md: 6, lg: 4 }}>
             <Card sx={{
-              background: '#FFFFFF',
+              background: VAR.superficie,
               border: `1px solid ${alpha(c.activo ? colorTipoContratista(c.tipo) : '#4B5563', 0.3)}`,
               opacity: c.activo ? 1 : 0.6,
             }}>
@@ -263,8 +263,8 @@ function ContratistasSection() {
                     <IconButton size="small"
                       onClick={() => mutEstado.mutate({ id: c.id, activo: !c.activo })}>
                       {c.activo
-                        ? <ActiveIcon sx={{ color: '#1A1A1A', fontSize: 18 }} />
-                        : <InactiveIcon sx={{ color: '#9CA3AF', fontSize: 18 }} />}
+                        ? <ActiveIcon sx={{ color: VAR.textoPrincipal, fontSize: 18 }} />
+                        : <InactiveIcon sx={{ color: VAR.textoTerciario, fontSize: 18 }} />}
                     </IconButton>
                   </Tooltip>
                 </Stack>
@@ -288,7 +288,7 @@ function ContratistasSection() {
                 <Stack direction="row" alignItems="center" justifyContent="space-between">
                   <Stack direction="row" alignItems="center" spacing={0.5}>
                     <Rating value={c.calificacion ?? 0} precision={0.5} readOnly size="small"
-                      sx={{ '& .MuiRating-iconFilled': { color: '#F59E0B' },
+                      sx={{ '& .MuiRating-iconFilled': { color: VAR.alerta },
                             '& .MuiRating-iconEmpty': { color: '#E5E7EB' } }} />
                     <Typography variant="caption" color="grey.500">{c.calificacion ?? '—'}</Typography>
                   </Stack>
@@ -297,7 +297,7 @@ function ContratistasSection() {
                       onClick={() => setDlg({ abierto: true, item: c })}>
                       <EditIcon sx={{ fontSize: 14 }} />
                     </IconButton>
-                    <IconButton size="small" sx={{ color: '#EF4444' }}
+                    <IconButton size="small" sx={{ color: VAR.peligro }}
                       onClick={() => {
                         if (window.confirm(`¿Eliminar el contratista "${c.nombre}"?`)) mutBorrar.mutate(c.id)
                       }}>
@@ -380,7 +380,7 @@ function ContratistasSection() {
               </Typography>
               <Rating value={Number(form.calificacion)} precision={0.5}
                 onChange={(_e, v) => setForm(f => ({ ...f, calificacion: v ?? 0 }))}
-                sx={{ '& .MuiRating-iconFilled': { color: '#F59E0B' } }} />
+                sx={{ '& .MuiRating-iconFilled': { color: VAR.alerta } }} />
             </Grid>
           </Grid>
         </DialogContent>
@@ -717,7 +717,7 @@ export default function EAMConfig() {
   }
   return (
     <Layout>
-      <Box sx={{ p: 3, background: '#F8FAFC', minHeight: '100vh' }}>
+      <Box sx={{ p: 3, background: VAR.fondoSutil, minHeight: '100vh' }}>
         {/* Header */}
         <Stack direction="row" alignItems="center" spacing={2} mb={3}>
           <Box sx={{ p: 1.5, borderRadius: 2, background: alpha(EAM_COLOR, 0.15), color: EAM_COLOR }}>
@@ -741,7 +741,7 @@ export default function EAMConfig() {
 
             {/* ── Catálogo de vehículos: tipo > marca > línea > modelo ── */}
             <Grid size={{ xs: 12 }}>
-              <Card sx={{ background: '#FFFFFF', border: `1px solid ${alpha(EAM_COLOR, 0.2)}` }}>
+              <Card sx={{ background: VAR.superficie, border: `1px solid ${alpha(EAM_COLOR, 0.2)}` }}>
                 <CardContent>
                   <Box mb={2}>
                     <Typography variant="subtitle1" fontWeight={700} color="#1E293B">
@@ -759,7 +759,7 @@ export default function EAMConfig() {
 
             {/* ── Tipos de Trabajo — card especial con CRUD ── */}
             <Grid size={{ xs: 12 }}>
-              <Card sx={{ background: '#FFFFFF', border: `1px solid ${alpha(EAM_COLOR, 0.2)}` }}>
+              <Card sx={{ background: VAR.superficie, border: `1px solid ${alpha(EAM_COLOR, 0.2)}` }}>
                 <CardContent>
                   <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
                     <Box>
@@ -814,10 +814,10 @@ export default function EAMConfig() {
 
                         <Stack direction="row" spacing={0.5} flexWrap="wrap">
                           {t.requiereTaller && (
-                            <Chip label="Taller" size="small" sx={{ bgcolor: alpha('#F59E0B', 0.1), color: '#F59E0B', fontSize: 9, height: 18, border: '1px solid rgba(245,158,11,0.2)' }} />
+                            <Chip label="Taller" size="small" sx={{ bgcolor: alpha('#F59E0B', 0.1), color: VAR.alerta, fontSize: 9, height: 18, border: '1px solid rgba(245,158,11,0.2)' }} />
                           )}
                           {t.requiereMateriales && (
-                            <Chip label="Repuestos" size="small" sx={{ bgcolor: alpha('#3B82F6', 0.1), color: '#3B82F6', fontSize: 9, height: 18, border: '1px solid rgba(59,130,246,0.2)' }} />
+                            <Chip label="Repuestos" size="small" sx={{ bgcolor: alpha('#3B82F6', 0.1), color: VAR.informacion, fontSize: 9, height: 18, border: '1px solid rgba(59,130,246,0.2)' }} />
                           )}
                           {!t.requiereTaller && !t.requiereMateriales && (
                             <Typography fontSize={11} color="grey.600">Sin requisitos</Typography>
@@ -827,7 +827,7 @@ export default function EAMConfig() {
                         <IconButton size="small" sx={{ color: 'grey.500', '&:hover': { color: EAM_COLOR } }} onClick={() => openEditTipo(t)}>
                           <EditIcon sx={{ fontSize: 14 }} />
                         </IconButton>
-                        <IconButton size="small" sx={{ color: 'grey.600', '&:hover': { color: '#EF4444' } }} onClick={() => deleteTipo(t.id)}>
+                        <IconButton size="small" sx={{ color: 'grey.600', '&:hover': { color: VAR.peligro } }} onClick={() => deleteTipo(t.id)}>
                           <DeleteIcon sx={{ fontSize: 14 }} />
                         </IconButton>
                       </Box>
@@ -903,7 +903,7 @@ export default function EAMConfig() {
                         <Switch
                           checked={tipoEditing.requiereTaller}
                           onChange={(e) => setTipoEditing((p) => ({ ...p, requiereTaller: e.target.checked }))}
-                          sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#F59E0B' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#F59E0B' } }}
+                          sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: VAR.alerta }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#F59E0B' } }}
                         />
                       }
                       label={<Typography fontSize={13} color="grey.300">Requiere taller externo</Typography>}
@@ -913,7 +913,7 @@ export default function EAMConfig() {
                         <Switch
                           checked={tipoEditing.requiereMateriales}
                           onChange={(e) => setTipoEditing((p) => ({ ...p, requiereMateriales: e.target.checked }))}
-                          sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#3B82F6' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#3B82F6' } }}
+                          sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: VAR.informacion }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#3B82F6' } }}
                         />
                       }
                       label={<Typography fontSize={13} color="grey.300">Requiere repuestos</Typography>}
@@ -927,8 +927,8 @@ export default function EAMConfig() {
                       <Stack direction="row" spacing={0.75} flexWrap="wrap">
                         <Chip label={tipoEditing.categoria} size="small" sx={{ bgcolor: alpha(CAT_COLOR[tipoEditing.categoria], 0.15), color: CAT_COLOR[tipoEditing.categoria], fontWeight: 700, fontSize: 10, height: 20 }} />
                         <Chip label={`⏱ ${tipoEditing.duracion || '?'}`} size="small" sx={{ bgcolor: alpha('#fff', 0.05), color: 'text.secondary', fontSize: 10, height: 20 }} />
-                        {tipoEditing.requiereTaller && <Chip label="Requiere taller" size="small" sx={{ bgcolor: alpha('#F59E0B', 0.1), color: '#F59E0B', fontSize: 10, height: 20 }} />}
-                        {tipoEditing.requiereMateriales && <Chip label="Requiere repuestos" size="small" sx={{ bgcolor: alpha('#3B82F6', 0.1), color: '#3B82F6', fontSize: 10, height: 20 }} />}
+                        {tipoEditing.requiereTaller && <Chip label="Requiere taller" size="small" sx={{ bgcolor: alpha('#F59E0B', 0.1), color: VAR.alerta, fontSize: 10, height: 20 }} />}
+                        {tipoEditing.requiereMateriales && <Chip label="Requiere repuestos" size="small" sx={{ bgcolor: alpha('#3B82F6', 0.1), color: VAR.informacion, fontSize: 10, height: 20 }} />}
                       </Stack>
                     </Box>
                   )}
@@ -948,7 +948,7 @@ export default function EAMConfig() {
 
             {/* ── Centros de Costo — card especial con CRUD ── */}
             <Grid size={{ xs: 12 }}>
-              <Card sx={{ background: '#FFFFFF', border: `1px solid ${alpha(EAM_COLOR, 0.2)}` }}>
+              <Card sx={{ background: VAR.superficie, border: `1px solid ${alpha(EAM_COLOR, 0.2)}` }}>
                 <CardContent>
                   <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
                     <Box>
@@ -986,7 +986,7 @@ export default function EAMConfig() {
                         <Typography fontSize={12} color="#64748B" noWrap>{c.plataforma}</Typography>
                         <Stack direction="row" spacing={0.5}>
                           <IconButton size="small" onClick={() => openEditCC(c)} sx={{ color: EAM_COLOR, '&:hover': { bgcolor: alpha(EAM_COLOR, 0.1) } }}><EditIcon sx={{ fontSize: 14 }} /></IconButton>
-                          <IconButton size="small" onClick={() => deleteCC(c.id)} sx={{ color: '#EF4444', '&:hover': { bgcolor: alpha('#EF4444', 0.1) } }}><DeleteIcon sx={{ fontSize: 14 }} /></IconButton>
+                          <IconButton size="small" onClick={() => deleteCC(c.id)} sx={{ color: VAR.peligro, '&:hover': { bgcolor: alpha('#EF4444', 0.1) } }}><DeleteIcon sx={{ fontSize: 14 }} /></IconButton>
                         </Stack>
                       </Box>
                     ))}
@@ -1067,7 +1067,7 @@ export default function EAMConfig() {
 
             {/* ── Esquemas de vehículo — categorías de ejes/llantas, catálogo real ── */}
             <Grid size={{ xs: 12 }}>
-              <Card sx={{ background: '#FFFFFF', border: `1px solid ${alpha(EAM_COLOR, 0.2)}` }}>
+              <Card sx={{ background: VAR.superficie, border: `1px solid ${alpha(EAM_COLOR, 0.2)}` }}>
                 <CardContent>
                   <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
                     <Box>
@@ -1119,7 +1119,7 @@ export default function EAMConfig() {
                             tieneRepuesto={e.tiene_repuesto} cantidadRepuestos={e.cantidad_repuestos}
                             nombre={e.nombre}
                           />}
-                          componentsProps={{ tooltip: { sx: { bgcolor: '#0F172A', maxWidth: 'none' } }, arrow: { sx: { color: '#0F172A' } } }}
+                          componentsProps={{ tooltip: { sx: { bgcolor: '#0F172A', maxWidth: 'none' } }, arrow: { sx: { color: VAR.textoPrincipal } } }}
                         >
                           <Typography fontSize={13} color="#1E293B" fontWeight={500} sx={{ cursor: 'help', width: 'fit-content' }}>{e.nombre}</Typography>
                         </Tooltip>
@@ -1130,7 +1130,7 @@ export default function EAMConfig() {
                         <IconButton size="small" sx={{ color: 'grey.500', '&:hover': { color: EAM_COLOR } }} onClick={() => abrirEditarEsquema(e)}>
                           <EditIcon sx={{ fontSize: 14 }} />
                         </IconButton>
-                        <IconButton size="small" sx={{ color: 'grey.600', '&:hover': { color: '#EF4444' } }} onClick={() => eliminarEsquema(e.id)}>
+                        <IconButton size="small" sx={{ color: 'grey.600', '&:hover': { color: VAR.peligro } }} onClick={() => eliminarEsquema(e.id)}>
                           <DeleteIcon sx={{ fontSize: 14 }} />
                         </IconButton>
                       </Box>
@@ -1174,7 +1174,7 @@ export default function EAMConfig() {
                         <Stack key={i} direction="row" spacing={1} alignItems="center">
                           <Typography fontSize={12} color="grey.500" sx={{ width: 48 }}>Eje {i + 1}</Typography>
                           <TextField size="small" type="number" label="Llantas" fullWidth value={cant} onChange={(e) => cambiarLlantasEje(i, e.target.value)} />
-                          <IconButton size="small" disabled={esquemaForm.layout.length <= 1} sx={{ color: 'grey.500', '&:hover': { color: '#EF4444' } }} onClick={() => quitarEje(i)}>
+                          <IconButton size="small" disabled={esquemaForm.layout.length <= 1} sx={{ color: 'grey.500', '&:hover': { color: VAR.peligro } }} onClick={() => quitarEje(i)}>
                             <DeleteIcon sx={{ fontSize: 14 }} />
                           </IconButton>
                         </Stack>
@@ -1222,7 +1222,7 @@ export default function EAMConfig() {
           <ConfiguracionLubricacion panelOcr={
             <Card sx={{ border: '1px solid #E5E7EB', borderRadius: 2, mb: 2 }}>
               <CardContent>
-                <Typography variant="h6" sx={{ color: '#1E293B', fontWeight: 700, mb: 0.5 }}>
+                <Typography variant="h6" sx={{ color: VAR.textoPrincipal, fontWeight: 700, mb: 0.5 }}>
                   Diccionario del lector de boletines (OCR local)
                 </Typography>
                 <Typography fontSize={12.5} color="#64748B" mb={2}>

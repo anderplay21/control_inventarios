@@ -15,7 +15,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const ML_COLOR = COLOR_MODULO
 
@@ -201,7 +201,7 @@ export default function LocativaOrdenes() {
                     <Chip label={ot.estado} size="small" sx={{ bgcolor: alpha(ESTADO_COLOR[ot.estado] ?? '#6B7280', 0.1), color: ESTADO_COLOR[ot.estado] ?? '#6B7280', fontWeight: 600, fontSize: 11 }} />
                     <Chip label={ot.tipo} size="small" sx={{ bgcolor: alpha(TIPO_COLOR[ot.tipo] ?? '#6B7280', 0.1), color: TIPO_COLOR[ot.tipo] ?? '#6B7280', fontWeight: 600, fontSize: 11 }} />
                     <Chip label={ot.prioridad} size="small" sx={{ bgcolor: alpha(PRIORIDAD_COLOR[ot.prioridad] ?? '#6B7280', 0.1), color: PRIORIDAD_COLOR[ot.prioridad] ?? '#6B7280', fontWeight: 600, fontSize: 11 }} />
-                    {ot.es_capitalizable && <Chip label="IAS 16" size="small" sx={{ bgcolor: alpha('#7C3AED', 0.1), color: '#7C3AED', fontWeight: 600, fontSize: 11 }} />}
+                    {ot.es_capitalizable && <Chip label="IAS 16" size="small" sx={{ bgcolor: alpha('#7C3AED', 0.1), color: VAR.cat[3], fontWeight: 600, fontSize: 11 }} />}
                   </Stack>
 
                   <Stack spacing={0.5} mb={1.5}>
@@ -221,10 +221,10 @@ export default function LocativaOrdenes() {
                       <Button size="small" startIcon={<IniciarIcon />} onClick={() => cambiarEstado.mutate({ id: ot.id, estado: 'EN_PROGRESO' })} sx={{ textTransform: 'none', fontSize: 12, color: ML_COLOR, p: '2px 8px' }}>Iniciar</Button>
                     )}
                     {ot.estado === 'EN_PROGRESO' && (
-                      <Button size="small" startIcon={<CerrarIcon />} onClick={() => cambiarEstado.mutate({ id: ot.id, estado: 'CERRADA' })} sx={{ textTransform: 'none', fontSize: 12, color: '#16A34A', p: '2px 8px' }}>Cerrar</Button>
+                      <Button size="small" startIcon={<CerrarIcon />} onClick={() => cambiarEstado.mutate({ id: ot.id, estado: 'CERRADA' })} sx={{ textTransform: 'none', fontSize: 12, color: VAR.exito, p: '2px 8px' }}>Cerrar</Button>
                     )}
                     {ot.estado === 'CERRADA' && (
-                      <Button size="small" startIcon={<CerrarIcon />} onClick={() => cambiarEstado.mutate({ id: ot.id, estado: 'VERIFICADA' })} sx={{ textTransform: 'none', fontSize: 12, color: '#16A34A', p: '2px 8px' }}>Verificar</Button>
+                      <Button size="small" startIcon={<CerrarIcon />} onClick={() => cambiarEstado.mutate({ id: ot.id, estado: 'VERIFICADA' })} sx={{ textTransform: 'none', fontSize: 12, color: VAR.exito, p: '2px 8px' }}>Verificar</Button>
                     )}
                   </Stack>
                 </Paper>

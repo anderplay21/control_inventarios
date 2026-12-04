@@ -16,6 +16,7 @@ import {
   Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { apiClient as api } from '@/api/client'
+import { VAR } from '@/config/marca'
 
 type Agrupacion = 'DIA' | 'SEMANA' | 'MES' | 'ANIO'
 interface Periodo { periodo: string; critica: number; moderada: number; buena: number; sin_medida: number; total: number }
@@ -90,7 +91,7 @@ export function EstadoLlantasPiso({ desde, hasta, activoId }: { desde?: string; 
   return (
     <Grid container spacing={2}>
       <Grid size={{ xs: 12, lg: 8 }}>
-        <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+        <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
           <CardContent>
             <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} mb={1}>
               <Box>
@@ -111,7 +112,7 @@ export function EstadoLlantasPiso({ desde, hasta, activoId }: { desde?: string; 
               <Box sx={{ height: 340 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={serie} margin={{ top: 22, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={VAR.divisor} />
                     <XAxis dataKey="nombre" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
                     <YAxis tick={{ fontSize: 11 }} tickFormatter={n} width={52} />
                     <Tooltip formatter={(v: number, k: string) => [n(v), rotulos[k as keyof typeof rotulos] ?? k]}
@@ -132,7 +133,7 @@ export function EstadoLlantasPiso({ desde, hasta, activoId }: { desde?: string; 
         </Card>
       </Grid>
       <Grid size={{ xs: 12, lg: 4 }}>
-        <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+        <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
           <CardContent>
             <Typography fontWeight={800} fontSize={15}>Composición por vida</Typography>
             <Typography fontSize={11.5} color="text.secondary" mb={1}>Llantas montadas hoy: nuevas y número de reencauches.</Typography>

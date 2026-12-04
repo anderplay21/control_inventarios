@@ -80,7 +80,7 @@ import { Layout } from '@/components/layout/Layout'
 import { exportarExcel } from '@/utils/exportar'
 import { apiClient } from '@/api/client'
 import { mensajeDeError } from '@/utils/errorApi'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import {
   garantiasApi, reclamacionesApi, coberturaLista, pesos,
   ETIQUETA_RECLAMO, catalogosGarantia, adjuntosGarantiaApi, type CatalogosGarantia,
@@ -171,7 +171,7 @@ interface KPIBoxProps {
 
 function KPIBox({ label, value, color, icon, sub }: KPIBoxProps) {
   return (
-    <Card sx={{ bgcolor: '#FFFFFF', border: `1px solid ${alpha(color, 0.25)}`, borderRadius: 2, height: '100%' }}>
+    <Card sx={{ bgcolor: VAR.superficie, border: `1px solid ${alpha(color, 0.25)}`, borderRadius: 2, height: '100%' }}>
       <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
         <Stack direction="row" alignItems="center" spacing={1.5}>
           <Box sx={{ width: 38, height: 38, borderRadius: 2, bgcolor: alpha(color, 0.14), color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -408,10 +408,10 @@ export default function EAMGarantias() {
             <GarantiaIcon />
           </Box>
           <Box>
-            <Typography variant="h6" sx={{ color: '#1E293B', fontWeight: 700, lineHeight: 1.2 }}>
+            <Typography variant="h6" sx={{ color: VAR.textoPrincipal, fontWeight: 700, lineHeight: 1.2 }}>
               Gestión de Garantías
             </Typography>
-            <Typography variant="caption" sx={{ color: '#6B7280' }}>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>
               Control de cobertura, vencimientos y reclamaciones al proveedor
             </Typography>
           </Box>
@@ -437,7 +437,7 @@ export default function EAMGarantias() {
         </Stack>
 
         {/* Tabs */}
-        <Paper sx={{ bgcolor: '#FFFFFF', borderRadius: 2, border: `1px solid ${alpha('#000', 0.07)}`, mb: 3 }}>
+        <Paper sx={{ bgcolor: VAR.superficie, borderRadius: 2, border: `1px solid ${alpha('#000', 0.07)}`, mb: 3 }}>
           <Tabs
             value={tabActual}
             onChange={(_e, v: number) => setTabActual(v)}
@@ -445,7 +445,7 @@ export default function EAMGarantias() {
             sx={{
               px: 2,
               '& .MuiTab-root': {
-                color: '#6B7280', textTransform: 'none', fontSize: '0.85rem', minHeight: 48,
+                color: VAR.textoSecundario, textTransform: 'none', fontSize: '0.85rem', minHeight: 48,
                 '&.Mui-selected': { color: EAM_COLOR, fontWeight: 600 },
               },
             }}
@@ -470,7 +470,7 @@ export default function EAMGarantias() {
                   <Chip
                     label={String(reclamaciones.length)}
                     size="small"
-                    sx={{ bgcolor: alpha('#3B82F6', 0.2), color: '#3B82F6', height: 16, fontSize: '0.6rem', fontWeight: 700, '& .MuiChip-label': { px: 0.75 } }}
+                    sx={{ bgcolor: alpha('#3B82F6', 0.2), color: VAR.informacion, height: 16, fontSize: '0.6rem', fontWeight: 700, '& .MuiChip-label': { px: 0.75 } }}
                   />
                 </Stack>
               }
@@ -507,7 +507,7 @@ export default function EAMGarantias() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 sx={{ minWidth: 280, flex: 1, ...inputSx }}
-                InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: '#94A3B8' }} /></InputAdornment> }}
+                InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment> }}
               />
               <TextField select size="small" label="Tipo" value={filterTipo} onChange={(e) => setFilterTipo(e.target.value)} sx={{ minWidth: 160, ...inputSx }}>
                 {['Todos', 'ACTIVO', 'REPUESTO', 'SERVICIO'].map(o => <MenuItem key={o} value={o}>{o}</MenuItem>)}
@@ -522,10 +522,10 @@ export default function EAMGarantias() {
             </Typography>
 
             {isLoading ? <Skeleton variant="rectangular" height={320} sx={{ borderRadius: 2 }} /> : (
-              <TableContainer component={Paper} sx={{ bgcolor: '#FFFFFF', borderRadius: 2, border: `1px solid ${alpha('#000', 0.06)}` }}>
+              <TableContainer component={Paper} sx={{ bgcolor: VAR.superficie, borderRadius: 2, border: `1px solid ${alpha('#000', 0.06)}` }}>
                 <Table size="small">
                   <TableHead>
-                    <TableRow sx={{ '& th': { bgcolor: alpha(EAM_COLOR, 0.08), color: '#64748B', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: 0.8, borderBottom: `1px solid ${alpha('#000', 0.08)}` } }}>
+                    <TableRow sx={{ '& th': { bgcolor: alpha(EAM_COLOR, 0.08), color: VAR.textoSecundario, fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: 0.8, borderBottom: `1px solid ${alpha('#000', 0.08)}` } }}>
                       <TableCell>Descripción</TableCell>
                       <TableCell>Activo</TableCell>
                       <TableCell>Tipo</TableCell>
@@ -554,7 +554,7 @@ export default function EAMGarantias() {
                           }}
                         >
                           <TableCell>
-                            <Typography variant="body2" sx={{ color: '#1E293B', fontSize: '0.8rem', fontWeight: 500 }}>
+                            <Typography variant="body2" sx={{ color: VAR.textoPrincipal, fontSize: '0.8rem', fontWeight: 500 }}>
                               {row.descripcion}
                             </Typography>
                           </TableCell>
@@ -581,13 +581,13 @@ export default function EAMGarantias() {
                           </TableCell>
                           <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                             <Tooltip title="Editar">
-                              <IconButton size="small" sx={{ color: '#64748B' }}
+                              <IconButton size="small" sx={{ color: VAR.textoSecundario }}
                                 onClick={(e) => { e.stopPropagation(); setEditarGarantia(row) }}>
                                 <EditIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
                             <Tooltip title="Eliminar">
-                              <IconButton size="small" sx={{ color: '#94A3B8' }}
+                              <IconButton size="small" sx={{ color: VAR.textoTerciario }}
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   setBorrar({ tipo: 'garantia', id: row.id, nombre: row.numero_garantia ?? row.descripcion })
@@ -601,7 +601,7 @@ export default function EAMGarantias() {
                     })}
                     {garantiasFiltradas.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={11} sx={{ textAlign: 'center', py: 4, color: '#94A3B8' }}>
+                        <TableCell colSpan={11} sx={{ textAlign: 'center', py: 4, color: VAR.textoTerciario }}>
                           {garantias.length === 0
                             ? 'Todavía no hay garantías registradas. «Nueva Garantía» crea la primera.'
                             : 'No se encontraron garantías con los filtros aplicados.'}
@@ -618,7 +618,7 @@ export default function EAMGarantias() {
         {/* ── Tab 1: Por Vencer ── */}
         {tabActual === 1 && (
           <Box>
-            <Typography variant="body2" sx={{ color: '#6B7280', mb: 2 }}>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario, mb: 2 }}>
               Garantías que se vencen en los próximos {resumen?.dias_aviso ?? 90} días, lo más
               próximo primero. Lo ya vencido no aparece acá: esta lista es de lo que todavía
               se puede reclamar.
@@ -632,7 +632,7 @@ export default function EAMGarantias() {
                     key={g.id}
                     onClick={() => setPorVencerSel(g)}
                     sx={{
-                      bgcolor: '#FFFFFF',
+                      bgcolor: VAR.superficie,
                       border: `1px solid ${alpha(color, 0.35)}`,
                       borderLeft: `4px solid ${color}`,
                       borderRadius: 2,
@@ -646,25 +646,25 @@ export default function EAMGarantias() {
                         <Box flex={1}>
                           <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
                             <Chip label={labelPorDias(dias)} size="small" sx={{ bgcolor: alpha(color, 0.2), color, fontWeight: 700, fontSize: '0.62rem', height: 18 }} />
-                            <Typography variant="caption" sx={{ color: '#6B7280' }}>Vence: {g.fecha_fin}</Typography>
+                            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>Vence: {g.fecha_fin}</Typography>
                             {g.reclamaciones > 0 && (
                               <Chip label={`${g.reclamaciones} reclamo${g.reclamaciones > 1 ? 's' : ''}`} size="small"
-                                sx={{ bgcolor: alpha('#3B82F6', 0.15), color: '#3B82F6', fontWeight: 700, fontSize: '0.6rem', height: 18 }} />
+                                sx={{ bgcolor: alpha('#3B82F6', 0.15), color: VAR.informacion, fontWeight: 700, fontSize: '0.6rem', height: 18 }} />
                             )}
                           </Stack>
-                          <Typography variant="body2" sx={{ color: '#1E293B', fontWeight: 600, mb: 0.5 }}>
+                          <Typography variant="body2" sx={{ color: VAR.textoPrincipal, fontWeight: 600, mb: 0.5 }}>
                             {g.descripcion}
                           </Typography>
                           <Stack direction="row" spacing={3} flexWrap="wrap">
-                            <Typography variant="caption" sx={{ color: '#64748B' }}>Activo: <span style={{ color: '#334155' }}>{g.activo_codigo ?? '—'}</span></Typography>
-                            <Typography variant="caption" sx={{ color: '#64748B' }}>Proveedor: <span style={{ color: '#334155' }}>{g.proveedor ?? '—'}</span></Typography>
-                            <Typography variant="caption" sx={{ color: '#9CA3AF' }}>Valor: <span style={{ color: EAM_COLOR, fontWeight: 600 }}>{pesos(g.valor_cubierto)}</span></Typography>
+                            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>Activo: <span style={{ color: '#334155' }}>{g.activo_codigo ?? '—'}</span></Typography>
+                            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>Proveedor: <span style={{ color: '#334155' }}>{g.proveedor ?? '—'}</span></Typography>
+                            <Typography variant="caption" sx={{ color: VAR.textoTerciario }}>Valor: <span style={{ color: EAM_COLOR, fontWeight: 600 }}>{pesos(g.valor_cubierto)}</span></Typography>
                           </Stack>
                         </Box>
                         <Stack direction="row" alignItems="center" spacing={2} flexShrink={0}>
                           <Box textAlign="center">
                             <Typography variant="h4" sx={{ color, fontWeight: 800, lineHeight: 1 }}>{dias}</Typography>
-                            <Typography variant="caption" sx={{ color: '#6B7280', fontSize: '0.65rem' }}>días restantes</Typography>
+                            <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: '0.65rem' }}>días restantes</Typography>
                           </Box>
                           <Button
                             variant="outlined"
@@ -731,10 +731,10 @@ export default function EAMGarantias() {
               </Button>
             </Stack>
 
-            <TableContainer component={Paper} sx={{ bgcolor: '#FFFFFF', borderRadius: 2, border: `1px solid ${alpha('#000', 0.06)}` }}>
+            <TableContainer component={Paper} sx={{ bgcolor: VAR.superficie, borderRadius: 2, border: `1px solid ${alpha('#000', 0.06)}` }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ '& th': { bgcolor: alpha(EAM_COLOR, 0.08), color: '#64748B', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: 0.8, borderBottom: `1px solid ${alpha('#000', 0.08)}` } }}>
+                  <TableRow sx={{ '& th': { bgcolor: alpha(EAM_COLOR, 0.08), color: VAR.textoSecundario, fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: 0.8, borderBottom: `1px solid ${alpha('#000', 0.08)}` } }}>
                     <TableCell>Fecha</TableCell>
                     <TableCell>Garantía</TableCell>
                     <TableCell>Descripción del Reclamo</TableCell>
@@ -761,7 +761,7 @@ export default function EAMGarantias() {
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem !important', color: '#64748B !important' }}>{r.fecha}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem !important', color: '#64748B !important' }}>{r.numero_garantia ?? '—'}</TableCell>
                       <TableCell>
-                        <Typography variant="body2" sx={{ color: '#1E293B', fontSize: '0.8rem', fontWeight: 500, maxWidth: 300 }}>
+                        <Typography variant="body2" sx={{ color: VAR.textoPrincipal, fontSize: '0.8rem', fontWeight: 500, maxWidth: 300 }}>
                           {r.descripcion}
                         </Typography>
                       </TableCell>
@@ -783,13 +783,13 @@ export default function EAMGarantias() {
                       <TableCell>{r.proveedor ?? '—'}</TableCell>
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                         <Tooltip title="Editar">
-                          <IconButton size="small" sx={{ color: '#64748B' }}
+                          <IconButton size="small" sx={{ color: VAR.textoSecundario }}
                             onClick={(e) => { e.stopPropagation(); setEditarReclamo(r) }}>
                             <EditIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="Eliminar">
-                          <IconButton size="small" sx={{ color: '#94A3B8' }}
+                          <IconButton size="small" sx={{ color: VAR.textoTerciario }}
                             onClick={(e) => {
                               e.stopPropagation()
                               setBorrar({ tipo: 'reclamo', id: r.id, nombre: `el reclamo del ${r.fecha}` })
@@ -802,7 +802,7 @@ export default function EAMGarantias() {
                   ))}
                   {reclamacionesFiltradas.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={9} sx={{ textAlign: 'center', py: 4, color: '#94A3B8' }}>
+                      <TableCell colSpan={9} sx={{ textAlign: 'center', py: 4, color: VAR.textoTerciario }}>
                         {reclamaciones.length === 0
                           ? 'Sin reclamaciones registradas. Una garantía sin reclamos es un archivo de documentos.'
                           : 'No hay reclamaciones con el filtro aplicado.'}
@@ -828,7 +828,7 @@ export default function EAMGarantias() {
           const cobertura = coberturaLista(g.cobertura)
           return (
             <>
-              <DialogTitle sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', pb: 1, color: '#1E293B' }}>
+              <DialogTitle sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', pb: 1, color: VAR.textoPrincipal }}>
                 <Stack direction="row" spacing={1.5} alignItems="center">
                   <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: alpha(colorTipo(g.tipo), 0.15), color: colorTipo(g.tipo), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <GarantiaIcon />
@@ -850,12 +850,12 @@ export default function EAMGarantias() {
                     </Stack>
                   </Box>
                 </Stack>
-                <IconButton onClick={() => setGarantiaSel(null)} size="small" sx={{ color: '#64748B' }}>
+                <IconButton onClick={() => setGarantiaSel(null)} size="small" sx={{ color: VAR.textoSecundario }}>
                   <CloseIcon fontSize="small" />
                 </IconButton>
               </DialogTitle>
 
-              <DialogContent dividers sx={{ borderColor: '#E5E7EB' }}>
+              <DialogContent dividers sx={{ borderColor: VAR.divisor }}>
                 <Grid container spacing={2} mb={2}>
                   {[
                     { label: 'Valor cubierto', value: pesos(g.valor_cubierto), color: EAM_COLOR },
@@ -864,7 +864,7 @@ export default function EAMGarantias() {
                     { label: 'Recuperado', value: pesos(totalRecuperado), color: '#16A34A' },
                   ].map(k => (
                     <Grid key={k.label} size={{ xs: 6, md: 3 }}>
-                      <Paper elevation={0} sx={{ bgcolor: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: '12px', p: 1.75, textAlign: 'center' }}>
+                      <Paper elevation={0} sx={{ bgcolor: VAR.fondoSutil, border: '1px solid #E5E7EB', borderRadius: '12px', p: 1.75, textAlign: 'center' }}>
                         <Typography fontSize={15} fontWeight={900} color={k.color} noWrap>{k.value}</Typography>
                         <Typography fontSize={10.5} color="#64748B" mt={0.5}>{k.label}</Typography>
                       </Paper>
@@ -872,7 +872,7 @@ export default function EAMGarantias() {
                   ))}
                 </Grid>
 
-                <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5, mb: 2 }}>
+                <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5, mb: 2 }}>
                   <Stack direction="row" alignItems="center" spacing={1} mb={2}>
                     <ActivoIcon sx={{ fontSize: 16, color: EAM_COLOR }} />
                     <Typography fontWeight={700} fontSize={14} color="#1E293B">Datos de la garantía</Typography>
@@ -887,13 +887,13 @@ export default function EAMGarantias() {
                     <Grid size={{ xs: 6, md: 3 }}><DetalleItem label="Fecha inicio" value={g.fecha_inicio} /></Grid>
                     <Grid size={{ xs: 6, md: 3 }}><DetalleItem label="Fecha vencimiento" value={g.fecha_fin} /></Grid>
                   </Grid>
-                  <Divider sx={{ my: 2, borderColor: '#E5E7EB' }} />
+                  <Divider sx={{ my: 2, borderColor: VAR.divisor }} />
                   <DetalleItem label="Condiciones" value={g.condiciones} />
                 </Paper>
 
                 <Grid container spacing={2}>
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5, height: '100%' }}>
+                    <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5, height: '100%' }}>
                       <Stack direction="row" alignItems="center" spacing={1} mb={2}>
                         <CoberturaIcon sx={{ fontSize: 16, color: EAM_COLOR }} />
                         <Typography fontWeight={700} fontSize={14} color="#1E293B">Cobertura</Typography>
@@ -913,7 +913,7 @@ export default function EAMGarantias() {
                     </Paper>
                   </Grid>
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5, height: '100%' }}>
+                    <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5, height: '100%' }}>
                       <Stack direction="row" alignItems="center" spacing={1} mb={2}>
                         <FileIcon sx={{ fontSize: 16, color: EAM_COLOR }} />
                         <Typography fontWeight={700} fontSize={14} color="#1E293B">Documentos de respaldo</Typography>
@@ -926,7 +926,7 @@ export default function EAMGarantias() {
                   </Grid>
                 </Grid>
 
-                <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5, mt: 2 }}>
+                <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5, mt: 2 }}>
                   <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
                     <Stack direction="row" alignItems="center" spacing={1}>
                       <ReclamoIcon sx={{ fontSize: 16, color: EAM_COLOR }} />
@@ -944,7 +944,7 @@ export default function EAMGarantias() {
                         <Box
                           key={r.id}
                           onClick={() => { setGarantiaSel(null); setTabActual(2); setReclamoSel(r) }}
-                          sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.25, borderRadius: '10px', bgcolor: '#F8FAFC', border: '1px solid #E5E7EB', cursor: 'pointer', '&:hover': { bgcolor: alpha(EAM_COLOR, 0.05) } }}
+                          sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.25, borderRadius: '10px', bgcolor: VAR.fondoSutil, border: '1px solid #E5E7EB', cursor: 'pointer', '&:hover': { bgcolor: alpha(EAM_COLOR, 0.05) } }}
                         >
                           <Box flex={1} minWidth={0}>
                             <Stack direction="row" alignItems="center" spacing={1} mb={0.25}>
@@ -965,12 +965,12 @@ export default function EAMGarantias() {
               </DialogContent>
 
               <DialogActions sx={{ px: 3, py: 2 }}>
-                <Button onClick={() => setGarantiaSel(null)} sx={{ color: '#64748B', textTransform: 'none' }}>Cerrar</Button>
+                <Button onClick={() => setGarantiaSel(null)} sx={{ color: VAR.textoSecundario, textTransform: 'none' }}>Cerrar</Button>
                 <Box flex={1} />
                 <Button
                   startIcon={<BorrarIcon />}
                   onClick={() => setBorrar({ tipo: 'garantia', id: g.id, nombre: g.numero_garantia ?? g.descripcion })}
-                  sx={{ color: '#94A3B8', textTransform: 'none' }}
+                  sx={{ color: VAR.textoTerciario, textTransform: 'none' }}
                 >
                   Eliminar
                 </Button>
@@ -1009,7 +1009,7 @@ export default function EAMGarantias() {
           const ventana = resumen?.dias_aviso ?? 90
           return (
             <>
-              <DialogTitle sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', pb: 1, color: '#1E293B' }}>
+              <DialogTitle sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', pb: 1, color: VAR.textoPrincipal }}>
                 <Stack direction="row" spacing={1.5} alignItems="center">
                   <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: alpha(color, 0.15), color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <ProximoIcon />
@@ -1021,11 +1021,11 @@ export default function EAMGarantias() {
                     <Typography variant="h6" fontWeight={800} color="#1E293B" lineHeight={1.2}>{g.descripcion}</Typography>
                   </Box>
                 </Stack>
-                <IconButton onClick={() => setPorVencerSel(null)} size="small" sx={{ color: '#64748B' }}>
+                <IconButton onClick={() => setPorVencerSel(null)} size="small" sx={{ color: VAR.textoSecundario }}>
                   <CloseIcon fontSize="small" />
                 </IconButton>
               </DialogTitle>
-              <DialogContent dividers sx={{ borderColor: '#E5E7EB' }}>
+              <DialogContent dividers sx={{ borderColor: VAR.divisor }}>
                 <Box textAlign="center" mb={2}>
                   <Typography variant="h3" sx={{ color, fontWeight: 900, lineHeight: 1 }}>{dias}</Typography>
                   <Typography fontSize={12} color="#64748B">días restantes · vence {g.fecha_fin}</Typography>
@@ -1035,7 +1035,7 @@ export default function EAMGarantias() {
                   <LinearProgress
                     variant="determinate"
                     value={Math.max(0, Math.min(100, ((ventana - dias) / ventana) * 100))}
-                    sx={{ mt: 1.5, height: 8, borderRadius: 5, bgcolor: '#F1F5F9', '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 5 } }}
+                    sx={{ mt: 1.5, height: 8, borderRadius: 5, bgcolor: VAR.fondoSutil, '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 5 } }}
                   />
                 </Box>
                 <Grid container spacing={2}>
@@ -1066,7 +1066,7 @@ export default function EAMGarantias() {
                 </Paper>
               </DialogContent>
               <DialogActions sx={{ px: 3, py: 2 }}>
-                <Button onClick={() => setPorVencerSel(null)} sx={{ color: '#64748B', textTransform: 'none' }}>Cerrar</Button>
+                <Button onClick={() => setPorVencerSel(null)} sx={{ color: VAR.textoSecundario, textTransform: 'none' }}>Cerrar</Button>
                 <Button
                   variant="contained"
                   startIcon={<ReclamoIcon />}
@@ -1098,7 +1098,7 @@ export default function EAMGarantias() {
           const pct = solicitado > 0 ? Math.round((recuperado / solicitado) * 100) : 0
           return (
             <>
-              <DialogTitle sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', pb: 1, color: '#1E293B' }}>
+              <DialogTitle sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', pb: 1, color: VAR.textoPrincipal }}>
                 <Stack direction="row" spacing={1.5} alignItems="center">
                   <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: alpha(color, 0.15), color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <ReclamoIcon />
@@ -1111,12 +1111,12 @@ export default function EAMGarantias() {
                     <Chip label={ETIQUETA_RECLAMO[r.estado] ?? r.estado} size="small" sx={{ mt: 0.75, bgcolor: alpha(color, 0.15), color, fontWeight: 700, fontSize: 10, height: 20 }} />
                   </Box>
                 </Stack>
-                <IconButton onClick={() => setReclamoSel(null)} size="small" sx={{ color: '#64748B' }}>
+                <IconButton onClick={() => setReclamoSel(null)} size="small" sx={{ color: VAR.textoSecundario }}>
                   <CloseIcon fontSize="small" />
                 </IconButton>
               </DialogTitle>
-              <DialogContent dividers sx={{ borderColor: '#E5E7EB' }}>
-                <Paper elevation={0} sx={{ bgcolor: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: '12px', p: 2, mb: 2 }}>
+              <DialogContent dividers sx={{ borderColor: VAR.divisor }}>
+                <Paper elevation={0} sx={{ bgcolor: VAR.fondoSutil, border: '1px solid #E5E7EB', borderRadius: '12px', p: 2, mb: 2 }}>
                   <Typography fontSize={13} color="#334155">{r.descripcion}</Typography>
                 </Paper>
 
@@ -1132,7 +1132,7 @@ export default function EAMGarantias() {
                         : `${r.dias_gestion ?? 0} días · cerró el ${r.fecha_cierre}`}
                     />
                   </Grid>
-                  <Grid size={{ xs: 6 }}><DetalleItem label="Monto solicitado" value={<span style={{ color: '#EF4444' }}>{pesos(r.monto_solicitado)}</span>} /></Grid>
+                  <Grid size={{ xs: 6 }}><DetalleItem label="Monto solicitado" value={<span style={{ color: VAR.peligro }}>{pesos(r.monto_solicitado)}</span>} /></Grid>
                   <Grid size={{ xs: 6 }}><DetalleItem label="Monto recuperado" value={<span style={{ color: recuperado > 0 ? '#16A34A' : '#6B7280' }}>{pesos(r.monto_recuperado)}</span>} /></Grid>
                 </Grid>
 
@@ -1144,7 +1144,7 @@ export default function EAMGarantias() {
                   <LinearProgress
                     variant="determinate"
                     value={Math.min(100, pct)}
-                    sx={{ height: 8, borderRadius: 5, bgcolor: '#F1F5F9', '& .MuiLinearProgress-bar': { bgcolor: pct >= 80 ? '#16A34A' : pct > 0 ? '#F59E0B' : '#6B7280', borderRadius: 5 } }}
+                    sx={{ height: 8, borderRadius: 5, bgcolor: VAR.fondoSutil, '& .MuiLinearProgress-bar': { bgcolor: pct >= 80 ? '#16A34A' : pct > 0 ? '#F59E0B' : '#6B7280', borderRadius: 5 } }}
                   />
                 </Box>
 
@@ -1156,12 +1156,12 @@ export default function EAMGarantias() {
                 </Paper>
               </DialogContent>
               <DialogActions sx={{ px: 3, py: 2 }}>
-                <Button onClick={() => setReclamoSel(null)} sx={{ color: '#64748B', textTransform: 'none' }}>Cerrar</Button>
+                <Button onClick={() => setReclamoSel(null)} sx={{ color: VAR.textoSecundario, textTransform: 'none' }}>Cerrar</Button>
                 <Box flex={1} />
                 <Button
                   startIcon={<BorrarIcon />}
                   onClick={() => setBorrar({ tipo: 'reclamo', id: r.id, nombre: `el reclamo del ${r.fecha}` })}
-                  sx={{ color: '#94A3B8', textTransform: 'none' }}
+                  sx={{ color: VAR.textoTerciario, textTransform: 'none' }}
                 >
                   Eliminar
                 </Button>
@@ -1211,7 +1211,7 @@ export default function EAMGarantias() {
 
       {/* ═══ Confirmación de borrado ═══ */}
       <Dialog open={!!borrar} onClose={() => setBorrar(null)} maxWidth="xs" fullWidth PaperProps={{ sx: dialogPaperSx }}>
-        <DialogTitle sx={{ fontWeight: 800, color: '#1E293B' }}>¿Eliminar?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800, color: VAR.textoPrincipal }}>¿Eliminar?</DialogTitle>
         <DialogContent>
           <Typography fontSize={13} color="#334155">
             Se va a eliminar <strong>{borrar?.nombre}</strong>. No se puede deshacer.
@@ -1224,7 +1224,7 @@ export default function EAMGarantias() {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setBorrar(null)} sx={{ color: '#64748B', textTransform: 'none' }}>Cancelar</Button>
+          <Button onClick={() => setBorrar(null)} sx={{ color: VAR.textoSecundario, textTransform: 'none' }}>Cancelar</Button>
           <Button
             variant="contained" color="error"
             disabled={eliminarGarantia.isPending || eliminarReclamo.isPending}
@@ -1315,7 +1315,7 @@ function DialogoGarantia({
 
   return (
     <Dialog open onClose={onCerrar} maxWidth="sm" fullWidth scroll="paper" PaperProps={{ sx: paperSx }}>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1, color: '#1E293B' }}>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1, color: VAR.textoPrincipal }}>
         <Stack direction="row" spacing={1.5} alignItems="center">
           <Box sx={{ width: 36, height: 36, borderRadius: 2, bgcolor: alpha(EAM_COLOR, 0.15), color: EAM_COLOR, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {edicion ? <EditIcon /> : <AddIcon />}
@@ -1331,11 +1331,11 @@ function DialogoGarantia({
             </Typography>
           </Box>
         </Stack>
-        <IconButton onClick={onCerrar} size="small" sx={{ color: '#64748B' }}>
+        <IconButton onClick={onCerrar} size="small" sx={{ color: VAR.textoSecundario }}>
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
-      <DialogContent dividers sx={{ borderColor: '#E5E7EB' }}>
+      <DialogContent dividers sx={{ borderColor: VAR.divisor }}>
         <Stack spacing={1.75} mt={0.5}>
           <TextField
             fullWidth size="small" label="Descripción de la garantía *"
@@ -1395,7 +1395,7 @@ function DialogoGarantia({
                   ...p.InputProps,
                   startAdornment: (
                     <>
-                      <InputAdornment position="start"><ProveedorIcon sx={{ fontSize: 16, color: '#94A3B8' }} /></InputAdornment>
+                      <InputAdornment position="start"><ProveedorIcon sx={{ fontSize: 16, color: VAR.textoTerciario }} /></InputAdornment>
                       {p.InputProps.startAdornment}
                     </>
                   ),
@@ -1434,7 +1434,7 @@ function DialogoGarantia({
               value={f.valor_cubierto ?? ''}
               onChange={e => set('valor_cubierto', e.target.value === '' ? null : Number(e.target.value))}
               helperText="Lo que el proveedor respalda" sx={inputSx}
-              InputProps={{ startAdornment: <InputAdornment position="start"><DineroIcon sx={{ fontSize: 16, color: '#94A3B8' }} /></InputAdornment> }}
+              InputProps={{ startAdornment: <InputAdornment position="start"><DineroIcon sx={{ fontSize: 16, color: VAR.textoTerciario }} /></InputAdornment> }}
               inputProps={{ min: 0 }}
             />
             <Autocomplete
@@ -1512,7 +1512,7 @@ function DialogoGarantia({
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onCerrar} sx={{ color: '#64748B', textTransform: 'none' }}>Cancelar</Button>
+        <Button onClick={onCerrar} sx={{ color: VAR.textoSecundario, textTransform: 'none' }}>Cancelar</Button>
         <Button
           variant="contained"
           startIcon={edicion ? <EditIcon /> : <AddIcon />}
@@ -1555,7 +1555,7 @@ function AdjuntosGarantia({ garantiaId }: { garantiaId: number }) {
       {!isLoading && adjuntos.length === 0 && <Typography fontSize={12} color="#94A3B8">Sin documentos adjuntos.</Typography>}
       {adjuntos.map(a => (
         <Stack key={a.id} direction="row" alignItems="center" spacing={1} sx={{ py: 0.25 }}>
-          <FileIcon sx={{ fontSize: 14, color: '#94A3B8' }} />
+          <FileIcon sx={{ fontSize: 14, color: VAR.textoTerciario }} />
           <Typography fontSize={12} sx={{ flex: 1, color: '#334155', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
             onClick={() => adjuntosGarantiaApi.descargar(a).catch(e => setError(mensajeDeError(e)))}>
             {a.nombre}
@@ -1566,7 +1566,7 @@ function AdjuntosGarantia({ garantiaId }: { garantiaId: number }) {
           </IconButton>
           <IconButton size="small" aria-label={`Retirar ${a.nombre}`}
             onClick={() => { if (window.confirm(`¿Retirar «${a.nombre}»?`)) borrar.mutate(a.id) }}>
-            <CloseIcon sx={{ fontSize: 14, color: '#EF4444' }} />
+            <CloseIcon sx={{ fontSize: 14, color: VAR.peligro }} />
           </IconButton>
         </Stack>
       ))}
@@ -1624,7 +1624,7 @@ function DialogoReclamo({
 
   return (
     <Dialog open onClose={onCerrar} maxWidth="sm" fullWidth scroll="paper" PaperProps={{ sx: paperSx }}>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1, color: '#1E293B' }}>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1, color: VAR.textoPrincipal }}>
         <Stack direction="row" spacing={1.5} alignItems="center">
           <Box sx={{ width: 36, height: 36, borderRadius: 2, bgcolor: alpha(EAM_COLOR, 0.15), color: EAM_COLOR, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ReclamoIcon />
@@ -1640,11 +1640,11 @@ function DialogoReclamo({
             </Typography>
           </Box>
         </Stack>
-        <IconButton onClick={onCerrar} size="small" sx={{ color: '#64748B' }}>
+        <IconButton onClick={onCerrar} size="small" sx={{ color: VAR.textoSecundario }}>
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
-      <DialogContent dividers sx={{ borderColor: '#E5E7EB' }}>
+      <DialogContent dividers sx={{ borderColor: VAR.divisor }}>
         <Stack spacing={1.75} mt={0.5}>
           <TextField
             select fullWidth size="small" label="Garantía *"
@@ -1735,7 +1735,7 @@ function DialogoReclamo({
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onCerrar} sx={{ color: '#64748B', textTransform: 'none' }}>Cancelar</Button>
+        <Button onClick={onCerrar} sx={{ color: VAR.textoSecundario, textTransform: 'none' }}>Cancelar</Button>
         <Button
           variant="contained"
           disabled={guardando}

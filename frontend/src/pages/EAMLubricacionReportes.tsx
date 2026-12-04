@@ -85,6 +85,7 @@ import {
 import { mensajeDeError } from '@/utils/errorApi'
 import { informesLubeApi } from '@/api/lube'
 import { exportarPdfDeElemento } from '@/utils/pdfPantalla'
+import { VAR } from '@/config/marca'
 
 const LUBE = ACENTO
 const MONO = 'ui-monospace, SFMono-Regular, monospace'
@@ -401,10 +402,10 @@ function Cobertura({ f }: { f: FiltroFlota }) {
                         : null
                       return (
                         <tr key={x.compartimento_id} style={{ borderBottom: `1px solid ${BORDE}` }}>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280' }}>{x.familia_motor}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario }}>{x.familia_motor}</td>
                           <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 700, fontFamily: MONO }}>{x.placa}</td>
                           <td style={{ padding: '10px 14px', fontSize: 12 }}>{x.compartimento}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{fecha(x.ultima_muestra)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{fecha(x.ultima_muestra)}</td>
                           <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap',
                                        color: (dias ?? 0) > 365 ? '#EF4444' : '#F59E0B' }}>
                             {dias == null ? '—' : `${dias} días`}
@@ -439,7 +440,7 @@ function Cobertura({ f }: { f: FiltroFlota }) {
                   <tbody>
                     {c?.sin_historico.map(x => (
                       <tr key={x.compartimento_id} style={{ borderBottom: `1px solid ${BORDE}` }}>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280' }}>{x.familia_motor}</td>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario }}>{x.familia_motor}</td>
                         <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 700, fontFamily: MONO }}>{x.placa}</td>
                         <td style={{ padding: '10px 14px', fontSize: 12 }}>{x.compartimento}</td>
                       </tr>
@@ -1046,7 +1047,7 @@ function EscalaCorrelacion() {
       </Typography>
       <Box sx={{ flex: 1 }} />
       <Stack direction="row" alignItems="center" spacing={0.75}>
-        <Box sx={{ width: 14, height: 14, bgcolor: '#F1F5F9',
+        <Box sx={{ width: 14, height: 14, bgcolor: VAR.fondoSutil,
                    border: `1px solid ${BORDE}` }} />
         <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
           sin muestras suficientes
@@ -1064,10 +1065,10 @@ function MapaDeCalor({ c, iFoco }: { c: Correlacion; iFoco: number }) {
         <thead>
           <tr>
             <th style={{ position: 'sticky', left: 0, top: 0, zIndex: 3,
-                         background: '#fff' }} />
+                         background: VAR.superficie }} />
             {c.parametros.map((p, j) => (
               <th key={p.codigo} title={p.nombre} style={{
-                position: 'sticky', top: 0, zIndex: 2, background: '#fff',
+                position: 'sticky', top: 0, zIndex: 2, background: VAR.superficie,
                 padding: '4px 2px', fontSize: 10, fontWeight: 800,
                 writingMode: 'vertical-rl', transform: 'rotate(180deg)',
                 height: 78, color: j === iFoco ? LUBE : '#6B7280',
@@ -1079,7 +1080,7 @@ function MapaDeCalor({ c, iFoco }: { c: Correlacion; iFoco: number }) {
           {c.matriz.map((fila, i) => (
             <tr key={i}>
               <th title={c.parametros[i].nombre} style={{
-                position: 'sticky', left: 0, zIndex: 1, background: '#fff',
+                position: 'sticky', left: 0, zIndex: 1, background: VAR.superficie,
                 padding: '2px 10px 2px 0', fontSize: 11,
                 fontWeight: i === iFoco ? 900 : 700,
                 textAlign: 'right', whiteSpace: 'nowrap',
@@ -1167,11 +1168,11 @@ function TablaCorrelacion({ c, iFoco }: { c: Correlacion; iFoco: number }) {
           <thead>
             <tr>
               <th style={{ position: 'sticky', left: 0, top: 0, zIndex: 3,
-                           background: '#F8FAFC', borderRight: `1px solid ${BORDE}`,
+                           background: VAR.fondoSutil, borderRight: `1px solid ${BORDE}`,
                            borderBottom: `1px solid ${BORDE}`,
                            padding: '8px 12px', fontSize: 10.5,
                            fontWeight: 800, textAlign: 'left',
-                           color: '#94A3B8', whiteSpace: 'nowrap' }}>
+                           color: VAR.textoTerciario, whiteSpace: 'nowrap' }}>
                 r de Pearson
               </th>
               {c.parametros.map((p, j) => (
@@ -1436,7 +1437,7 @@ function FilaConclusion({ f, fuentes, abierta, onAbrir }: {
             {abierta ? <ExpandLess sx={{ fontSize: 17 }} /> : <ExpandMore sx={{ fontSize: 17 }} />}
           </IconButton>
         </td>
-        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{f.familia_motor}</td>
+        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{f.familia_motor}</td>
         <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 700, fontFamily: MONO, whiteSpace: 'nowrap' }}>
           {f.placa}
           {f.km != null && (
@@ -1445,7 +1446,7 @@ function FilaConclusion({ f, fuentes, abierta, onAbrir }: {
             </Typography>
           )}
         </td>
-        <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{fecha(f.fecha_toma)}</td>
+        <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{fecha(f.fecha_toma)}</td>
         <td style={{ padding: '10px 14px' }}>
           <Typography sx={{
             fontSize: 12, fontWeight: 700, fontFamily: MONO,
@@ -1453,13 +1454,13 @@ function FilaConclusion({ f, fuentes, abierta, onAbrir }: {
           }}>{f.tipo}</Typography>
         </td>
         <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 600, maxWidth: 220 }}>{f.patron}</td>
-        <td style={{ padding: '10px 14px', fontSize: 12, color: '#374151', maxWidth: 380 }}>
+        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, maxWidth: 380 }}>
           {f.accion_sugerida}
           {f.accion_de_persona && (
             <Tooltip title="Escrita por el analista, no por el sistema">
               <Chip label="del analista" size="small" sx={{
                 ml: 1, height: 17, fontSize: 9,
-                bgcolor: alpha('#0EA5E9', 0.12), color: '#0369A1',
+                bgcolor: alpha('#0EA5E9', 0.12), color: VAR.informacion,
               }} />
             </Tooltip>
           )}
@@ -1483,12 +1484,12 @@ function FilaConclusion({ f, fuentes, abierta, onAbrir }: {
       <tr>
         <td colSpan={8} style={{ padding: 0, borderBottom: abierta ? `1px solid ${BORDE}` : 'none' }}>
           <Collapse in={abierta} unmountOnExit>
-            <Box sx={{ p: 2.5, bgcolor: '#F9FAFB' }}>
+            <Box sx={{ p: 2.5, bgcolor: VAR.fondoSutil }}>
               <Typography sx={{ fontSize: 12.5, lineHeight: 1.6, mb: 1.25 }}>
                 {f.lectura}
               </Typography>
 
-              <Box sx={{ p: 1.5, mb: 2, borderRadius: 1.5, bgcolor: '#fff',
+              <Box sx={{ p: 1.5, mb: 2, borderRadius: 1.5, bgcolor: VAR.superficie,
                          border: `1px solid ${BORDE}` }}>
                 <Typography sx={{ fontSize: 10.5, fontWeight: 800,
                                   color: 'text.secondary', letterSpacing: '.04em',
@@ -1522,14 +1523,14 @@ function FilaConclusion({ f, fuentes, abierta, onAbrir }: {
                   <Chip icon={<WarningAmber sx={{ fontSize: 14 }} />}
                     label="Cruce TBN/TAN: reserva alcalina agotada" size="small"
                     sx={{ height: 22, fontSize: 10.5, fontWeight: 700,
-                          bgcolor: alpha('#EF4444', 0.12), color: '#B91C1C' }} />
+                          bgcolor: alpha('#EF4444', 0.12), color: VAR.peligroTexto }} />
                 )}
                 {f.relacion_si_al != null && (
                   <Tooltip title="El polvo de carretera es aluminosilicato: lleva silicio y aluminio juntos. Una relación Al/Si baja apunta a que el silicio no es polvo.">
                     <Chip label={`Al/Si = ${f.relacion_si_al}`} size="small"
                       sx={{ height: 22, fontSize: 10.5, fontWeight: 700,
                             fontFamily: MONO,
-                            bgcolor: '#F1F5F9', color: '#334155' }} />
+                            bgcolor: VAR.fondoSutil, color: '#334155' }} />
                   </Tooltip>
                 )}
                 {f.desvio_viscosidad && (
@@ -1549,7 +1550,7 @@ function FilaConclusion({ f, fuentes, abierta, onAbrir }: {
                   <Chip label={`${Math.round(f.horas_aceite).toLocaleString('es-CO')} `
                     + `${(f.unidad_vida ?? 'horas').toLowerCase()} de vida del aceite`}
                     size="small" sx={{ height: 22, fontSize: 10.5,
-                                       bgcolor: '#F1F5F9', color: '#334155' }} />
+                                       bgcolor: VAR.fondoSutil, color: '#334155' }} />
                 )}
               </Stack>
 
@@ -1604,7 +1605,7 @@ function FilaHallazgo({ p }: { p: DetalleParametro }) {
           }} />
       </td>
       <td style={{ padding: '8px 14px', fontSize: 12, whiteSpace: 'nowrap',
-                   fontVariantNumeric: 'tabular-nums', color: '#374151' }}>
+                   fontVariantNumeric: 'tabular-nums', color: VAR.textoSecundario }}>
         {umbral == null ? '—'
           : `${l?.direccion === 'BAJO' ? '≤ ' : '≥ '}${umbral}`}
       </td>
@@ -1616,7 +1617,7 @@ function FilaHallazgo({ p }: { p: DetalleParametro }) {
             : `▲ ${p.tendencia.variacion}%`)
           : '—'}
       </td>
-      <td style={{ padding: '8px 14px', fontSize: 11.5, color: '#6B7280', maxWidth: 240 }}>
+      <td style={{ padding: '8px 14px', fontSize: 11.5, color: VAR.textoSecundario, maxWidth: 240 }}>
         {p.origen_probable || '—'}
       </td>
     </tr>
@@ -1695,7 +1696,7 @@ function PorPlaca({ f }: { f: FiltroFlota }) {
                               </Box>
                               {c.nombre}
                             </td>
-                            <td style={{ padding: '10px 14px', fontSize: 12.5, color: '#6B7280',
+                            <td style={{ padding: '10px 14px', fontSize: 12.5, color: VAR.textoSecundario,
                                          fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                               {c.penultima} {c.unidad}
                             </td>
@@ -1715,7 +1716,7 @@ function PorPlaca({ f }: { f: FiltroFlota }) {
                                 bgcolor: alpha(col, 0.15), color: col,
                               }} />
                             </td>
-                            <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', maxWidth: 280 }}>
+                            <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, maxWidth: 280 }}>
                               {c.origen_probable || '—'}
                             </td>
                           </tr>
@@ -1897,7 +1898,7 @@ function Correlacion({ f }: { f: FiltroFlota }) {
                         style={{
                           padding: '4px 2px', fontSize: 9.5, fontWeight: 700,
                           writingMode: 'vertical-rl', transform: 'rotate(180deg)',
-                          height: 58, color: '#6B7280', cursor: 'pointer',
+                          height: 58, color: VAR.textoSecundario, cursor: 'pointer',
                         }}>{p.sigla}</th>
                     ))}
                   </tr>
@@ -1912,7 +1913,7 @@ function Correlacion({ f }: { f: FiltroFlota }) {
                         }}
                         style={{
                           padding: '2px 8px 2px 0', fontSize: 10, fontWeight: 700,
-                          textAlign: 'right', whiteSpace: 'nowrap', color: '#6B7280',
+                          textAlign: 'right', whiteSpace: 'nowrap', color: VAR.textoSecundario,
                           cursor: 'pointer',
                         }}>{c.parametros[i].sigla}</th>
                       {fila.map((r, j) => (
@@ -1976,7 +1977,7 @@ function Eslabon({ e, fuentes }: { e: any; fuentes?: Record<string, Fuente> }) {
         {(e.efecto ?? []).filter((x: string) => !x.startsWith('__')).map((x: string) => (
           <Chip key={x} label={`${x} ▲`} size="small" sx={{
             height: 20, fontSize: 10, fontWeight: 700, textTransform: 'capitalize',
-            bgcolor: alpha('#EF4444', 0.12), color: '#B91C1C',
+            bgcolor: alpha('#EF4444', 0.12), color: VAR.peligroTexto,
           }} />
         ))}
         {(e.efecto_inverso ?? []).map((x: string) => (
@@ -1990,7 +1991,7 @@ function Eslabon({ e, fuentes }: { e: any; fuentes?: Record<string, Fuente> }) {
           <Tooltip title="No hay suficientes muestras con los dos parámetros medidos">
             <Chip icon={<HelpOutline sx={{ fontSize: 13 }} />}
               label="sin datos" size="small" sx={{
-                height: 20, fontSize: 10, bgcolor: '#F1F5F9', color: '#6B7280',
+                height: 20, fontSize: 10, bgcolor: VAR.fondoSutil, color: VAR.textoSecundario,
               }} />
           </Tooltip>
         ) : (
@@ -2019,7 +2020,7 @@ function Eslabon({ e, fuentes }: { e: any; fuentes?: Record<string, Fuente> }) {
       </Typography>
       <Fuentes codigos={e.fuentes} fuentes={fuentes} />
       {contradice && (
-        <Typography sx={{ fontSize: 11, color: '#B91C1C', mt: 0.75, lineHeight: 1.5 }}>
+        <Typography sx={{ fontSize: 11, color: VAR.peligroTexto, mt: 0.75, lineHeight: 1.5 }}>
           El signo salió al revés del que predice el mecanismo. Antes de dudar
           de la física, hay que revisar los datos: unidades invertidas en la
           carga del boletín, o un ensayo que no es el que dice ser.
@@ -2063,7 +2064,7 @@ function ContraKilometraje({ f }: { f: FiltroFlota }) {
         {(ev.data?.sin_medidor ?? 0) > 0 && (
           <Chip label={`${ev.data?.sin_medidor} muestra(s) sin odómetro, excluidas`}
             size="small" sx={{ height: 24, fontSize: 11,
-                               bgcolor: '#FEF3C7', color: '#92400E' }} />
+                               bgcolor: VAR.alertaSuave, color: '#92400E' }} />
         )}
       </Stack>
 
@@ -2156,7 +2157,7 @@ function EvolucionPorPlaca({ placas }: { placas: any[] }) {
           {/* La leyenda va arriba. Abajo se montaba encima del rótulo del eje
               —«TRC-001 K…metraje»— y las dos cosas quedaban ilegibles. */}
           <ScatterChart margin={{ top: 8, right: 16, bottom: 26, left: 4 }}>
-            <CartesianGrid stroke="#F1F5F9" />
+            <CartesianGrid stroke={VAR.divisor} />
             <XAxis type="number" dataKey="km" name="Kilometraje"
               tick={{ fontSize: 10.5 }} tickFormatter={(v: number) => `${Math.round(v / 1000)}k`}
               label={{ value: 'Kilometraje', position: 'insideBottom',
@@ -2200,15 +2201,15 @@ function EvolucionPorPlaca({ placas }: { placas: any[] }) {
                 <tr key={p.placa} style={{ borderBottom: `1px solid ${BORDE}` }}>
                   <td style={{ padding: '9px 14px', fontSize: 12.5, fontWeight: 700,
                                fontFamily: MONO }}>{p.placa}</td>
-                  <td style={{ padding: '9px 14px', fontSize: 12, color: '#6B7280' }}>
+                  <td style={{ padding: '9px 14px', fontSize: 12, color: VAR.textoSecundario }}>
                     {[p.marca, p.linea].filter(Boolean).join(' · ') || '—'}
                   </td>
-                  <td style={{ padding: '9px 14px', fontSize: 12, color: '#6B7280' }}>
+                  <td style={{ padding: '9px 14px', fontSize: 12, color: VAR.textoSecundario }}>
                     {p.motor || '—'}
                   </td>
                   <td style={{ padding: '9px 14px', fontSize: 12,
                                fontVariantNumeric: 'tabular-nums' }}>{p.muestras}</td>
-                  <td style={{ padding: '9px 14px', fontSize: 11.5, color: '#6B7280',
+                  <td style={{ padding: '9px 14px', fontSize: 11.5, color: VAR.textoSecundario,
                                whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                     {km(p.km_min)} → {km(p.km_max)}
                   </td>
@@ -2217,7 +2218,7 @@ function EvolucionPorPlaca({ placas }: { placas: any[] }) {
                                color: !t ? '#9CA3AF' : sube ? '#EF4444' : '#059669' }}>
                     {!t ? '—' : `${sube ? '▲ +' : '▼ '}${t.por_diez_mil}`}
                   </td>
-                  <td style={{ padding: '9px 14px', fontSize: 11.5, color: '#6B7280',
+                  <td style={{ padding: '9px 14px', fontSize: 11.5, color: VAR.textoSecundario,
                                fontVariantNumeric: 'tabular-nums' }}>
                     {t?.r ?? '—'}
                   </td>
@@ -2245,7 +2246,7 @@ function TooltipEvolucion({ active, payload }: any) {
   if (!active || !payload?.length) return null
   const p = payload[0].payload
   return (
-    <Box sx={{ bgcolor: '#fff', border: `1px solid ${BORDE}`, borderRadius: 1.5,
+    <Box sx={{ bgcolor: VAR.superficie, border: `1px solid ${BORDE}`, borderRadius: 1.5,
                p: 1.25, fontSize: 11.5, boxShadow: 3, maxWidth: 260 }}>
       <Typography sx={{ fontSize: 12, fontWeight: 800, fontFamily: MONO }}>
         {p.numero}
@@ -2320,12 +2321,12 @@ function PanelDispersion({ p }: { p: ParametroDispersion }) {
               label={`${pendienteLegible(r).valor > 0 ? '+' : ''}${pendienteLegible(r).valor} / ${pendienteLegible(r).escala}`}
               size="small" sx={{
                 height: 17, fontSize: 8.5, fontWeight: 800, fontFamily: MONO,
-                bgcolor: '#F1F5F9', color: '#334155',
+                bgcolor: VAR.fondoSutil, color: '#334155',
               }} />
           </Tooltip>
         ) : (
           <Chip label="sin recta" size="small" sx={{
-            height: 17, fontSize: 8.5, bgcolor: '#F1F5F9', color: '#6B7280' }} />
+            height: 17, fontSize: 8.5, bgcolor: VAR.fondoSutil, color: VAR.textoSecundario }} />
         )}
         {r?.r != null && (
           <Chip label={`r = ${r.r}`} size="small" sx={{
@@ -2337,14 +2338,14 @@ function PanelDispersion({ p }: { p: ParametroDispersion }) {
         {p.fuera_de_rango > 0 && (
           <Chip label={`${p.fuera_de_rango} fuera`} size="small" sx={{
             height: 17, fontSize: 8.5, fontWeight: 700,
-            bgcolor: alpha('#EF4444', 0.12), color: '#B91C1C' }} />
+            bgcolor: alpha('#EF4444', 0.12), color: VAR.peligroTexto }} />
         )}
       </Stack>
 
       <Box sx={{ width: '100%', height: 168 }}>
         <ResponsiveContainer>
           <ScatterChart margin={{ top: 4, right: 8, bottom: 4, left: -14 }}>
-            <CartesianGrid stroke="#F1F5F9" />
+            <CartesianGrid stroke={VAR.divisor} />
             <XAxis type="number" dataKey="km" tick={{ fontSize: 9.5 }}
               tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} />
             <YAxis type="number" dataKey="valor" tick={{ fontSize: 9.5 }} />
@@ -2377,7 +2378,7 @@ function TooltipDispersion({ active, payload, unidad }: any) {
   if (!active || !payload?.length) return null
   const p = payload[0].payload
   return (
-    <Box sx={{ bgcolor: '#fff', border: `1px solid ${BORDE}`, borderRadius: 1.5,
+    <Box sx={{ bgcolor: VAR.superficie, border: `1px solid ${BORDE}`, borderRadius: 1.5,
                p: 1, fontSize: 11.5, boxShadow: 3 }}>
       <Typography sx={{ fontSize: 12, fontWeight: 800, fontFamily: MONO }}>
         {p.placa}
@@ -2456,7 +2457,7 @@ function Extension({ f }: { f: FiltroFlota }) {
                   { t: 'Vida media', v: x.vida_promedio },
                 ].map(k => (
                   <Grid key={k.t} size={{ xs: 6, sm: 3 }}>
-                    <Box sx={{ p: 1, borderRadius: 1.5, bgcolor: '#F8FAFC',
+                    <Box sx={{ p: 1, borderRadius: 1.5, bgcolor: VAR.fondoSutil,
                                textAlign: 'center' }}>
                       <Typography sx={{ fontSize: 13.5, fontWeight: 800,
                                         fontVariantNumeric: 'tabular-nums' }}>
@@ -2482,11 +2483,11 @@ function Extension({ f }: { f: FiltroFlota }) {
                   }}>
                     <Stack direction="row" spacing={1}>
                       <Typography sx={{ fontSize: 12, fontWeight: 700,
-                                        color: '#B45309', flex: 1 }}>
+                                        color: VAR.alertaTexto, flex: 1 }}>
                         {i.impedimento}
                       </Typography>
                       <Typography sx={{ fontSize: 11, fontWeight: 800,
-                                        color: '#B45309', whiteSpace: 'nowrap' }}>
+                                        color: VAR.alertaTexto, whiteSpace: 'nowrap' }}>
                         {i.pct}% de las muestras
                       </Typography>
                     </Stack>
@@ -2613,7 +2614,7 @@ function DialogoAjuste({ titulo, contexto, referencia, campos, guardando,
           {contexto}
         </Typography>
         {referencia && (
-          <Box sx={{ p: 1.25, mb: 2, borderRadius: 1.5, bgcolor: '#F1F5F9' }}>
+          <Box sx={{ p: 1.25, mb: 2, borderRadius: 1.5, bgcolor: VAR.fondoSutil }}>
             <Typography sx={{ fontSize: 11, fontWeight: 800,
                               color: 'text.secondary', letterSpacing: '.04em' }}>
               VALOR DE REFERENCIA
@@ -2773,14 +2774,14 @@ function LimitesEditables({ n, onCambio }: {
                       ) : (
                         <>
                           <Naturaleza limite={l} />
-                          <Typography sx={{ fontSize: 11, color: '#6B7280' }}>
+                          <Typography sx={{ fontSize: 11, color: VAR.textoSecundario }}>
                             {l.criterio}
                           </Typography>
                         </>
                       )}
                     </Stack>
                   </td>
-                  <td style={{ padding: '9px 14px', fontSize: 11.5, color: '#374151',
+                  <td style={{ padding: '9px 14px', fontSize: 11.5, color: VAR.textoSecundario,
                                maxWidth: 380, lineHeight: 1.5 }}>
                     {l.porque}
                   </td>
@@ -2910,15 +2911,15 @@ function PanelEstadisticos({ n }: { n: Criterios }) {
                       <tr key={codigo} style={{ borderBottom: `1px solid ${BORDE}` }}>
                         <td style={{ padding: '9px 14px', fontSize: 12.5,
                                      fontWeight: 700, fontFamily: MONO }}>{codigo}</td>
-                        <td style={{ padding: '9px 14px', fontSize: 12, color: '#6B7280',
+                        <td style={{ padding: '9px 14px', fontSize: 12, color: VAR.textoSecundario,
                                      fontVariantNumeric: 'tabular-nums' }}>{l.mediana ?? '—'}</td>
                         <td style={{ padding: '9px 14px', fontSize: 12, fontWeight: 700,
-                                     color: '#B45309',
+                                     color: VAR.alertaTexto,
                                      fontVariantNumeric: 'tabular-nums' }}>{l.precaucion}</td>
                         <td style={{ padding: '9px 14px', fontSize: 12, fontWeight: 700,
-                                     color: '#B91C1C',
+                                     color: VAR.peligroTexto,
                                      fontVariantNumeric: 'tabular-nums' }}>{l.condena}</td>
-                        <td style={{ padding: '9px 14px', fontSize: 12, color: '#6B7280',
+                        <td style={{ padding: '9px 14px', fontSize: 12, color: VAR.textoSecundario,
                                      fontVariantNumeric: 'tabular-nums' }}>{l.n}</td>
                       </tr>
                     ))}
@@ -3015,7 +3016,7 @@ function ConstantesEditables({ n, onCambio }: {
                           onListo={onCambio} />
                       )}
                     </Stack>
-                    <Typography sx={{ fontSize: 11.5, color: '#374151',
+                    <Typography sx={{ fontSize: 11.5, color: VAR.textoSecundario,
                                       mt: 0.4, lineHeight: 1.5 }}>
                       {c.que_hace}
                     </Typography>
@@ -3148,7 +3149,7 @@ function ReglasEditables({ n, onCambio }: {
                   color: COLOR_ESTADO[r.severidad] ?? '#475569',
                 }} />
               <Chip label={`urgencia ${r.urgencia}`} size="small" sx={{
-                height: 19, fontSize: 9.5, bgcolor: '#F1F5F9', color: '#334155' }} />
+                height: 19, fontSize: 9.5, bgcolor: VAR.fondoSutil, color: '#334155' }} />
 
               <Tooltip title="Subir: se evaluará antes">
                 <span>
@@ -3186,7 +3187,7 @@ function ReglasEditables({ n, onCambio }: {
               )}
             </Stack>
 
-            <Typography sx={{ fontSize: 11.5, color: '#374151', mb: 0.4,
+            <Typography sx={{ fontSize: 11.5, color: VAR.textoSecundario, mb: 0.4,
                               lineHeight: 1.5, pl: 4 }}>
               <b>Cuándo:</b> {r.criterio}
             </Typography>
@@ -3288,7 +3289,7 @@ function TablaFuentes({ fuentes }: { fuentes: Record<string, Fuente> }) {
                 <td style={{ padding: '10px 14px', fontSize: 12, maxWidth: 340,
                              lineHeight: 1.5 }}>{fu.titulo}</td>
                 <td style={{ padding: '10px 14px', fontSize: 11.5,
-                             color: '#374151', maxWidth: 460, lineHeight: 1.5 }}>
+                             color: VAR.textoSecundario, maxWidth: 460, lineHeight: 1.5 }}>
                   {fu.define}
                 </td>
               </tr>

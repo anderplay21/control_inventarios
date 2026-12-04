@@ -18,7 +18,7 @@ import { apiClient as api } from '@/api/client'
 import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 
-import { COLOR_MODULO, PALETA } from '@/config/marca'
+import { COLOR_MODULO, PALETA, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const GF_COLOR = COLOR_MODULO
 const GF_LIGHT = PALETA.niebla
@@ -110,7 +110,7 @@ function TabRutinas() {
       {isLoading ? <CircularProgress /> : (
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: '#F3F4F6' }}>
+            <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
               <TableCell><b>Código</b></TableCell>
               <TableCell><b>Nombre</b></TableCell>
               <TableCell><b>Tipo</b></TableCell>
@@ -530,7 +530,7 @@ function TabAsignaciones() {
       {isLoading ? <CircularProgress /> : (
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: '#F3F4F6' }}>
+            <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
               <TableCell><b>Secuencia</b></TableCell>
               <TableCell><b>Vehículo / Grupo</b></TableCell>
               <TableCell><b>Tipo</b></TableCell>

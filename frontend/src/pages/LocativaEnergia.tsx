@@ -14,7 +14,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const ML_COLOR = COLOR_MODULO
 const ENERGIA_COLOR = COLOR_MODULO
@@ -247,7 +247,7 @@ export default function LocativaEnergia() {
                   <thead>
                     <tr style={{ borderBottom: '1px solid #E5E7EB' }}>
                       {['Medidor', 'Fecha', 'Lectura', 'Consumo período', 'Anómalo', 'Observaciones'].map(h => (
-                        <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 12, fontWeight: 700, color: '#6B7280' }}>{h}</th>
+                        <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 12, fontWeight: 700, color: VAR.textoSecundario }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -259,13 +259,13 @@ export default function LocativaEnergia() {
                         <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{l.lectura}</td>
                         <td style={{ padding: '10px 16px', fontSize: 13 }}>{l.consumo_periodo?.toFixed(2) ?? '—'}</td>
                         <td style={{ padding: '10px 16px' }}>
-                          {l.anomalo ? <Chip label="ANÓMALO" size="small" sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 700, fontSize: 11 }} /> : <Chip label="Normal" size="small" sx={{ bgcolor: '#F0FDF4', color: '#16A34A', fontSize: 11 }} />}
+                          {l.anomalo ? <Chip label="ANÓMALO" size="small" sx={{ bgcolor: VAR.peligroSuave, color: VAR.peligro, fontWeight: 700, fontSize: 11 }} /> : <Chip label="Normal" size="small" sx={{ bgcolor: VAR.exitoSuave, color: VAR.exito, fontSize: 11 }} />}
                         </td>
-                        <td style={{ padding: '10px 16px', fontSize: 12, color: '#6B7280' }}>{l.observaciones ?? '—'}</td>
+                        <td style={{ padding: '10px 16px', fontSize: 12, color: VAR.textoSecundario }}>{l.observaciones ?? '—'}</td>
                       </tr>
                     ))}
                     {lecturas.length === 0 && (
-                      <tr><td colSpan={6} style={{ textAlign: 'center', padding: 48, color: '#9CA3AF' }}>No hay lecturas registradas</td></tr>
+                      <tr><td colSpan={6} style={{ textAlign: 'center', padding: 48, color: VAR.textoTerciario }}>No hay lecturas registradas</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -280,7 +280,7 @@ export default function LocativaEnergia() {
               <Grid key={l.id} size={{ xs: 12, sm: 6 }}>
                 <Paper elevation={0} sx={{ border: '1px solid #FEE2E2', borderRadius: '14px', p: 2.5 }}>
                   <Stack direction="row" alignItems="center" spacing={1} mb={1}>
-                    <AlertaIcon sx={{ fontSize: 18, color: '#DC2626' }} />
+                    <AlertaIcon sx={{ fontSize: 18, color: VAR.peligro }} />
                     <Typography fontWeight={700} fontSize={14} color="#DC2626">Consumo anómalo detectado</Typography>
                   </Stack>
                   <Typography fontSize={13}>Medidor: <strong>{l.medidor_codigo ?? l.medidor_id}</strong></Typography>

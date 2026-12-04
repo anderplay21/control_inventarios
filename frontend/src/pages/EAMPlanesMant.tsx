@@ -26,7 +26,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const EAM_COLOR = COLOR_MODULO
 const EAM_DARK = COLOR_MODULO
@@ -249,7 +249,7 @@ function EditorDetalle({
           </Grid>
           <Grid size={{ xs: 3, sm: 1 }}>
             <IconButton size="small" onClick={() => setTareas(p => p.filter((_, j) => j !== i))}>
-              <DeleteForever sx={{ fontSize: 16, color: '#DC2626' }} />
+              <DeleteForever sx={{ fontSize: 16, color: VAR.peligro }} />
             </IconButton>
           </Grid>
         </Grid>
@@ -314,7 +314,7 @@ function EditorDetalle({
           <Grid size={{ xs: 1, sm: 0.5 }}>
             <IconButton size="small"
               onClick={() => setRepuestosPlan(p => p.filter((_, j) => j !== i))}>
-              <DeleteForever sx={{ fontSize: 16, color: '#DC2626' }} />
+              <DeleteForever sx={{ fontSize: 16, color: VAR.peligro }} />
             </IconButton>
           </Grid>
         </Grid>
@@ -602,22 +602,22 @@ export default function EAMPlanesMant() {
                       ) : (
                         <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
                           <Chip label={`${p.activos_cubiertos} activos`} size="small"
-                            sx={{ fontSize: 9, height: 18, bgcolor: '#F1F5F9' }} />
+                            sx={{ fontSize: 9, height: 18, bgcolor: VAR.fondoSutil }} />
                           {p.vencidas > 0 && (
                             <Chip label={`${p.vencidas} vencidas`} size="small" sx={{
                               fontSize: 9, height: 18, fontWeight: 700,
-                              bgcolor: '#DC262622', color: '#DC2626',
+                              bgcolor: '#DC262622', color: VAR.peligro,
                             }} />
                           )}
                           {p.proximas > 0 && (
                             <Chip label={`${p.proximas} próximas`} size="small" sx={{
                               fontSize: 9, height: 18, fontWeight: 700,
-                              bgcolor: '#F59E0B22', color: '#F59E0B',
+                              bgcolor: '#F59E0B22', color: VAR.alerta,
                             }} />
                           )}
                           {p.sin_ejecutar > 0 && (
                             <Chip label={`${p.sin_ejecutar} sin ejecutar`} size="small"
-                              sx={{ fontSize: 9, height: 18, bgcolor: '#F1F5F9', color: '#6B7280' }} />
+                              sx={{ fontSize: 9, height: 18, bgcolor: VAR.fondoSutil, color: VAR.textoSecundario }} />
                           )}
                         </Stack>
                       )}
@@ -633,7 +633,7 @@ export default function EAMPlanesMant() {
                         <IconButton size="small" onClick={() => {
                           if (window.confirm(`¿Eliminar la rutina "${p.nombre}"?`)) mutBorrar.mutate(p.id)
                         }}>
-                          <DeleteForever sx={{ fontSize: 14, color: '#DC2626' }} />
+                          <DeleteForever sx={{ fontSize: 14, color: VAR.peligro }} />
                         </IconButton>
                       </Stack>
                     </CardContent>
@@ -645,7 +645,7 @@ export default function EAMPlanesMant() {
             {/* Panel de cobertura: la misma rutina, activo por activo. */}
             {detalle && (
               <Box sx={{
-                width: 420, flexShrink: 0, bgcolor: '#fff', border: '1px solid #E5E7EB',
+                width: 420, flexShrink: 0, bgcolor: VAR.superficie, border: '1px solid #E5E7EB',
                 borderRadius: 2, p: 2.5,
               }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={1}>
@@ -735,7 +735,7 @@ export default function EAMPlanesMant() {
                   <Stack spacing={1}>
                     {coberturaDe(detalle.id).map(c => (
                       <Box key={c.activo_id} sx={{
-                        p: 1, borderRadius: 1, bgcolor: '#F8FAFC',
+                        p: 1, borderRadius: 1, bgcolor: VAR.fondoSutil,
                         borderLeft: `3px solid ${RUTINA_COLOR[c.estado_rutina]}`,
                       }}>
                         <Stack direction="row" justifyContent="space-between">
@@ -772,7 +772,7 @@ export default function EAMPlanesMant() {
             <Paper sx={{ bgcolor: 'transparent', overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ '& th': { borderColor: '#E5E7EB', color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
+                  <TableRow sx={{ '& th': { borderColor: VAR.divisor, color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
                     <TableCell>Estado</TableCell><TableCell>Activo</TableCell>
                     <TableCell>Rutina</TableCell><TableCell>Frecuencia</TableCell>
                     <TableCell>Última</TableCell><TableCell>Vence</TableCell>
@@ -784,7 +784,7 @@ export default function EAMPlanesMant() {
                     .filter(c => filtroEstado === 'Todos' || c.estado_rutina === filtroEstado)
                     .map(c => (
                       <TableRow key={`${c.plan_id}-${c.activo_id}`} hover
-                        sx={{ '& td': { borderColor: '#E5E7EB', fontSize: 12 } }}>
+                        sx={{ '& td': { borderColor: VAR.divisor, fontSize: 12 } }}>
                         <TableCell>
                           <Chip label={RUTINA_LABEL[c.estado_rutina]} size="small" sx={{
                             fontSize: 9, height: 18, fontWeight: 700,

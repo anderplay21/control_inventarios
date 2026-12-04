@@ -15,7 +15,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const GF_COLOR = COLOR_MODULO
 
@@ -174,7 +174,7 @@ export default function FlotaVehiculos() {
         <TextField
           placeholder="Buscar placa, marca, ciudad…" size="small" value={search}
           onChange={e => setSearch(e.target.value)}
-          InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: '#9CA3AF' }} /></InputAdornment> }}
+          InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment> }}
           sx={{ width: 260, '& .MuiOutlinedInput-root': { borderRadius: '10px', fontSize: 13 } }}
         />
       </Stack>
@@ -220,19 +220,19 @@ export default function FlotaVehiculos() {
                   <Stack direction="row" gap={0.25}>
                     <Tooltip title="Editar">
                       <IconButton size="small" onClick={() => openDialog(v)}>
-                        <EditIcon sx={{ fontSize: 15, color: '#9CA3AF' }} />
+                        <EditIcon sx={{ fontSize: 15, color: VAR.textoTerciario }} />
                       </IconButton>
                     </Tooltip>
                     {v.activo && (
                       <Tooltip title="Dar de baja">
                         <IconButton size="small" onClick={() => { setBajaDialog(v); setBajaForm({ fecha_baja: new Date().toISOString().split('T')[0], motivo_baja: '' }) }}>
-                          <InactiveIcon sx={{ fontSize: 15, color: '#F59E0B' }} />
+                          <InactiveIcon sx={{ fontSize: 15, color: VAR.alerta }} />
                         </IconButton>
                       </Tooltip>
                     )}
                     <Tooltip title="Eliminar">
                       <IconButton size="small" onClick={() => setDeleteConfirm(v)}>
-                        <DeleteIcon sx={{ fontSize: 15, color: '#EF4444' }} />
+                        <DeleteIcon sx={{ fontSize: 15, color: VAR.peligro }} />
                       </IconButton>
                     </Tooltip>
                   </Stack>

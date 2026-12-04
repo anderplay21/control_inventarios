@@ -23,7 +23,7 @@ import { apiClient as api } from '@/api/client'
 import { exportarExcel } from '@/utils/exportar'
 import { pedirPagina, useRetardado } from '@/utils/paginaServidor'
 import { FILTROS_VACIOS, FiltrosLlantasBarra, type FiltrosLlantas } from './FiltrosLlantas'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { BotonesEnviar } from '@/components/mensajeria/Mensajeria'
 
 const COLOR = COLOR_MODULO
@@ -104,7 +104,7 @@ function Controles({ f, onChange, dimensiones, dimension, onDimension, extra, ll
   llantas: FiltrosLlantas; onLlantas: (f: FiltrosLlantas) => void
 }) {
   return (
-    <Card sx={{ bgcolor: '#FFFFFF', mb: 2 }}>
+    <Card sx={{ bgcolor: VAR.superficie, mb: 2 }}>
       <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
         <Box mb={1.5}><FiltrosLlantasBarra alcance="TODAS" valor={llantas} onChange={onLlantas} /></Box>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems={{ md: 'center' }} flexWrap="wrap" useFlexGap>
@@ -138,11 +138,11 @@ function Controles({ f, onChange, dimensiones, dimension, onDimension, extra, ll
 
 function Indicador({ titulo, valor: v, detalle, ayuda }: { titulo: string; valor: string; detalle?: string; ayuda?: string }) {
   return (
-    <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+    <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
       <CardContent sx={{ py: 1.75, '&:last-child': { pb: 1.75 } }}>
         <Stack direction="row" alignItems="center" gap={0.5}>
           <Typography fontSize={11.5} fontWeight={700} color="#64748B" letterSpacing="0.04em">{titulo.toUpperCase()}</Typography>
-          {ayuda && <Tooltip title={ayuda}><InfoOutlined sx={{ fontSize: 14, color: '#94A3B8' }} /></Tooltip>}
+          {ayuda && <Tooltip title={ayuda}><InfoOutlined sx={{ fontSize: 14, color: VAR.textoTerciario }} /></Tooltip>}
         </Stack>
         <Typography fontSize={26} fontWeight={800} color="#0F172A" lineHeight={1.25} mt={0.5}>{v}</Typography>
         {detalle && <Typography fontSize={11.5} color="text.secondary">{detalle}</Typography>}
@@ -156,7 +156,7 @@ function TooltipGrupo({ active, payload, metrica }: any) {
   const g: Grupo = payload[0].payload
   const m = METRICAS[metrica as Metrica]
   return (
-    <Box sx={{ bgcolor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 1.5, p: 1.25, boxShadow: 2, minWidth: 190 }}>
+    <Box sx={{ bgcolor: VAR.superficie, border: '1px solid #E2E8F0', borderRadius: 1.5, p: 1.25, boxShadow: 2, minWidth: 190 }}>
       <Typography fontSize={12.5} fontWeight={700} mb={0.5}>{g.categoria}</Typography>
       <Typography fontSize={12}>{m.corto}: <b>{fmtMetrica(metrica, valor(g, metrica))}</b> {metrica !== 'cpk' ? m.unidad : ''}</Typography>
       {metrica === 'cpk' && g.cpk_min != null && (
@@ -182,7 +182,7 @@ function GraficoMetrica({ grupos, metrica, limite = 12 }: { grupos: Grupo[]; met
     <Box sx={{ width: '100%', height: 36 + datos.length * 30 }}>
       <ResponsiveContainer>
         <BarChart data={datos} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 4 }} barCategoryGap={6}>
-          <CartesianGrid horizontal={false} stroke="#F1F5F9" />
+          <CartesianGrid horizontal={false} stroke={VAR.divisor} />
           <XAxis type="number" dataKey={m.campo} tick={{ fontSize: 10.5, fill: '#64748B' }} axisLine={false} tickLine={false}
             tickFormatter={(v: number) => metrica === 'cpk' ? `$${fmt(v)}` : fmt(v)} />
           <YAxis type="category" dataKey="categoria" width={130} tick={{ fontSize: 11, fill: '#334155' }}
@@ -335,7 +335,7 @@ function TablaParque({ titulo, filas, minimo }: { titulo: string; filas: FilaPar
   const [todas, setTodas] = useState(false)
   const vista = todas ? filas : filas.slice(0, 8)
   return (
-    <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+    <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
       <CardContent sx={{ pb: 1 }}>
         <Typography fontWeight={700} fontSize={14}>A piso por {titulo}</Typography>
         <Typography fontSize={11.5} color="text.secondary">Llantas montadas, su profundidad y su I.R.</Typography>
@@ -456,7 +456,7 @@ export function TableroRendimiento({ desde, hasta }: { desde: string; hasta: str
       <ParqueMontado llantas={llantas} />
 
       {q.data && r && r.vidas > 0 && (
-        <Card sx={{ bgcolor: '#FFFFFF', mb: 2 }}>
+        <Card sx={{ bgcolor: VAR.superficie, mb: 2 }}>
           <CardContent>
             <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} flexWrap="wrap" mb={1}>
               <Box>
@@ -490,11 +490,11 @@ export function TableroRendimiento({ desde, hasta }: { desde: string; hasta: str
           <Grid container spacing={2} mb={2}>
             {(['cpk', 'km', 'km_mm'] as Metrica[]).map(m => (
               <Grid key={m} size={{ xs: 12, lg: 4 }}>
-                <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+                <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
                   <CardContent>
                     <Stack direction="row" alignItems="center" gap={0.5}>
                       <Typography fontWeight={700} fontSize={14}>{METRICAS[m].titulo}</Typography>
-                      <Tooltip title={METRICAS[m].ayuda}><InfoOutlined sx={{ fontSize: 15, color: '#94A3B8' }} /></Tooltip>
+                      <Tooltip title={METRICAS[m].ayuda}><InfoOutlined sx={{ fontSize: 15, color: VAR.textoTerciario }} /></Tooltip>
                     </Stack>
                     <Typography fontSize={11.5} color="text.secondary" mb={1}>
                       Por {titulo.toLowerCase()} · {METRICAS[m].unidad} · {METRICAS[m].menorEsMejor ? 'menor es mejor' : 'mayor es mejor'}
@@ -505,7 +505,7 @@ export function TableroRendimiento({ desde, hasta }: { desde: string; hasta: str
               </Grid>
             ))}
           </Grid>
-          <Card sx={{ bgcolor: '#FFFFFF' }}>
+          <Card sx={{ bgcolor: VAR.superficie }}>
             <CardContent sx={{ pb: 1 }}>
               <Typography fontWeight={700} fontSize={14}>Detalle por {titulo.toLowerCase()}</Typography>
               <Typography fontSize={11.5} color="text.secondary">
@@ -565,7 +565,7 @@ export function InformeMetrica({ metrica, desde, hasta }: { metrica: Metrica; de
             const peor = reales[reales.length - 1] ?? comp[comp.length - 1]
             return (
               <Grid key={d.clave} size={{ xs: 12, md: 6, xl: 4 }}>
-                <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+                <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
                   <CardContent>
                     <Stack direction="row" alignItems="flex-start" gap={1}>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -590,7 +590,7 @@ export function InformeMetrica({ metrica, desde, hasta }: { metrica: Metrica; de
       ) : (
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 5 }}>
-          <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+          <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
             <CardContent>
               <Typography fontWeight={700} fontSize={14}>{m.titulo} por {dim?.nombre.toLowerCase()}</Typography>
               <Typography fontSize={11.5} color="text.secondary" mb={1}>
@@ -601,7 +601,7 @@ export function InformeMetrica({ metrica, desde, hasta }: { metrica: Metrica; de
           </Card>
         </Grid>
         <Grid size={{ xs: 12, lg: 7 }}>
-          <Card sx={{ bgcolor: '#FFFFFF' }}>
+          <Card sx={{ bgcolor: VAR.superficie }}>
             <CardContent sx={{ pb: 1 }}>
               <Typography fontWeight={700} fontSize={14}>Clasificación</Typography>
               <Typography fontSize={11.5} color="text.secondary">
@@ -674,7 +674,7 @@ export function DetalleVidas({ desde, hasta }: { desde: string; hasta: string })
 
   return (
     <>
-      <Card sx={{ bgcolor: '#FFFFFF', mb: 2 }}>
+      <Card sx={{ bgcolor: VAR.superficie, mb: 2 }}>
         <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems={{ md: 'center' }}>
             <ToggleButtonGroup size="small" exclusive value={alcance} onChange={(_, v) => { if (v) { setAlcance(v); setPagina(0) } }}>
@@ -693,7 +693,7 @@ export function DetalleVidas({ desde, hasta }: { desde: string; hasta: string })
         </CardContent>
       </Card>
       {q.isFetching && <LinearProgress sx={{ mb: 1 }} />}
-      <Card sx={{ bgcolor: '#FFFFFF' }}>
+      <Card sx={{ bgcolor: VAR.superficie }}>
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>

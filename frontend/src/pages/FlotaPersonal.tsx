@@ -14,7 +14,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const GF_COLOR = COLOR_MODULO
 
@@ -168,12 +168,12 @@ export default function FlotaPersonal() {
                     <Stack direction="row" gap={0.25}>
                       <Tooltip title="Editar">
                         <IconButton size="small" onClick={() => openDialog(p)}>
-                          <EditIcon sx={{ fontSize: 15, color: '#9CA3AF' }} />
+                          <EditIcon sx={{ fontSize: 15, color: VAR.textoTerciario }} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Eliminar">
                         <IconButton size="small" onClick={() => setDeleteConfirm(p)}>
-                          <DeleteIcon sx={{ fontSize: 15, color: '#EF4444' }} />
+                          <DeleteIcon sx={{ fontSize: 15, color: VAR.peligro }} />
                         </IconButton>
                       </Tooltip>
                     </Stack>
@@ -181,12 +181,12 @@ export default function FlotaPersonal() {
 
                   <Stack gap={0.5} mt={1.5}>
                     <Stack direction="row" gap={0.75} alignItems="center">
-                      <BadgeIcon sx={{ fontSize: 12, color: '#9CA3AF' }} />
+                      <BadgeIcon sx={{ fontSize: 12, color: VAR.textoTerciario }} />
                       <Typography fontSize={12} color="text.secondary">{p.tipo_documento} {p.numero_documento}</Typography>
                     </Stack>
                     {p.telefono && (
                       <Stack direction="row" gap={0.75} alignItems="center">
-                        <PhoneIcon sx={{ fontSize: 12, color: '#9CA3AF' }} />
+                        <PhoneIcon sx={{ fontSize: 12, color: VAR.textoTerciario }} />
                         <Typography fontSize={12} color="text.secondary">{p.telefono}</Typography>
                       </Stack>
                     )}

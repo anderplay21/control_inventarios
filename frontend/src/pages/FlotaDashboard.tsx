@@ -20,7 +20,7 @@ import { useNavigate } from 'react-router-dom'
 import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const GF_COLOR = COLOR_MODULO
 
 interface KPIs {
@@ -153,7 +153,7 @@ export default function FlotaDashboard() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5 }}>
             <Stack direction="row" gap={1.5} alignItems="center" mb={1}>
-              <CombustibleIcon sx={{ fontSize: 18, color: '#F59E0B' }} />
+              <CombustibleIcon sx={{ fontSize: 18, color: VAR.alerta }} />
               <Typography fontSize={13} fontWeight={600}>Combustible — mes actual</Typography>
             </Stack>
             <Typography fontSize={24} fontWeight={800} color="#F59E0B">
@@ -167,7 +167,7 @@ export default function FlotaDashboard() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5 }}>
             <Stack direction="row" gap={1.5} alignItems="center" mb={1}>
-              <CostoIcon sx={{ fontSize: 18, color: '#EF4444' }} />
+              <CostoIcon sx={{ fontSize: 18, color: VAR.peligro }} />
               <Typography fontSize={13} fontWeight={600}>Mantenimiento — mes actual</Typography>
             </Stack>
             <Typography fontSize={24} fontWeight={800} color="#EF4444">
@@ -203,7 +203,7 @@ export default function FlotaDashboard() {
         <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
             <Stack direction="row" gap={1} alignItems="center">
-              <AlertaIcon sx={{ fontSize: 18, color: '#EF4444' }} />
+              <AlertaIcon sx={{ fontSize: 18, color: VAR.peligro }} />
               <Typography fontSize={14} fontWeight={700}>Alertas documentales</Typography>
             </Stack>
             <Button
@@ -241,7 +241,7 @@ export default function FlotaDashboard() {
 
       {alertas.length === 0 && (
         <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '14px', p: 3, textAlign: 'center' }}>
-          <OkIcon sx={{ fontSize: 40, color: '#1A1A1A', mb: 1 }} />
+          <OkIcon sx={{ fontSize: 40, color: VAR.textoPrincipal, mb: 1 }} />
           <Typography fontSize={14} color="text.secondary">
             Sin alertas documentales activas
           </Typography>

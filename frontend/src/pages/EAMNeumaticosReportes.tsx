@@ -23,7 +23,7 @@ import { ExportarTittanLite, TableroDesechoLite, TableroTittanLite } from '@/com
 import { PlanRecambio } from '@/components/eam/PlanRecambio'
 import { BotonesEnviar } from '@/components/mensajeria/Mensajeria'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const EAM_COLOR = COLOR_MODULO
 const EAM_DARK = COLOR_MODULO
 
@@ -329,8 +329,8 @@ export default function EAMNeumaticosReportes() {
       <Box sx={{ p: { xs: 2, md: 3 } }}>
         <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
           <Button onClick={() => navigate('/eam/neumaticos')} startIcon={<BackIcon />} size="small"
-            sx={{ color: '#64748B', textTransform: 'none', minWidth: 0 }}>Neumáticos</Button>
-          <Divider orientation="vertical" flexItem sx={{ borderColor: '#E5E7EB' }} />
+            sx={{ color: VAR.textoSecundario, textTransform: 'none', minWidth: 0 }}>Neumáticos</Button>
+          <Divider orientation="vertical" flexItem sx={{ borderColor: VAR.divisor }} />
           <Assessment sx={{ color: EAM_COLOR }} />
           <Box>
             <Typography variant="h5" fontWeight={800} color={EAM_DARK}>Informes de neumáticos</Typography>
@@ -352,7 +352,7 @@ export default function EAMNeumaticosReportes() {
                 <Card
                   onClick={() => setTipo(inf.id)}
                   sx={{
-                    cursor: 'pointer', height: '100%', bgcolor: '#FFFFFF',
+                    cursor: 'pointer', height: '100%', bgcolor: VAR.superficie,
                     border: activo ? `2px solid ${EAM_COLOR}` : '1px solid #E5E7EB',
                     boxShadow: activo ? `0 6px 20px ${alpha(EAM_COLOR, 0.2)}` : undefined,
                     transition: 'border-color .15s, box-shadow .15s',
@@ -374,7 +374,7 @@ export default function EAMNeumaticosReportes() {
         ))}
 
         {/* Periodo y filtros */}
-        <Card sx={{ bgcolor: '#FFFFFF', mb: 2 }}>
+        <Card sx={{ bgcolor: VAR.superficie, mb: 2 }}>
           <CardContent sx={{ py: 2, '&:last-child': { pb: 2 } }}>
             <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5} alignItems={{ lg: 'center' }} flexWrap="wrap" useFlexGap>
               <TextField size="small" type="date" label="Desde" value={desde}
@@ -406,7 +406,7 @@ export default function EAMNeumaticosReportes() {
               )}
               {(desde || hasta || vehId) && (
                 <Button size="small" onClick={() => { setDesde(''); setHasta(''); setVehId('') }}
-                  sx={{ textTransform: 'none', color: '#64748B' }}>Limpiar</Button>
+                  sx={{ textTransform: 'none', color: VAR.textoSecundario }}>Limpiar</Button>
               )}
               <Box flex={1} />
               {tipo === 'ESTADO_FLOTA' && (
@@ -474,7 +474,7 @@ export default function EAMNeumaticosReportes() {
               </Alert>
             )}
             {flota.map(v => (
-              <Card key={v.activo_id} sx={{ bgcolor: '#FFFFFF' }}>
+              <Card key={v.activo_id} sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1} mb={1.5}>
                     <Box>
@@ -550,7 +550,7 @@ export default function EAMNeumaticosReportes() {
           <Grid container spacing={2}>
             {Array.from(new Set(composicion.map(c => c.grupo))).map(grupo => (
               <Grid key={grupo} size={{ xs: 12, md: 6 }}>
-                <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+                <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
                   <CardContent>
                     <Typography fontWeight={700} mb={1}>{grupo}</Typography>
                     <Stack spacing={0.75}>
@@ -560,7 +560,7 @@ export default function EAMNeumaticosReportes() {
                             <Typography fontSize={12.5}>{c.valor}</Typography>
                             <Typography fontSize={12} fontWeight={700} color={EAM_DARK}>{c.cantidad} · {c.porcentaje}%</Typography>
                           </Stack>
-                          <Box sx={{ height: 6, bgcolor: '#F1F5F9', borderRadius: 3, overflow: 'hidden' }}>
+                          <Box sx={{ height: 6, bgcolor: VAR.fondoSutil, borderRadius: 3, overflow: 'hidden' }}>
                             <Box sx={{ width: `${c.porcentaje}%`, height: '100%', bgcolor: EAM_COLOR }} />
                           </Box>
                         </Box>
@@ -577,7 +577,7 @@ export default function EAMNeumaticosReportes() {
         )}
 
         {tipo === 'HISTORIAL' && (
-          <Card sx={{ bgcolor: '#FFFFFF' }}>
+          <Card sx={{ bgcolor: VAR.superficie }}>
             <Box sx={{ overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead>

@@ -43,7 +43,7 @@ import { SelectorResponsable } from '@/components/catalogo/SelectorResponsable'
 import { SelectorMotor } from '@/components/SelectorMotor'
 import { VehiculosCombinados } from '@/components/VehiculosCombinados'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const EAM_COLOR = COLOR_MODULO
 const EAM_DARK  = COLOR_MODULO
 
@@ -299,7 +299,7 @@ function Vista360({ activo, onBack, onVerOTs, onEditar, nombreTipo }: {
 
   if (!activo) {
     return (
-      <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 4, textAlign: 'center' }}>
+      <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 4, textAlign: 'center' }}>
         <Typography fontSize={13} color="#94A3B8" mb={2}>Selecciona un activo en el Portafolio para ver su hoja de vida.</Typography>
         <Button onClick={onBack} startIcon={<BackIcon />} sx={{ textTransform: 'none', color: EAM_COLOR }}>Ir al Portafolio</Button>
       </Paper>
@@ -348,7 +348,7 @@ function Vista360({ activo, onBack, onVerOTs, onEditar, nombreTipo }: {
       {/* Asset header */}
       <Paper
         elevation={0}
-        sx={{ bgcolor: '#FFFFFF', border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 2.5, mb: 2 }}
+        sx={{ bgcolor: VAR.superficie, border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 2.5, mb: 2 }}
       >
         <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
           <Stack direction="row" alignItems="center" spacing={1.5}>
@@ -356,11 +356,11 @@ function Vista360({ activo, onBack, onVerOTs, onEditar, nombreTipo }: {
               onClick={onBack}
               startIcon={<BackIcon />}
               size="small"
-              sx={{ color: '#64748B', textTransform: 'none', minWidth: 0 }}
+              sx={{ color: VAR.textoSecundario, textTransform: 'none', minWidth: 0 }}
             >
               Portafolio
             </Button>
-            <Divider orientation="vertical" flexItem sx={{ borderColor: '#E5E7EB' }} />
+            <Divider orientation="vertical" flexItem sx={{ borderColor: VAR.divisor }} />
             <Box sx={{ color: EAM_COLOR }}>{TIPO_ICON[familiaDe(activo.tipo_activo)]}</Box>
             <Box>
               <Typography fontSize={11} fontWeight={700} color="#64748B" letterSpacing="0.5px">
@@ -410,7 +410,7 @@ function Vista360({ activo, onBack, onVerOTs, onEditar, nombreTipo }: {
           <Grid key={k.label} size={{ xs: 6, sm: 4, md: 3 }}>
             <Paper
               elevation={0}
-              sx={{ bgcolor: '#FFFFFF', border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '12px', p: 2, textAlign: 'center' }}
+              sx={{ bgcolor: VAR.superficie, border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '12px', p: 2, textAlign: 'center' }}
             >
               <Typography fontSize={20} fontWeight={900} color={k.color} lineHeight={1.1} noWrap>
                 {k.value}
@@ -426,7 +426,7 @@ function Vista360({ activo, onBack, onVerOTs, onEditar, nombreTipo }: {
       {/* Ficha técnica */}
       <Paper
         elevation={0}
-        sx={{ bgcolor: '#FFFFFF', border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 2.5, mb: 2 }}
+        sx={{ bgcolor: VAR.superficie, border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 2.5, mb: 2 }}
       >
         <Stack direction="row" alignItems="center" spacing={1} mb={2}>
           <MetricIcon sx={{ fontSize: 16, color: EAM_COLOR }} />
@@ -451,7 +451,7 @@ function Vista360({ activo, onBack, onVerOTs, onEditar, nombreTipo }: {
         <Grid size={{ xs: 12, md: 7 }}>
           <Paper
             elevation={0}
-            sx={{ bgcolor: '#FFFFFF', border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 2.5 }}
+            sx={{ bgcolor: VAR.superficie, border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 2.5 }}
           >
             <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
               <Typography fontWeight={700} fontSize={14} color="text.primary">
@@ -465,7 +465,7 @@ function Vista360({ activo, onBack, onVerOTs, onEditar, nombreTipo }: {
               {ots.map((ot) => (
                 <Box
                   key={ot.id}
-                  sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.25, borderRadius: '10px', bgcolor: '#F8FAFC', border: '1px solid #E5E7EB' }}
+                  sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.25, borderRadius: '10px', bgcolor: VAR.fondoSutil, border: '1px solid #E5E7EB' }}
                 >
                   <Box flex={1} minWidth={0}>
                     <Stack direction="row" alignItems="center" spacing={1} mb={0.25}>
@@ -478,7 +478,7 @@ function Vista360({ activo, onBack, onVerOTs, onEditar, nombreTipo }: {
                         />
                       )}
                       {ot.estado && (
-                        <Chip label={ot.estado} size="small" sx={{ bgcolor: '#E2E8F0', color: '#475569', fontWeight: 700, fontSize: 9, height: 18 }} />
+                        <Chip label={ot.estado} size="small" sx={{ bgcolor: '#E2E8F0', color: VAR.textoSecundario, fontWeight: 700, fontSize: 9, height: 18 }} />
                       )}
                     </Stack>
                     <Typography fontSize={12} color="#64748B" noWrap>{ot.descripcion ?? '—'}</Typography>
@@ -503,7 +503,7 @@ function Vista360({ activo, onBack, onVerOTs, onEditar, nombreTipo }: {
           <Stack spacing={2}>
             <Paper
               elevation={0}
-              sx={{ bgcolor: '#FFFFFF', border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 2.5 }}
+              sx={{ bgcolor: VAR.superficie, border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 2.5 }}
             >
               <Stack direction="row" alignItems="center" spacing={1} mb={2}>
                 <ComponenteIcon sx={{ fontSize: 16, color: EAM_COLOR }} />
@@ -767,7 +767,7 @@ function ActivoDialog({
         </Grid>
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onClose} sx={{ color: '#64748B' }}>Cancelar</Button>
+        <Button onClick={onClose} sx={{ color: VAR.textoSecundario }}>Cancelar</Button>
         <Button
           variant="contained"
           // Al crear no se exigen: el backend genera el código y compone el
@@ -952,7 +952,7 @@ export default function EAMActivos() {
                 size="small" placeholder="Buscar código, nombre o ubicación…" value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 sx={{ minWidth: 260, flex: 1 }}
-                InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: '#94A3B8' }} /></InputAdornment> }}
+                InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment> }}
               />
               <TextField
                 select size="small" label="Tipo de activo" value={filterTipo}
@@ -999,7 +999,7 @@ export default function EAMActivos() {
             <Paper
               data-tour="eam.activos-lista"
               elevation={0}
-              sx={{ bgcolor: '#FFFFFF', border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', overflow: 'hidden' }}
+              sx={{ bgcolor: VAR.superficie, border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', overflow: 'hidden' }}
             >
               {/* Header */}
               <Box
@@ -1056,7 +1056,7 @@ export default function EAMActivos() {
                     <IconButton
                       size="small"
                       onClick={(e) => { e.stopPropagation(); setMenuFila({ anchor: e.currentTarget, activo }) }}
-                      sx={{ color: '#94A3B8', '&:hover': { color: EAM_COLOR } }}
+                      sx={{ color: VAR.textoTerciario, '&:hover': { color: EAM_COLOR } }}
                     >
                       <MoreIcon sx={{ fontSize: 18 }} />
                     </IconButton>
@@ -1092,7 +1092,7 @@ export default function EAMActivos() {
         {tab === 2 && (
           <Paper
             elevation={0}
-            sx={{ bgcolor: '#FFFFFF', border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 2.5 }}
+            sx={{ bgcolor: VAR.superficie, border: `1px solid rgba(47, 111, 235, 0.25)`, borderRadius: '14px', p: 2.5 }}
           >
             <Stack direction="row" alignItems="center" spacing={1} mb={2}>
               <PlaceIcon sx={{ fontSize: 18, color: EAM_COLOR }} />
@@ -1136,7 +1136,7 @@ export default function EAMActivos() {
             </Box>,
             <Divider key="d1" />,
             <MenuItem key="ver" onClick={() => { openActivo(menuFila.activo); setMenuFila(null) }}>
-              <ListItemIcon><VerIcon sx={{ fontSize: 18, color: '#3B82F6' }} /></ListItemIcon>
+              <ListItemIcon><VerIcon sx={{ fontSize: 18, color: VAR.informacion }} /></ListItemIcon>
               <ListItemText primaryTypographyProps={{ fontSize: 13 }}>Ver hoja de vida 360°</ListItemText>
             </MenuItem>,
             <MenuItem key="edit" onClick={() => abrirEditar(menuFila.activo)}>
@@ -1168,8 +1168,8 @@ export default function EAMActivos() {
               </MenuItem>
             )),
             <Divider key="d3" />,
-            <MenuItem key="del" onClick={() => { setAEliminar(menuFila.activo); setMenuFila(null) }} sx={{ color: '#DC2626' }}>
-              <ListItemIcon><DeleteIcon sx={{ fontSize: 18, color: '#DC2626' }} /></ListItemIcon>
+            <MenuItem key="del" onClick={() => { setAEliminar(menuFila.activo); setMenuFila(null) }} sx={{ color: VAR.peligro }}>
+              <ListItemIcon><DeleteIcon sx={{ fontSize: 18, color: VAR.peligro }} /></ListItemIcon>
               <ListItemText primaryTypographyProps={{ fontSize: 13 }}>Eliminar activo</ListItemText>
             </MenuItem>,
           ]}
@@ -1200,7 +1200,7 @@ export default function EAMActivos() {
             </Typography>
           </DialogContent>
           <DialogActions sx={{ px: 3, py: 2 }}>
-            <Button onClick={() => setAEliminar(null)} sx={{ color: '#64748B' }}>Cancelar</Button>
+            <Button onClick={() => setAEliminar(null)} sx={{ color: VAR.textoSecundario }}>Cancelar</Button>
             <Button
               variant="contained" color="error" disabled={mutEliminar.isPending}
               onClick={() => aEliminar && mutEliminar.mutate(aEliminar.id)}

@@ -32,7 +32,7 @@ import { CausaRaizOT } from '@/components/eam/CausaRaizOT'
 import { apiClient as api } from '@/api/client'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const EAM_COLOR = COLOR_MODULO
 const EAM_DARK = COLOR_MODULO
@@ -463,7 +463,7 @@ function EditorLineas({
               </Grid>
               <Grid size={{ xs: 3, sm: 1 }}>
                 <IconButton size="small" onClick={() => setTs(p => p.filter((_, j) => j !== i))}>
-                  <DeleteForever sx={{ fontSize: 16, color: '#DC2626' }} />
+                  <DeleteForever sx={{ fontSize: 16, color: VAR.peligro }} />
                 </IconButton>
               </Grid>
             </Grid>
@@ -548,7 +548,7 @@ function EditorLineas({
             </Grid>
             <Grid size={{ xs: 1, sm: 0.5 }}>
               <IconButton size="small" onClick={() => setRs(p => p.filter((_, j) => j !== i))}>
-                <DeleteForever sx={{ fontSize: 16, color: '#DC2626' }} />
+                <DeleteForever sx={{ fontSize: 16, color: VAR.peligro }} />
               </IconButton>
             </Grid>
           </Grid>
@@ -1250,7 +1250,7 @@ export default function EAMOrdenesTrabajo() {
             <Paper sx={{ bgcolor: 'transparent', overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ '& th': { borderColor: '#E5E7EB', color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
+                  <TableRow sx={{ '& th': { borderColor: VAR.divisor, color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
                     <TableCell>OT</TableCell><TableCell>Activo</TableCell>
                     <TableCell>Tipo</TableCell><TableCell>Prioridad</TableCell>
                     <TableCell>Estado</TableCell><TableCell>Responsable</TableCell>
@@ -1261,7 +1261,7 @@ export default function EAMOrdenesTrabajo() {
                 </TableHead>
                 <TableBody>
                   {filtradas.map(ot => (
-                    <TableRow key={ot.id} hover sx={{ '& td': { borderColor: '#E5E7EB', fontSize: 12 } }}>
+                    <TableRow key={ot.id} hover sx={{ '& td': { borderColor: VAR.divisor, fontSize: 12 } }}>
                       <TableCell>
                         <Typography sx={{ fontSize: 11, fontFamily: 'monospace', color: EAM_DARK, fontWeight: 700 }}>
                           {ot.numero}
@@ -1302,7 +1302,7 @@ export default function EAMOrdenesTrabajo() {
                         <IconButton size="small" onClick={() => {
                           if (window.confirm(`¿Eliminar la ${ot.numero}?`)) mutBorrar.mutate(ot.id)
                         }}>
-                          <DeleteForever sx={{ fontSize: 14, color: '#DC2626' }} />
+                          <DeleteForever sx={{ fontSize: 14, color: VAR.peligro }} />
                         </IconButton>
                       </TableCell>
                     </TableRow>

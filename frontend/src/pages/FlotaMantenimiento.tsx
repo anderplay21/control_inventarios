@@ -15,7 +15,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const GF_COLOR = COLOR_MODULO
 
@@ -253,12 +253,12 @@ export default function FlotaMantenimiento() {
                     )}
                     <Tooltip title="Cambiar estado">
                       <IconButton size="small" onClick={() => { setEstadoDialog(orden); setNuevoEstado(orden.estado) }}>
-                        <EditIcon sx={{ fontSize: 15, color: '#9CA3AF' }} />
+                        <EditIcon sx={{ fontSize: 15, color: VAR.textoTerciario }} />
                       </IconButton>
                     </Tooltip>
                     <Tooltip title="Eliminar">
                       <IconButton size="small" onClick={() => setDeleteConfirm(orden)}>
-                        <DeleteIcon sx={{ fontSize: 15, color: '#EF4444' }} />
+                        <DeleteIcon sx={{ fontSize: 15, color: VAR.peligro }} />
                       </IconButton>
                     </Tooltip>
                   </Stack>
@@ -375,7 +375,7 @@ export default function FlotaMantenimiento() {
               {/* Columna derecha */}
               <Grid size={{ xs: 12, md: 6 }}>
                 <Stack gap={2} height="100%">
-                  <Box sx={{ p: 2, border: '1px solid #E5E7EB', borderRadius: '10px', bgcolor: '#F9FAFB', flex: 1 }}>
+                  <Box sx={{ p: 2, border: '1px solid #E5E7EB', borderRadius: '10px', bgcolor: VAR.fondoSutil, flex: 1 }}>
                     <Typography fontSize={11} fontWeight={600} color="text.secondary" mb={1} textTransform="uppercase" letterSpacing="0.05em">
                       Estado inicial
                     </Typography>
@@ -444,7 +444,7 @@ export default function FlotaMantenimiento() {
                       <Grid size={2} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         {trabajos.length > 1 && (
                           <IconButton size="small" onClick={() => setTrabajos(ts => ts.filter((_, j) => j !== i))}>
-                            <DeleteIcon sx={{ fontSize: 16, color: '#EF4444' }} />
+                            <DeleteIcon sx={{ fontSize: 16, color: VAR.peligro }} />
                           </IconButton>
                         )}
                       </Grid>
@@ -510,7 +510,7 @@ export default function FlotaMantenimiento() {
                         <Grid size={1} sx={{ display: 'flex', alignItems: 'center' }}>
                           {repuestoItems.length > 1 && (
                             <IconButton size="small" onClick={() => setRepuestoItems(rs => rs.filter((_, j) => j !== i))}>
-                              <DeleteIcon sx={{ fontSize: 16, color: '#EF4444' }} />
+                              <DeleteIcon sx={{ fontSize: 16, color: VAR.peligro }} />
                             </IconButton>
                           )}
                         </Grid>

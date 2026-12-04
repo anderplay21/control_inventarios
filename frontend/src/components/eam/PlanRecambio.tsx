@@ -25,6 +25,7 @@ import {
 import { apiClient as api } from '@/api/client'
 import { mensajeDeError } from '@/utils/errorApi'
 import { BotonesEnviar } from '@/components/mensajeria/Mensajeria'
+import { VAR } from '@/config/marca'
 
 const B = '/eam/neumaticos/proyeccion'
 const EJES = ['Direccional', 'Tracción', 'Libre', 'Sin dato de eje'] as const
@@ -93,10 +94,10 @@ export function ConfigProyeccion() {
     onError: (e: any) => toast.error(mensajeDeError(e)),
   })
   return (
-    <Card sx={{ bgcolor: '#FFFFFF' }}>
+    <Card sx={{ bgcolor: VAR.superficie }}>
       <CardContent>
         <Stack direction="row" alignItems="center" gap={1} mb={0.5}>
-          <EventRepeat sx={{ color: '#2563EB' }} /><Typography fontWeight={700}>Proyección de kilometraje y plan de recambio</Typography>
+          <EventRepeat sx={{ color: VAR.informacion }} /><Typography fontWeight={700}>Proyección de kilometraje y plan de recambio</Typography>
         </Stack>
         <Typography variant="caption" color="text.secondary" display="block" mb={1.5}>
           Proyección = km recorridos + km/mm × mm útiles que le quedan. Los mm útiles son los utilizables de la llanta
@@ -229,7 +230,7 @@ export function PlanRecambio() {
                 </TableRow></TableHead>
                 <TableBody>
                   {data.plan.meses.map(m => (
-                    <TableRow key={m.mes} sx={m.mes === 'Vencidas' ? { bgcolor: '#FEF2F2' } : undefined}>
+                    <TableRow key={m.mes} sx={m.mes === 'Vencidas' ? { bgcolor: VAR.peligroSuave } : undefined}>
                       <TableCell sx={{ fontWeight: 700 }}>{nombreMes(m.mes)}</TableCell>
                       {EJES.map(e => <TableCell key={e} align="right">{m.por_eje[e] ? n(m.por_eje[e]) : '—'}</TableCell>)}
                       <TableCell align="right" sx={{ fontWeight: 800 }}>{n(m.total)}</TableCell>
@@ -278,7 +279,7 @@ export function PlanRecambio() {
                   <TableCell key={h} sx={{ fontWeight: 700, fontSize: 11.5 }}>{h}</TableCell>)}</TableRow></TableHead>
                 <TableBody>
                   {data.llantas.slice(pagina * 50, pagina * 50 + 50).map((p, i) => (
-                    <TableRow key={`${p.codigo}-${i}`} sx={p.dias_restantes != null && p.dias_restantes <= 0 ? { bgcolor: '#FEF2F2' } : undefined}>
+                    <TableRow key={`${p.codigo}-${i}`} sx={p.dias_restantes != null && p.dias_restantes <= 0 ? { bgcolor: VAR.peligroSuave } : undefined}>
                       <TableCell>{p.fecha_cambio ? new Date(`${p.fecha_cambio}T12:00:00`).toLocaleDateString('es-CO') : '—'}</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>{p.placa}</TableCell>
                       <TableCell>{p.posicion}</TableCell>

@@ -18,7 +18,7 @@ import { apiClient as api } from '@/api/client'
 import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const GF_COLOR = COLOR_MODULO
 
@@ -136,7 +136,7 @@ function TabFMEA() {
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 1100 }}>
             <TableHead>
-              <TableRow sx={{ bgcolor: '#F3F4F6' }}>
+              <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                 <TableCell><b>Sistema</b></TableCell>
                 <TableCell><b>Modo de Falla</b></TableCell>
                 <TableCell><b>Efecto</b></TableCell>
@@ -240,7 +240,7 @@ function FMEADialog({ open, editing, tiposVehiculo, rutinas, onClose, onSave, lo
           </Grid>
 
           <Grid size={{ xs: 12 }}>
-            <Paper sx={{ p: 2, bgcolor: '#F0FDF4', border: `1px solid ${GF_COLOR}30` }}>
+            <Paper sx={{ p: 2, bgcolor: VAR.exitoSuave, border: `1px solid ${GF_COLOR}30` }}>
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
                 <Box sx={{ flex: 1, minWidth: 140 }}>
                   <Typography variant="caption" fontWeight={700} color={GF_COLOR}>Severidad (S)</Typography>
@@ -339,7 +339,7 @@ function TabCBM() {
       {isLoading ? <CircularProgress /> : (
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: '#F3F4F6' }}>
+            <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
               <TableCell><b>Parámetro</b></TableCell>
               <TableCell><b>Vehículo / Tipo</b></TableCell>
               <TableCell align="center"><b>Dirección</b></TableCell>
@@ -364,10 +364,10 @@ function TabCBM() {
                   {u.direccion === 'MAYOR' ? <ArrowUpward fontSize="small" color="error" /> : <ArrowDownward fontSize="small" color="primary" />}
                 </TableCell>
                 <TableCell align="right">
-                  <Typography sx={{ color: '#f59e0b', fontWeight: 700 }}>{u.umbral_advertencia ?? '—'}</Typography>
+                  <Typography sx={{ color: VAR.alerta, fontWeight: 700 }}>{u.umbral_advertencia ?? '—'}</Typography>
                 </TableCell>
                 <TableCell align="right">
-                  <Typography sx={{ color: '#ef4444', fontWeight: 700 }}>{u.umbral_critico ?? '—'}</Typography>
+                  <Typography sx={{ color: VAR.peligro, fontWeight: 700 }}>{u.umbral_critico ?? '—'}</Typography>
                 </TableCell>
                 <TableCell><Typography variant="caption">{u.unidad}</Typography></TableCell>
                 <TableCell>
@@ -429,10 +429,10 @@ function CBMDialog({ open, editing, vehiculos, tiposVehiculo, rutinas, onClose, 
             <TextField fullWidth size="small" label="Descripción" value={form.descripcion} onChange={e => set('descripcion', e.target.value)} />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <TextField fullWidth size="small" label="Umbral advertencia" type="number" value={form.umbral_advertencia} onChange={e => set('umbral_advertencia', e.target.value)} InputProps={{ sx: { color: '#f59e0b' } }} />
+            <TextField fullWidth size="small" label="Umbral advertencia" type="number" value={form.umbral_advertencia} onChange={e => set('umbral_advertencia', e.target.value)} InputProps={{ sx: { color: VAR.alerta } }} />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <TextField fullWidth size="small" label="Umbral crítico" type="number" value={form.umbral_critico} onChange={e => set('umbral_critico', e.target.value)} InputProps={{ sx: { color: '#ef4444' } }} />
+            <TextField fullWidth size="small" label="Umbral crítico" type="number" value={form.umbral_critico} onChange={e => set('umbral_critico', e.target.value)} InputProps={{ sx: { color: VAR.peligro } }} />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
             <FormControl fullWidth size="small">
@@ -490,7 +490,7 @@ function TabProximos() {
   return (
     <Box>
       <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Card sx={{ minWidth: 140, bgcolor: '#FEF2F2', border: '1px solid #fca5a5' }}>
+        <Card sx={{ minWidth: 140, bgcolor: VAR.peligroSuave, border: '1px solid #fca5a5' }}>
           <CardContent sx={{ py: 1, px: 2, '&:last-child': { pb: 1 } }}>
             <Typography variant="h4" fontWeight={900} color="error">{vencidos.length}</Typography>
             <Typography variant="caption" color="error.dark">Vencidos</Typography>
@@ -502,10 +502,10 @@ function TabProximos() {
             <Typography variant="caption" sx={{ color: '#c2410c' }}>Próximos críticos</Typography>
           </CardContent>
         </Card>
-        <Card sx={{ minWidth: 140, bgcolor: '#F0FDF4', border: '1px solid #86efac' }}>
+        <Card sx={{ minWidth: 140, bgcolor: VAR.exitoSuave, border: '1px solid #86efac' }}>
           <CardContent sx={{ py: 1, px: 2, '&:last-child': { pb: 1 } }}>
             <Typography variant="h4" fontWeight={900} sx={{ color: '#22c55e' }}>{proximos.length - vencidos.length - criticos.length}</Typography>
-            <Typography variant="caption" sx={{ color: '#15803d' }}>Al día</Typography>
+            <Typography variant="caption" sx={{ color: VAR.exitoTexto }}>Al día</Typography>
           </CardContent>
         </Card>
         <Box sx={{ flex: 1 }} />
@@ -516,7 +516,7 @@ function TabProximos() {
       {isLoading ? <CircularProgress /> : (
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: '#F3F4F6' }}>
+            <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
               <TableCell><b>Vehículo</b></TableCell>
               <TableCell><b>Rutina</b></TableCell>
               <TableCell><b>Secuencia</b></TableCell>

@@ -32,7 +32,7 @@ import { SelectorCatalogoLlanta, SELECCION_VACIA } from '@/components/SelectorCa
 import type { SeleccionCatalogo } from '@/components/SelectorCatalogoLlanta'
 import type { VehiculoCombinado } from '@/components/VehiculosCombinados'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 import { pedirPagina, useRetardado } from '@/utils/paginaServidor'
 import { FILTROS_VACIOS, FiltrosLlantasBarra, type FiltrosLlantas } from '@/components/eam/FiltrosLlantas'
@@ -1788,7 +1788,7 @@ export default function EAMNeumaticos() {
       onDragEnd={() => setDraggedTire(null)}
       sx={{
         p: compact ? 1 : 1.25, borderRadius: 2, border: '1px solid', borderColor: alpha(EAM_COLOR, 0.35),
-        bgcolor: '#FFFFFF', cursor: 'grab', '&:active': { cursor: 'grabbing' },
+        bgcolor: VAR.superficie, cursor: 'grab', '&:active': { cursor: 'grabbing' },
         boxShadow: '0 1px 3px rgba(0,0,0,0.06)', '&:hover': { borderColor: EAM_COLOR },
       }}
     >
@@ -1926,7 +1926,7 @@ export default function EAMNeumaticos() {
           {!algunDialogoAbierto && <>
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, md: 8 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack gap={1.25} mb={2}>
                     <Stack direction="row" gap={1} alignItems="flex-start" flexWrap="wrap">
@@ -1972,7 +1972,7 @@ export default function EAMNeumaticos() {
                                   />
                                 )}
                                 {v.activo_id && activosConAlerta.has(v.activo_id) && (
-                                  <NotificationsActive sx={{ fontSize: 14, color: '#DC2626' }} />
+                                  <NotificationsActive sx={{ fontSize: 14, color: VAR.peligro }} />
                                 )}
                               </Stack>
                             </Box>
@@ -2024,7 +2024,7 @@ export default function EAMNeumaticos() {
                               textTransform: 'none',
                               ...(modoRotacion
                                 ? { bgcolor: '#7C3AED', '&:hover': { bgcolor: '#6D28D9' } }
-                                : { color: '#7C3AED', borderColor: alpha('#7C3AED', 0.5) }),
+                                : { color: VAR.cat[3], borderColor: alpha('#7C3AED', 0.5) }),
                             }}
                           >
                             {modoRotacion ? 'Cancelar rotación' : 'Rotar llantas'}
@@ -2098,7 +2098,7 @@ export default function EAMNeumaticos() {
                           }}
                         >
                           <Stack direction="row" alignItems="center" gap={1} mb={1} flexWrap="wrap">
-                            <SwapIcon sx={{ fontSize: 18, color: '#7C3AED' }} />
+                            <SwapIcon sx={{ fontSize: 18, color: VAR.cat[3] }} />
                             <Typography fontSize={13} fontWeight={700}>Almacén de rotación</Typography>
                             <Typography fontSize={11} color="text.secondary" sx={{ flex: 1 }}>
                               Arrastre acá las llantas que va a rotar y luego llévelas una por una a
@@ -2141,13 +2141,13 @@ export default function EAMNeumaticos() {
                                     onDragEnd={() => setDraggedTire(null)}
                                     sx={{
                                       minWidth: 132, p: 1, borderRadius: 2, flexShrink: 0,
-                                      border: '1px solid #7C3AED', bgcolor: '#FFFFFF',
+                                      border: '1px solid #7C3AED', bgcolor: VAR.superficie,
                                       cursor: 'grab', '&:active': { cursor: 'grabbing' },
                                       opacity: draggedTire?.id === n.id ? 0.5 : 1,
                                     }}
                                   >
                                     <Stack direction="row" alignItems="center" gap={0.75}>
-                                      <TireRepair sx={{ fontSize: 17, color: '#7C3AED' }} />
+                                      <TireRepair sx={{ fontSize: 17, color: VAR.cat[3] }} />
                                       <Box sx={{ minWidth: 0 }}>
                                         <Typography fontSize={12} fontWeight={700} noWrap>{n.codigo}</Typography>
                                         <Typography fontSize={9.5} color="text.secondary" noWrap>
@@ -2225,7 +2225,7 @@ export default function EAMNeumaticos() {
                                   sx={{
                                     minWidth: 148, p: 1, borderRadius: 2, flexShrink: 0,
                                     border: '1px solid', borderColor: draggedTire?.id === n.id ? EAM_COLOR : alpha(EAM_COLOR, 0.35),
-                                    bgcolor: '#FFFFFF', cursor: 'grab', '&:active': { cursor: 'grabbing' },
+                                    bgcolor: VAR.superficie, cursor: 'grab', '&:active': { cursor: 'grabbing' },
                                     opacity: draggedTire?.id === n.id ? 0.5 : 1,
                                   }}
                                 >
@@ -2252,7 +2252,7 @@ export default function EAMNeumaticos() {
                         </Box>
                       )}
                       {/* Diagrama tipo camión (vista superior) */}
-                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 2, bgcolor: '#FFFFFF', borderRadius: 3, border: '1px solid #E5E7EB' }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 2, bgcolor: VAR.superficie, borderRadius: 3, border: '1px solid #E5E7EB' }}>
                         {/* Cabina / frente */}
                         <Box sx={{ width: 130, height: 44, bgcolor: alpha(EAM_COLOR, 0.14), border: `2px solid ${EAM_COLOR}`, borderRadius: '16px 16px 6px 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 0.5 }}>
                           <Typography fontSize={10} fontWeight={800} color={EAM_DARK} letterSpacing="0.06em">FRENTE / CABINA</Typography>
@@ -2293,7 +2293,7 @@ export default function EAMNeumaticos() {
             {/* Panel bodega / disponibles */}
             <Grid size={{ xs: 12, md: 4 }}>
               <Card
-                sx={{ bgcolor: '#FFFFFF', borderTop: `3px solid ${EAM_COLOR}` }}
+                sx={{ bgcolor: VAR.superficie, borderTop: `3px solid ${EAM_COLOR}` }}
                 onDragOver={(e) => { e.preventDefault(); setOverSlot('BODEGA') }}
                 onDragLeave={() => setOverSlot('')}
                 onDrop={e => { e.preventDefault(); soltarEnBodega() }}
@@ -2395,7 +2395,7 @@ export default function EAMNeumaticos() {
           </Grid>
 
           {veh && veh.numero_ejes && (
-            <Card sx={{ bgcolor: '#FFFFFF' }}>
+            <Card sx={{ bgcolor: VAR.superficie }}>
               <CardContent>
                 <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1.5} mb={2} flexWrap="wrap">
                   <Stack direction="row" alignItems="center" gap={1}>
@@ -2413,7 +2413,7 @@ export default function EAMNeumaticos() {
                 </Stack>
 
                 {/* Ficha del vehículo */}
-                <Box sx={{ bgcolor: '#F8FAFC', borderRadius: 2, p: 2, mb: 2 }}>
+                <Box sx={{ bgcolor: VAR.fondoSutil, borderRadius: 2, p: 2, mb: 2 }}>
                   <Grid container spacing={2}>
                     {[
                       ['Vehículo', `${veh.codigo}${veh.placa ? ` · ${veh.placa}` : ''}`],
@@ -2452,7 +2452,7 @@ export default function EAMNeumaticos() {
                             </TableCell>
                             <TableCell sx={{ fontWeight: 700 }}>
                               {t?.codigo ?? '—'}
-                              {t?.orientacion === 'INVERTIDA' && <Tooltip title="Montaje invertido (volteada)"><Chip size="small" label="⇅" sx={{ ml: 0.5, height: 16, fontSize: 10, bgcolor: alpha('#7C3AED', 0.12), color: '#7C3AED' }} /></Tooltip>}
+                              {t?.orientacion === 'INVERTIDA' && <Tooltip title="Montaje invertido (volteada)"><Chip size="small" label="⇅" sx={{ ml: 0.5, height: 16, fontSize: 10, bgcolor: alpha('#7C3AED', 0.12), color: VAR.cat[3] }} /></Tooltip>}
                             </TableCell>
                             <TableCell>{t ? `${t.marca ?? ''} ${t.medida ?? ''}`.trim() || '—' : <Typography fontSize={12} color="text.secondary">Vacía</Typography>}</TableCell>
                             <TableCell>{t?.tipo_uso ?? t?.tipo ?? '—'}</TableCell>
@@ -2465,11 +2465,11 @@ export default function EAMNeumaticos() {
                               {t && (
                                 <Stack direction="row" gap={0.25}>
                                   <Tooltip title="Crear inspección"><IconButton size="small" onClick={() => { setInspForm({ ...EMPTY_INSP, km_odometro: veh.odometro_actual != null ? String(veh.odometro_actual) : '' }); setInspDialog(t) }} sx={{ color: EAM_COLOR }}><Straighten sx={{ fontSize: 17 }} /></IconButton></Tooltip>
-                                  <Tooltip title="Rotar (intercambiar posición)"><IconButton size="small" onClick={() => { setRotTarget(''); setRotDialog(t) }} sx={{ color: '#D97706' }}><SwapIcon sx={{ fontSize: 17 }} /></IconButton></Tooltip>
-                                  <Tooltip title="Rotación en el rin (misma posición)"><IconButton size="small" onClick={() => { setRotRinForm({ fecha: nowLocal(), km_odometro: veh.odometro_actual != null ? String(veh.odometro_actual) : '', tecnico: '', observaciones: '' }); setRotRinDialog(t) }} sx={{ color: '#D97706' }}><Autorenew sx={{ fontSize: 17 }} /></IconButton></Tooltip>
-                                  <Tooltip title={dualPos ? 'Voltear (invertir interno↔externo)' : 'El volteo aplica a llantas duales'}><span><IconButton size="small" disabled={!dualPos} onClick={() => setVoltearDialog(t)} sx={{ color: '#7C3AED' }}><Autorenew sx={{ fontSize: 17 }} /></IconButton></span></Tooltip>
-                                  <Tooltip title="Gráfica / historial"><IconButton size="small" onClick={() => setChartTire(t)} sx={{ color: '#2563EB' }}><ShowChart sx={{ fontSize: 17 }} /></IconButton></Tooltip>
-                                  <Tooltip title="Desmontar a bodega"><IconButton size="small" onClick={() => { setMovForm({ fecha: nowLocal(), km_odometro: '', horometro: '', bodega_id: '', tecnico: '', observaciones: '' }); setMovDialog({ tire: t, tipo: 'DESMONTAJE' }) }} sx={{ color: '#64748B' }}><WarehouseIcon sx={{ fontSize: 17 }} /></IconButton></Tooltip>
+                                  <Tooltip title="Rotar (intercambiar posición)"><IconButton size="small" onClick={() => { setRotTarget(''); setRotDialog(t) }} sx={{ color: VAR.alerta }}><SwapIcon sx={{ fontSize: 17 }} /></IconButton></Tooltip>
+                                  <Tooltip title="Rotación en el rin (misma posición)"><IconButton size="small" onClick={() => { setRotRinForm({ fecha: nowLocal(), km_odometro: veh.odometro_actual != null ? String(veh.odometro_actual) : '', tecnico: '', observaciones: '' }); setRotRinDialog(t) }} sx={{ color: VAR.alerta }}><Autorenew sx={{ fontSize: 17 }} /></IconButton></Tooltip>
+                                  <Tooltip title={dualPos ? 'Voltear (invertir interno↔externo)' : 'El volteo aplica a llantas duales'}><span><IconButton size="small" disabled={!dualPos} onClick={() => setVoltearDialog(t)} sx={{ color: VAR.cat[3] }}><Autorenew sx={{ fontSize: 17 }} /></IconButton></span></Tooltip>
+                                  <Tooltip title="Gráfica / historial"><IconButton size="small" onClick={() => setChartTire(t)} sx={{ color: VAR.informacion }}><ShowChart sx={{ fontSize: 17 }} /></IconButton></Tooltip>
+                                  <Tooltip title="Desmontar a bodega"><IconButton size="small" onClick={() => { setMovForm({ fecha: nowLocal(), km_odometro: '', horometro: '', bodega_id: '', tecnico: '', observaciones: '' }); setMovDialog({ tire: t, tipo: 'DESMONTAJE' }) }} sx={{ color: VAR.textoSecundario }}><WarehouseIcon sx={{ fontSize: 17 }} /></IconButton></Tooltip>
                                 </Stack>
                               )}
                             </TableCell>
@@ -2545,7 +2545,7 @@ export default function EAMNeumaticos() {
               </Stack>
 
               {/* Filtros */}
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent sx={{ py: 2, '&:last-child': { pb: 2 } }}>
                   <Stack spacing={1.5}>
                     <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5} alignItems={{ lg: 'center' }} flexWrap="wrap" useFlexGap>
@@ -2553,7 +2553,7 @@ export default function EAMNeumaticos() {
                         size="small" placeholder="Buscar código, marca, referencia, vehículo o técnico…"
                         value={inspBusca} onChange={e => setInspBusca(e.target.value)}
                         sx={{ minWidth: 300, flex: 1 }}
-                        InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: '#94A3B8' }} /></InputAdornment> }}
+                        InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment> }}
                       />
                       <TextField size="small" type="date" label="Desde" value={inspDesde}
                         onChange={e => setInspDesde(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ minWidth: 150 }} />
@@ -2578,7 +2578,7 @@ export default function EAMNeumaticos() {
                       </TextField>
                       {(inspBusca || inspVeh || inspEstado || inspVida || inspDesde || inspHasta) && (
                         <Button size="small" onClick={() => { setInspBusca(''); setInspVeh(''); setInspEstado(''); setInspVida(''); setInspDesde(''); setInspHasta('') }}
-                          sx={{ textTransform: 'none', color: '#64748B' }}>Limpiar filtros</Button>
+                          sx={{ textTransform: 'none', color: VAR.textoSecundario }}>Limpiar filtros</Button>
                       )}
                       <Box flex={1} />
                       <Button size="small" variant="outlined" startIcon={<Download />} sx={{ textTransform: 'none' }}
@@ -2600,7 +2600,7 @@ export default function EAMNeumaticos() {
               </Card>
 
               {/* Tabla del historial */}
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <Box sx={{ overflowX: 'auto' }}>
                   <Table size="small">
                     <TableHead>
@@ -2661,7 +2661,7 @@ export default function EAMNeumaticos() {
         {/* ── TAB 2: Bodega ── */}
         {tab === 2 && (
           <Stack spacing={2}>
-          <Card sx={{ bgcolor: '#FFFFFF' }}>
+          <Card sx={{ bgcolor: VAR.superficie }}>
             <Box sx={{ overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead><TableRow sx={{ bgcolor: alpha(EAM_COLOR, 0.08) }}>
@@ -2700,7 +2700,7 @@ export default function EAMNeumaticos() {
 
         {/* ── TAB 3: Indicadores / CPK ── */}
         {tab === 3 && (
-          <Card sx={{ bgcolor: '#FFFFFF' }}>
+          <Card sx={{ bgcolor: VAR.superficie }}>
             <CardContent>
               <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.5} flexWrap="wrap" gap={1}>
                 <Stack direction="row" alignItems="center" gap={1}>
@@ -2753,10 +2753,10 @@ export default function EAMNeumaticos() {
 
         {/* ── TAB 4: Alertas ── */}
         {tab === 4 && (
-          <Card sx={{ bgcolor: '#FFFFFF' }}>
+          <Card sx={{ bgcolor: VAR.superficie }}>
             <CardContent>
               <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
-                <NotificationsActive sx={{ color: '#DC2626' }} /><Typography fontWeight={700}>Alertas activas ({alertas.length})</Typography>
+                <NotificationsActive sx={{ color: VAR.peligro }} /><Typography fontWeight={700}>Alertas activas ({alertas.length})</Typography>
               </Stack>
               {alertas.length === 0 ? (
                 <Alert severity="success">Sin alertas. Todas las llantas están dentro de los umbrales configurados.</Alert>
@@ -2782,7 +2782,7 @@ export default function EAMNeumaticos() {
         {tab === 5 && (
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, md: 4 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.5}>
                     <Stack direction="row" alignItems="center" gap={1}><Autorenew sx={{ color: EAM_DARK }} /><Typography fontWeight={700}>Lotes de reencauche</Typography></Stack>
@@ -2804,7 +2804,7 @@ export default function EAMNeumaticos() {
               </Card>
             </Grid>
             <Grid size={{ xs: 12, md: 8 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   {!selLote ? <Alert severity="info">Seleccione o cree un lote para gestionar sus llantas.</Alert> : (() => {
                     const lote = lotes.find(l => l.id === selLote)
@@ -2895,7 +2895,7 @@ export default function EAMNeumaticos() {
           const idsVisibles = filtradas.map(n => n.id)
           const todasSeleccionadas = idsVisibles.length > 0 && idsVisibles.every(id => selectedIds.has(id))
           return (
-            <Card sx={{ bgcolor: '#FFFFFF' }}>
+            <Card sx={{ bgcolor: VAR.superficie }}>
               <CardContent>
                 <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.5} flexWrap="wrap" gap={1}>
                   <Stack direction="row" alignItems="center" gap={1}>
@@ -2975,10 +2975,10 @@ export default function EAMNeumaticos() {
         {/* ── TAB 7: Descarte ── */}
         {tab === 7 && (
           <Stack spacing={2}>
-          <Card sx={{ bgcolor: '#FFFFFF' }}>
+          <Card sx={{ bgcolor: VAR.superficie }}>
             <CardContent>
               <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
-                <Recycling sx={{ color: '#DC2626' }} />
+                <Recycling sx={{ color: VAR.peligro }} />
                 <Typography fontWeight={700}>Tablero de la pila de descarte</Typography>
               </Stack>
               <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center" mb={2}>
@@ -3007,12 +3007,12 @@ export default function EAMNeumaticos() {
             <Button
               size="small" variant="outlined" startIcon={<UploadFile />}
               onClick={() => setBajaImportOpen(true)}
-              sx={{ color: '#DC2626', borderColor: alpha('#DC2626', 0.4), textTransform: 'none' }}
+              sx={{ color: VAR.peligro, borderColor: alpha('#DC2626', 0.4), textTransform: 'none' }}
             >
               Importar descartes masivos (Excel)
             </Button>
           </Stack>
-          <Card sx={{ bgcolor: '#FFFFFF' }}>
+          <Card sx={{ bgcolor: VAR.superficie }}>
             <Box sx={{ overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead><TableRow sx={{ bgcolor: alpha('#DC2626', 0.08) }}>
@@ -3045,7 +3045,7 @@ export default function EAMNeumaticos() {
         {/* ── TAB 8: Configuración (bodegas + catálogo de daños) ── */}
         {/* ── Movimientos: la historia completa de cada llanta ── */}
         {tab === 8 && (
-          <Card sx={{ bgcolor: '#FFFFFF' }}>
+          <Card sx={{ bgcolor: VAR.superficie }}>
             <CardContent>
               <Stack direction="row" alignItems="center" gap={1} mb={0.5} flexWrap="wrap">
                 <Timeline sx={{ color: EAM_DARK, fontSize: 20 }} />
@@ -3149,7 +3149,7 @@ export default function EAMNeumaticos() {
                                       + 'Si es el último de la llanta, volverá a donde estaba antes.',
                                     )) mutBorrarMov.mutate(m.id!)
                                   }}>
-                                    <DeleteForever sx={{ fontSize: 15, color: '#DC2626' }} />
+                                    <DeleteForever sx={{ fontSize: 15, color: VAR.peligro }} />
                                   </IconButton>
                                 </Tooltip>
                               </>
@@ -3174,7 +3174,7 @@ export default function EAMNeumaticos() {
           <Grid container spacing={2}>
             {/* Catálogo de llantas: marca -> referencia -> dimensión -> profundidad */}
             <Grid size={{ xs: 12 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
                     <TireRepair sx={{ color: EAM_DARK }} />
@@ -3187,7 +3187,7 @@ export default function EAMNeumaticos() {
 
             {/* Mismo catálogo para las bandas de reencauche */}
             <Grid size={{ xs: 12 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
                     <Autorenew sx={{ color: EAM_DARK }} />
@@ -3200,7 +3200,7 @@ export default function EAMNeumaticos() {
 
             {/* Parámetros globales */}
             <Grid size={{ xs: 12 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
                     <NotificationsActive sx={{ color: EAM_DARK }} /><Typography fontWeight={700}>Parámetros y umbrales de alerta</Typography>
@@ -3223,7 +3223,7 @@ export default function EAMNeumaticos() {
             </Grid>
             {/* Bodegas */}
             <Grid size={{ xs: 12, md: 6 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
                     <WarehouseIcon sx={{ color: EAM_DARK }} /><Typography fontWeight={700}>Bodegas de llantas</Typography>
@@ -3258,7 +3258,7 @@ export default function EAMNeumaticos() {
             <Grid size={{ xs: 12 }}><CatalogoDanosDisposicion /></Grid>
             <Grid size={{ xs: 12 }}><ConfigProyeccion /></Grid>
             <Grid size={{ xs: 12 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
                     <TireRepair sx={{ color: EAM_DARK }} /><Typography fontWeight={700}>Catálogo de llantas (marcas, medidas, referencias y vidas)</Typography>
@@ -3297,7 +3297,7 @@ export default function EAMNeumaticos() {
 
             {/* Zonas */}
             <Grid size={{ xs: 12, md: 6 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
                     <Inventory2 sx={{ color: EAM_DARK }} /><Typography fontWeight={700}>Zonas de llantas</Typography>
@@ -3327,7 +3327,7 @@ export default function EAMNeumaticos() {
 
             {/* Motivos de fin de vida */}
             <Grid size={{ xs: 12, md: 6 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
                     <Recycling sx={{ color: EAM_DARK }} /><Typography fontWeight={700}>Motivos de fin de vida</Typography>
@@ -3360,7 +3360,7 @@ export default function EAMNeumaticos() {
 
             {/* Bandas de reencauche */}
             <Grid size={{ xs: 12 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
                     <Autorenew sx={{ color: EAM_DARK }} /><Typography fontWeight={700}>Bandas de reencauche</Typography>
@@ -3407,7 +3407,7 @@ export default function EAMNeumaticos() {
 
             {/* Ajustes de valor (catálogo) */}
             <Grid size={{ xs: 12, md: 6 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
                     <AttachMoney sx={{ color: EAM_DARK }} /><Typography fontWeight={700}>Categorías de ajuste de valor</Typography>
@@ -3432,7 +3432,7 @@ export default function EAMNeumaticos() {
 
             {/* Trabajos y periodicidad */}
             <Grid size={{ xs: 12, md: 6 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
                     <Build sx={{ color: EAM_DARK }} /><Typography fontWeight={700}>Trabajos y periodicidad</Typography>
@@ -3488,7 +3488,7 @@ export default function EAMNeumaticos() {
                 Las categorías (esquemas) se crean en Gestión de Activos → Configuración → Catálogos;
                 aquí se le asigna una a cada vehículo de la flota. */}
             <Grid size={{ xs: 12 }}>
-              <Card sx={{ bgcolor: '#FFFFFF' }}>
+              <Card sx={{ bgcolor: VAR.superficie }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1.5} mb={1.5} flexWrap="wrap">
                     <Stack direction="row" alignItems="center" gap={1}>
@@ -3585,40 +3585,40 @@ export default function EAMNeumaticos() {
               <ListItemIcon><Straighten sx={{ fontSize: 18, color: EAM_COLOR }} /></ListItemIcon><ListItemText>Inspeccionar</ListItemText>
             </MenuItem>,
             <MenuItem key="rot" onClick={() => { setRotTarget(''); setRotDialog(slotMenu.tire); setSlotMenu(null) }}>
-              <ListItemIcon><SwapIcon sx={{ fontSize: 18, color: '#D97706' }} /></ListItemIcon><ListItemText>Rotar (intercambiar posición)</ListItemText>
+              <ListItemIcon><SwapIcon sx={{ fontSize: 18, color: VAR.alerta }} /></ListItemIcon><ListItemText>Rotar (intercambiar posición)</ListItemText>
             </MenuItem>,
             <MenuItem key="rotrin" onClick={() => { setRotRinForm({ fecha: nowLocal(), km_odometro: veh?.odometro_actual != null ? String(veh.odometro_actual) : '', tecnico: '', observaciones: '' }); setRotRinDialog(slotMenu.tire); setSlotMenu(null) }}>
-              <ListItemIcon><Autorenew sx={{ fontSize: 18, color: '#D97706' }} /></ListItemIcon><ListItemText>Rotación en el rin (misma posición)</ListItemText>
+              <ListItemIcon><Autorenew sx={{ fontSize: 18, color: VAR.alerta }} /></ListItemIcon><ListItemText>Rotación en el rin (misma posición)</ListItemText>
             </MenuItem>,
             <MenuItem key="volt" disabled={!/-(INT|EXT)$/.test(slotMenu.pos)} onClick={() => { setVoltearDialog(slotMenu.tire); setSlotMenu(null) }}>
-              <ListItemIcon><Autorenew sx={{ fontSize: 18, color: '#7C3AED' }} /></ListItemIcon><ListItemText>Voltear (int↔ext)</ListItemText>
+              <ListItemIcon><Autorenew sx={{ fontSize: 18, color: VAR.cat[3] }} /></ListItemIcon><ListItemText>Voltear (int↔ext)</ListItemText>
             </MenuItem>,
             <Divider key="d1" />,
             <MenuItem key="hist" onClick={() => { setHistTire(slotMenu.tire); setSlotMenu(null) }}>
-              <ListItemIcon><HistoryIcon sx={{ fontSize: 18, color: '#2563EB' }} /></ListItemIcon><ListItemText>Historial de movimientos</ListItemText>
+              <ListItemIcon><HistoryIcon sx={{ fontSize: 18, color: VAR.informacion }} /></ListItemIcon><ListItemText>Historial de movimientos</ListItemText>
             </MenuItem>,
             <MenuItem key="desm" onClick={() => { setMovForm({ fecha: nowLocal(), km_odometro: '', horometro: '', bodega_id: '', tecnico: '', observaciones: '' }); setMovDialog({ tire: slotMenu.tire, tipo: 'DESMONTAJE' }); setSlotMenu(null) }}>
-              <ListItemIcon><WarehouseIcon sx={{ fontSize: 18, color: '#64748B' }} /></ListItemIcon><ListItemText>Desmontar a bodega</ListItemText>
+              <ListItemIcon><WarehouseIcon sx={{ fontSize: 18, color: VAR.textoSecundario }} /></ListItemIcon><ListItemText>Desmontar a bodega</ListItemText>
             </MenuItem>,
             <Divider key="d2" />,
             <MenuItem key="ajuste" onClick={() => { setAjusteForm({ motivo_id: '', fecha: new Date().toISOString().slice(0, 10), valor: '', comentarios: '' }); setAjusteDialog(slotMenu.tire); setSlotMenu(null) }}>
-              <ListItemIcon><AttachMoney sx={{ fontSize: 18, color: '#16A34A' }} /></ListItemIcon><ListItemText>Aplicar ajuste de valor</ListItemText>
+              <ListItemIcon><AttachMoney sx={{ fontSize: 18, color: VAR.exito }} /></ListItemIcon><ListItemText>Aplicar ajuste de valor</ListItemText>
             </MenuItem>,
             <MenuItem key="trabajo" onClick={() => { setTrabajoRealForm({ trabajo_id: '', fecha: nowLocal(), km_odometro: veh?.odometro_actual != null ? String(veh.odometro_actual) : '', cantidad: '1', costo_unitario: '', proveedor: '', observaciones: '' }); setTrabajoDialog(slotMenu.tire); setSlotMenu(null) }}>
-              <ListItemIcon><Build sx={{ fontSize: 18, color: '#D97706' }} /></ListItemIcon><ListItemText>Registrar trabajo</ListItemText>
+              <ListItemIcon><Build sx={{ fontSize: 18, color: VAR.alerta }} /></ListItemIcon><ListItemText>Registrar trabajo</ListItemText>
             </MenuItem>,
             <Divider key="d3" />,
             <MenuItem key="resc" onClick={() => { setRescForm({ fecha: nowLocal(), km_odometro: veh?.odometro_actual != null ? String(veh.odometro_actual) : '', proveedor: '', costo: '', profundidad_nueva: '' }); setRescDialog(slotMenu.tire); setSlotMenu(null) }}>
-              <ListItemIcon><Compress sx={{ fontSize: 18, color: '#0369A1' }} /></ListItemIcon><ListItemText>Reesculturar</ListItemText>
+              <ListItemIcon><Compress sx={{ fontSize: 18, color: VAR.informacion }} /></ListItemIcon><ListItemText>Reesculturar</ListItemText>
             </MenuItem>,
             <MenuItem key="recban" onClick={() => { setRecBandaForm({ neumatico_destino_id: '', fecha: nowLocal(), mm_transferidos: '', costo_transferido: '', observaciones: '' }); setRecBandaDialog(slotMenu.tire); setSlotMenu(null) }}>
-              <ListItemIcon><Recycling sx={{ fontSize: 18, color: '#7C3AED' }} /></ListItemIcon><ListItemText>Recuperar banda</ListItemText>
+              <ListItemIcon><Recycling sx={{ fontSize: 18, color: VAR.cat[3] }} /></ListItemIcon><ListItemText>Recuperar banda</ListItemText>
             </MenuItem>,
             <MenuItem key="zona" onClick={() => { setZonaCambioForm({ zona_id: slotMenu.tire.zona_id ? String(slotMenu.tire.zona_id) : '', fecha: nowLocal(), observaciones: '' }); setZonaDialog(slotMenu.tire); setSlotMenu(null) }}>
               <ListItemIcon><MapIcon sx={{ fontSize: 18, color: '#0891B2' }} /></ListItemIcon><ListItemText>Cambiar zona</ListItemText>
             </MenuItem>,
             <MenuItem key="vidas" onClick={() => { setInformeTab(0); setVidasDialog(slotMenu.tire); setSlotMenu(null) }}>
-              <ListItemIcon><Timeline sx={{ fontSize: 18, color: '#16A34A' }} /></ListItemIcon><ListItemText>Informe / Histórico / Vidas</ListItemText>
+              <ListItemIcon><Timeline sx={{ fontSize: 18, color: VAR.exito }} /></ListItemIcon><ListItemText>Informe / Histórico / Vidas</ListItemText>
             </MenuItem>,
           ]}
         </Menu>
@@ -3836,8 +3836,8 @@ export default function EAMNeumaticos() {
                       }}>
                         <Stack direction="row" gap={1} alignItems="center" mb={0.75}>
                           {destino
-                            ? <TireRepair sx={{ fontSize: 14, color: '#7C3AED' }} />
-                            : <WarehouseIcon sx={{ fontSize: 14, color: '#64748B' }} />}
+                            ? <TireRepair sx={{ fontSize: 14, color: VAR.cat[3] }} />
+                            : <WarehouseIcon sx={{ fontSize: 14, color: VAR.textoSecundario }} />}
                           <Typography fontSize={12}>
                             <b>{n?.codigo}</b> · {n?.posicion ?? 'bodega'} →{' '}
                             <b>{destino ?? 'sale a bodega'}</b>
@@ -4585,7 +4585,7 @@ export default function EAMNeumaticos() {
               <Grid size={{ xs: 6, sm: 3 }}><TextField label="Odómetro (km)" type="number" size="small" fullWidth value={inspSesionCabecera.km_odometro} onChange={e => setInspSesionCabecera(f => ({ ...f, km_odometro: e.target.value }))} /></Grid>
               <Grid size={{ xs: 6, sm: 4 }}><TextField label="Técnico" size="small" fullWidth value={inspSesionCabecera.tecnico} onChange={e => setInspSesionCabecera(f => ({ ...f, tecnico: e.target.value }))} /></Grid>
             </Grid>
-            <Box sx={{ bgcolor: '#F8FAFC', borderRadius: 2, p: 1.5, mb: 2 }}>
+            <Box sx={{ bgcolor: VAR.fondoSutil, borderRadius: 2, p: 1.5, mb: 2 }}>
               <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" mb={1}>Asignación rápida — rellena los campos vacíos de todas las llantas</Typography>
               <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
                 <TextField label="Profundidad (mm)" type="number" size="small" value={inspSesionRapido.profundidad} onChange={e => setInspSesionRapido(f => ({ ...f, profundidad: e.target.value }))} sx={{ width: 160 }} />
@@ -4655,7 +4655,7 @@ export default function EAMNeumaticos() {
         {/* ── Diálogo rotar (intercambiar posición) ── */}
         <Dialog open={!!rotDialog} onClose={() => setRotDialog(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
           <DialogTitle sx={{ fontWeight: 700, fontSize: 16, display: 'flex', alignItems: 'center', gap: 1 }}>
-            <SwapIcon sx={{ color: '#D97706' }} /> Rotar llanta
+            <SwapIcon sx={{ color: VAR.alerta }} /> Rotar llanta
           </DialogTitle>
           <DialogContent dividers>
             <Typography fontSize={13} mb={1.5}>
@@ -4680,7 +4680,7 @@ export default function EAMNeumaticos() {
         {/* ── Diálogo voltear (invertir interno↔externo) ── */}
         <Dialog open={!!voltearDialog} onClose={() => setVoltearDialog(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
           <DialogTitle sx={{ fontWeight: 700, fontSize: 16, display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Autorenew sx={{ color: '#7C3AED' }} /> Voltear llanta
+            <Autorenew sx={{ color: VAR.cat[3] }} /> Voltear llanta
           </DialogTitle>
           <DialogContent dividers>
             <Typography fontSize={13.5} mb={1}>
@@ -4774,7 +4774,7 @@ export default function EAMNeumaticos() {
                         tieneRepuesto={es.tiene_repuesto} cantidadRepuestos={es.cantidad_repuestos}
                         nombre={es.nombre}
                       />}
-                      componentsProps={{ tooltip: { sx: { bgcolor: '#0F172A', maxWidth: 'none' } }, arrow: { sx: { color: '#0F172A' } } }}
+                      componentsProps={{ tooltip: { sx: { bgcolor: '#0F172A', maxWidth: 'none' } }, arrow: { sx: { color: VAR.textoPrincipal } } }}
                     >
                       <Box sx={{ width: '100%' }}>
                         {es.nombre} · {es.numero_ejes} eje(s){es.tiene_repuesto ? ' + repuesto' : ''}
@@ -4871,7 +4871,7 @@ export default function EAMNeumaticos() {
 
         {/* ── Diálogo: eliminación masiva ── */}
         <Dialog open={bulkDeleteOpen} onClose={() => !mutBulkDelete.isPending && setBulkDeleteOpen(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-          <DialogTitle sx={{ fontWeight: 700, fontSize: 16, color: '#DC2626' }}>Eliminar {selectedIds.size} llanta(s)</DialogTitle>
+          <DialogTitle sx={{ fontWeight: 700, fontSize: 16, color: VAR.peligro }}>Eliminar {selectedIds.size} llanta(s)</DialogTitle>
           <DialogContent dividers>
             <Alert severity="error" sx={{ mb: 2 }}>Esta acción no se puede deshacer. Se eliminará toda la información asociada (movimientos, inspecciones, vidas, trabajos, ajustes).</Alert>
             <TextField label='Escribe "ELIMINAR" para confirmar' size="small" fullWidth value={bulkDeleteConfirm} onChange={e => setBulkDeleteConfirm(e.target.value)} />

@@ -26,7 +26,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { Encabezado, Cifra, Etiqueta, errorApi } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { CalificacionDelModelo, Probabilidad, num, riesgoColor, type CalificacionModelo } from '@/components/analitica/Analitica'
 
 const C = COLOR_MODULO
@@ -69,10 +69,10 @@ function Curva({ beta, eta, b10, reemplazo, unidad }: { beta: number; eta: numbe
     <g><line x1={x(t)} x2={x(t)} y1={8} y2={h - 20} stroke={color} strokeDasharray="3 3" /><text x={x(t) + 3} y={18} fontSize={9} fill={color}>{txt}</text></g>) : null
   return (
     <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Curva de confiabilidad">
-      <line x1={28} x2={w - 8} y1={h - 20} y2={h - 20} stroke="#CBD5E1" />
-      <line x1={28} x2={28} y1={8} y2={h - 20} stroke="#CBD5E1" />
-      <text x={2} y={12} fontSize={8} fill="#64748B">100%</text><text x={8} y={h - 20} fontSize={8} fill="#64748B">0%</text>
-      <text x={w - 8} y={h - 6} fontSize={8} fill="#64748B" textAnchor="end">{num(max)} {unidad}</text>
+      <line x1={28} x2={w - 8} y1={h - 20} y2={h - 20} stroke={VAR.borde} />
+      <line x1={28} x2={28} y1={8} y2={h - 20} stroke={VAR.borde} />
+      <text x={2} y={12} fontSize={8} fill={VAR.textoSecundario}>100%</text><text x={8} y={h - 20} fontSize={8} fill={VAR.textoSecundario}>0%</text>
+      <text x={w - 8} y={h - 6} fontSize={8} fill={VAR.textoSecundario} textAnchor="end">{num(max)} {unidad}</text>
       <path d={puntos} fill="none" stroke={C} strokeWidth={2} />
       {marca(b10, '#D97706', 'B10')}
       {marca(reemplazo, '#16A34A', 'Cambio')}

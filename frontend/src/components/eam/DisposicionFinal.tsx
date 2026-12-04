@@ -25,6 +25,7 @@ import { apiClient as api } from '@/api/client'
 import { CargueMasivo } from '@/components/catalogo/CargueMasivo'
 import { mensajeDeError } from '@/utils/errorApi'
 import { BotonesEnviar } from '@/components/mensajeria/Mensajeria'
+import { VAR } from '@/config/marca'
 
 const B = '/eam/neumaticos/disposicion'
 const ROJO = '#B91C1C'
@@ -93,7 +94,7 @@ export function CatalogoDanosDisposicion() {
   )
 
   return (
-    <Card sx={{ bgcolor: '#FFFFFF' }}>
+    <Card sx={{ bgcolor: VAR.superficie }}>
       <CardContent>
         <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} gap={1} mb={1.5}>
           <Recycling sx={{ color: ROJO }} />
@@ -128,7 +129,7 @@ export function CatalogoDanosDisposicion() {
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>{['Código', 'Descripción', 'Ubicación', 'Avería', 'Causa', 'Motivo', 'Responsable', ''].map(h =>
-                <TableCell key={h} sx={{ fontWeight: 700, bgcolor: '#FFFFFF' }}>{h}</TableCell>)}</TableRow>
+                <TableCell key={h} sx={{ fontWeight: 700, bgcolor: VAR.superficie }}>{h}</TableCell>)}</TableRow>
             </TableHead>
             <TableBody>
               {visibles.map(d => (
@@ -175,7 +176,7 @@ function Miniatura({ foto, onBorrar, alto = 96 }: { foto: FotoLlanta; onBorrar?:
     return () => { vivo = false; if (creada) URL.revokeObjectURL(creada) }
   }, [foto.id])
   return (
-    <Box sx={{ position: 'relative', width: alto * 1.3, height: alto, borderRadius: 1.5, overflow: 'hidden', bgcolor: '#F1F5F9', flexShrink: 0 }}>
+    <Box sx={{ position: 'relative', width: alto * 1.3, height: alto, borderRadius: 1.5, overflow: 'hidden', bgcolor: VAR.fondoSutil, flexShrink: 0 }}>
       {url && (
         <Box component="img" src={url} alt={TIPOS_FOTO[foto.tipo] ?? 'Foto'} onClick={() => setAbierta(true)}
           sx={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'zoom-in' }} />

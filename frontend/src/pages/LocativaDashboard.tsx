@@ -21,7 +21,7 @@ import { useNavigate } from 'react-router-dom'
 import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const ML_COLOR = COLOR_MODULO
 
 interface KPIs {
@@ -239,7 +239,7 @@ export default function LocativaDashboard() {
                     <Typography fontWeight={700} fontSize={14} color="#DC2626">
                       Documentos vencidos
                     </Typography>
-                    <Chip label={docsVencidos.length} size="small" sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 700 }} />
+                    <Chip label={docsVencidos.length} size="small" sx={{ bgcolor: VAR.peligroSuave, color: VAR.peligro, fontWeight: 700 }} />
                   </Stack>
                   <Stack spacing={1}>
                     {docsVencidos.slice(0, 5).map(d => (
@@ -253,7 +253,7 @@ export default function LocativaDashboard() {
                     size="small"
                     endIcon={<GoIcon />}
                     onClick={() => navigate('/locativa/activos')}
-                    sx={{ mt: 1.5, color: '#DC2626', textTransform: 'none', p: 0 }}
+                    sx={{ mt: 1.5, color: VAR.peligro, textTransform: 'none', p: 0 }}
                   >
                     Ver todos
                   </Button>
@@ -267,7 +267,7 @@ export default function LocativaDashboard() {
                     <Typography fontWeight={700} fontSize={14} color="#D97706">
                       Próximos a vencer
                     </Typography>
-                    <Chip label={docsPorVencer.length} size="small" sx={{ bgcolor: '#FEF3C7', color: '#D97706', fontWeight: 700 }} />
+                    <Chip label={docsPorVencer.length} size="small" sx={{ bgcolor: VAR.alertaSuave, color: VAR.alerta, fontWeight: 700 }} />
                   </Stack>
                   <Stack spacing={1}>
                     {docsPorVencer.slice(0, 5).map(d => (
@@ -281,7 +281,7 @@ export default function LocativaDashboard() {
                     size="small"
                     endIcon={<GoIcon />}
                     onClick={() => navigate('/locativa/activos')}
-                    sx={{ mt: 1.5, color: '#D97706', textTransform: 'none', p: 0 }}
+                    sx={{ mt: 1.5, color: VAR.alerta, textTransform: 'none', p: 0 }}
                   >
                     Ver todos
                   </Button>
