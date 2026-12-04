@@ -255,6 +255,9 @@ class TMSViaje(Base, TimestampMixin, SoftDeleteMixin):
     generador_id               = Column(Integer, ForeignKey("generadores_carga.id"), nullable=True)
     flete_id                   = Column(Integer, ForeignKey("fletes.id"), nullable=True)
     wms_despacho_id            = Column(Integer, ForeignKey("wms_despachos.id"), nullable=True, index=True)
+    ruta_id                    = Column(Integer, ForeignKey("tms_ruta.id"), nullable=True, index=True)
+    # Trazado aprobado congelado al momento de asignar la ruta al viaje.
+    ruta_trazado_id            = Column(Integer, nullable=True, index=True)
     origen_ciudad              = Column(String(200), nullable=True)
     origen_direccion           = Column(String(300), nullable=True)
     origen_lat                 = Column(Float, nullable=True)
@@ -406,6 +409,11 @@ class TMSRuta(Base, TimestampMixin):
     codigo                 = Column(String(30), nullable=True, unique=True)
     origen                 = Column(String(200), nullable=False)
     destino                = Column(String(200), nullable=False)
+    origen_lat             = Column(Float, nullable=True)
+    origen_lng             = Column(Float, nullable=True)
+    destino_lat            = Column(Float, nullable=True)
+    destino_lng            = Column(Float, nullable=True)
+    trazado_activo_id      = Column(Integer, nullable=True, index=True)
     distancia_km           = Column(Float, nullable=True)
     tiempo_estimado_min    = Column(Integer, nullable=True)
     tipo_servicio          = Column(

@@ -120,6 +120,7 @@ RUTAS = (
     ("wms_3pl", "router", "wms"),
     ("hcm", "router", "gh"),
     ("tms", "router", "tms"),
+    ("tms_geocercas", "router", "tms"),
     ("dms", "router", "dms"),
     ("qms", "router", "qms"),
     ("grc", "router", "grc"),

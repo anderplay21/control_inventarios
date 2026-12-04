@@ -119,15 +119,14 @@ async def _seed_roles_and_migrate(db: AsyncSession) -> None:
 @asynccontextmanager
 async def _conexion(esquema: str):
     """Conexión ya apuntando al esquema del cliente, creándolo si hace falta."""
-    from app.core.database import ESQUEMA_POSTGIS, postgis_disponible
+    from app.core.database import esquema_postgis, postgis_disponible
     async with engine.begin() as conn:
         await conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{esquema}"'))
-        # Solo el esquema del cliente (y `ext_postgis` si PostGIS está activo):
-        # si "public" quedara detrás, create_all encontraría allí las tablas y
-        # no crearía las de este cliente, y un ALTER sin calificar caería sobre
-        # las de otro.
-        if postgis_disponible():
-            await conn.execute(text(f'SET search_path TO "{esquema}", "{ESQUEMA_POSTGIS}"'))
+        # Solo el esquema del cliente (y el esquema de PostGIS si está activo):
+        # si "public" quedara detrás en producción, create_all encontraría allí
+        # las tablas y no crearía las de este cliente.
+        if postgis_disponible() and esquema_postgis() != esquema:
+            await conn.execute(text(f'SET search_path TO "{esquema}", "{esquema_postgis()}"'))
         else:
             await conn.execute(text(f'SET search_path TO "{esquema}"'))
         yield conn
@@ -155,20 +154,20 @@ async def _preparar_postgis() -> None:
                 ))
                 ext_schema = ESQUEMA_POSTGIS
             elif ext_schema != ESQUEMA_POSTGIS:
-                # Si ya existía en otro esquema (p. ej. public), aseguramos el
-                # esquema dedicado y logueamos para mantenimiento si no es relocatable.
                 logger.warning(
-                    "PostGIS ya está instalado en el esquema '%s' (esperado '%s').",
-                    ext_schema, ESQUEMA_POSTGIS,
+                    "PostGIS está instalado en '%s' en vez de '%s'. En producción se "
+                    "recomienda instalarlo en '%s' (ver deploy/POSTGIS.md).",
+                    ext_schema, ESQUEMA_POSTGIS, ESQUEMA_POSTGIS,
                 )
             srid_ok = (await conn.execute(text(
                 f'SELECT 1 FROM "{ext_schema}".spatial_ref_sys WHERE srid = 9377'
             ))).scalar_one_or_none()
             if srid_ok is None:
-                logger.warning("EPSG:9377 no encontrado en %s.spatial_ref_sys", ext_schema)
-            if ext_schema == ESQUEMA_POSTGIS:
-                marcar_postgis_disponible(True)
-                logger.info("PostGIS disponible en esquema %s (EPSG:9377=%s)", ESQUEMA_POSTGIS, bool(srid_ok))
+                from app.core.tms_geocercas_service import asegurar_srid_9377
+                await asegurar_srid_9377(conn, ext_schema)
+                srid_ok = 1
+            marcar_postgis_disponible(True, esquema=ext_schema)
+            logger.info("PostGIS disponible en esquema %s (EPSG:9377=%s)", ext_schema, bool(srid_ok))
     except Exception as exc:
         marcar_postgis_disponible(False)
         logger.warning(
@@ -2553,6 +2552,25 @@ async def _migrar_esquema(esquema: str) -> None:
     async with _conexion(esquema) as conn:
         for columna, tipo in (("recogida_cantidad", "INTEGER"), ("recogida_remision", "VARCHAR(60)")):
             await conn.execute(text(f"ALTER TABLE tms_parada ADD COLUMN IF NOT EXISTS {columna} {tipo}"))
+
+    # 5b. TMS Geocercas en corredor: columnas escalares en tms_ruta / tms_viaje
+    #     y tablas espaciales PostGIS (solo si `ext_postgis` está disponible).
+    async with _conexion(esquema) as conn:
+        from app.core.database import postgis_disponible
+        if postgis_disponible():
+            from app.core.tms_geocercas_service import asegurar_tablas_geocercas
+            await asegurar_tablas_geocercas(conn)
+        else:
+            for sql in (
+                "ALTER TABLE IF EXISTS tms_ruta ADD COLUMN IF NOT EXISTS origen_lat DOUBLE PRECISION",
+                "ALTER TABLE IF EXISTS tms_ruta ADD COLUMN IF NOT EXISTS origen_lng DOUBLE PRECISION",
+                "ALTER TABLE IF EXISTS tms_ruta ADD COLUMN IF NOT EXISTS destino_lat DOUBLE PRECISION",
+                "ALTER TABLE IF EXISTS tms_ruta ADD COLUMN IF NOT EXISTS destino_lng DOUBLE PRECISION",
+                "ALTER TABLE IF EXISTS tms_ruta ADD COLUMN IF NOT EXISTS trazado_activo_id INTEGER",
+                "ALTER TABLE IF EXISTS tms_viaje ADD COLUMN IF NOT EXISTS ruta_id INTEGER REFERENCES tms_ruta(id)",
+                "ALTER TABLE IF EXISTS tms_viaje ADD COLUMN IF NOT EXISTS ruta_trazado_id INTEGER",
+            ):
+                await conn.execute(text(sql))
     async with AsyncSession(engine) as db:
         await db.execute(text(f'SET search_path TO "{esquema}"'))
         try:

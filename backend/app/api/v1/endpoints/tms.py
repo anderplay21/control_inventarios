@@ -813,6 +813,23 @@ async def crear_viaje(
     codigo = f"VJ-{anio}-{total:06d}"
 
     payload = data.model_dump()
+    if payload.get("ruta_id"):
+        ruta = await db.get(TMSRuta, payload["ruta_id"])
+        if ruta:
+            if not payload.get("ruta_trazado_id") and ruta.trazado_activo_id:
+                payload["ruta_trazado_id"] = ruta.trazado_activo_id
+            if not payload.get("origen_ciudad") and ruta.origen:
+                payload["origen_ciudad"] = ruta.origen
+            if not payload.get("destino_ciudad") and ruta.destino:
+                payload["destino_ciudad"] = ruta.destino
+            if payload.get("origen_lat") is None and ruta.origen_lat is not None:
+                payload["origen_lat"] = ruta.origen_lat
+                payload["origen_lng"] = ruta.origen_lng
+            if payload.get("destino_lat") is None and ruta.destino_lat is not None:
+                payload["destino_lat"] = ruta.destino_lat
+                payload["destino_lng"] = ruta.destino_lng
+            if payload.get("distancia_km") is None and ruta.distancia_km is not None:
+                payload["distancia_km"] = ruta.distancia_km
     viaje = TMSViaje(**payload, codigo=codigo, creado_por_id=current_user.id)
     db.add(viaje)
     await db.commit()
@@ -842,7 +859,12 @@ async def actualizar_viaje(
     viaje = await db.get(TMSViaje, viaje_id)
     if not viaje or viaje.deleted_at:
         raise HTTPException(404, "Viaje no encontrado")
-    for k, v in data.model_dump(exclude_unset=True).items():
+    cambios = data.model_dump(exclude_unset=True)
+    if "ruta_id" in cambios and cambios["ruta_id"] and "ruta_trazado_id" not in cambios:
+        ruta = await db.get(TMSRuta, cambios["ruta_id"])
+        if ruta and ruta.trazado_activo_id:
+            cambios["ruta_trazado_id"] = ruta.trazado_activo_id
+    for k, v in cambios.items():
         setattr(viaje, k, v)
     await db.commit()
     await db.refresh(viaje)

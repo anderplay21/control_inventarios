@@ -90,16 +90,23 @@ class Base(DeclarativeBase):
 # así que es el punto donde la garantía se puede sostener.
 ESQUEMA_POSTGIS = "ext_postgis"
 _postgis_disponible: bool = False
+_esquema_postgis_activo: str = ESQUEMA_POSTGIS
 
 
-def marcar_postgis_disponible(disponible: bool) -> None:
-    """Registra si PostGIS está instalado en `ext_postgis` en esta base."""
-    global _postgis_disponible
+def marcar_postgis_disponible(disponible: bool, esquema: str = ESQUEMA_POSTGIS) -> None:
+    """Registra si PostGIS está instalado y en qué esquema reside."""
+    global _postgis_disponible, _esquema_postgis_activo
     _postgis_disponible = bool(disponible)
+    if esquema:
+        _esquema_postgis_activo = esquema
 
 
 def postgis_disponible() -> bool:
     return _postgis_disponible
+
+
+def esquema_postgis() -> str:
+    return _esquema_postgis_activo
 
 
 @event.listens_for(Session, "after_begin")
@@ -112,11 +119,13 @@ def _fijar_esquema(session, transaction, connection) -> None:
     # para que un valor inesperado no llegue nunca al SQL.
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", esquema):
         raise ValueError(f"Nombre de esquema no admitido: {esquema!r}")
-    if _postgis_disponible:
-        # `ext_postgis` solo contiene la extensión PostGIS (sin tablas de
-        # negocio): se mantiene `public` fuera del search_path para preservar el
-        # aislamiento estricto entre empresas.
-        connection.exec_driver_sql(f'SET search_path TO "{esquema}", "{ESQUEMA_POSTGIS}"')
+    if _postgis_disponible and _esquema_postgis_activo != esquema:
+        # En producción `_esquema_postgis_activo` es `ext_postgis` (sin tablas
+        # de negocio), manteniendo `public` fuera del search_path de los
+        # inquilinos.
+        connection.exec_driver_sql(
+            f'SET search_path TO "{esquema}", "{_esquema_postgis_activo}"'
+        )
     else:
         connection.exec_driver_sql(f'SET search_path TO "{esquema}"')
 

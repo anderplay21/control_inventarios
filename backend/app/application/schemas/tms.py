@@ -150,6 +150,8 @@ class TMSViajeCreate(BaseModel):
     generador_id: Optional[int] = None
     flete_id: Optional[int] = None
     wms_despacho_id: Optional[int] = None
+    ruta_id: Optional[int] = None
+    ruta_trazado_id: Optional[int] = None
     origen_ciudad: Optional[str] = None
     origen_direccion: Optional[str] = None
     origen_lat: Optional[float] = None
@@ -179,6 +181,8 @@ class TMSViajeUpdate(BaseModel):
     generador_id: Optional[int] = None
     flete_id: Optional[int] = None
     wms_despacho_id: Optional[int] = None
+    ruta_id: Optional[int] = None
+    ruta_trazado_id: Optional[int] = None
     origen_ciudad: Optional[str] = None
     origen_direccion: Optional[str] = None
     origen_lat: Optional[float] = None
@@ -219,6 +223,8 @@ class TMSViajeResponse(BaseModel):
     generador_nombre: Optional[str] = None
     flete_id: Optional[int] = None
     wms_despacho_id: Optional[int] = None
+    ruta_id: Optional[int] = None
+    ruta_trazado_id: Optional[int] = None
     origen_ciudad: Optional[str] = None
     destino_ciudad: Optional[str] = None
     fecha_programada_cargue: Optional[datetime] = None
@@ -401,6 +407,10 @@ class TMSRutaCreate(BaseModel):
     codigo: Optional[str] = None
     origen: str
     destino: str
+    origen_lat: Optional[float] = None
+    origen_lng: Optional[float] = None
+    destino_lat: Optional[float] = None
+    destino_lng: Optional[float] = None
     distancia_km: Optional[float] = None
     tiempo_estimado_min: Optional[int] = None
     tipo_servicio: Optional[TipoServicioTMSEnum] = None
@@ -412,6 +422,10 @@ class TMSRutaUpdate(BaseModel):
     codigo: Optional[str] = None
     origen: Optional[str] = None
     destino: Optional[str] = None
+    origen_lat: Optional[float] = None
+    origen_lng: Optional[float] = None
+    destino_lat: Optional[float] = None
+    destino_lng: Optional[float] = None
     distancia_km: Optional[float] = None
     tiempo_estimado_min: Optional[int] = None
     tipo_servicio: Optional[TipoServicioTMSEnum] = None
@@ -427,6 +441,11 @@ class TMSRutaResponse(BaseModel):
     codigo: Optional[str] = None
     origen: str
     destino: str
+    origen_lat: Optional[float] = None
+    origen_lng: Optional[float] = None
+    destino_lat: Optional[float] = None
+    destino_lng: Optional[float] = None
+    trazado_activo_id: Optional[int] = None
     distancia_km: Optional[float] = None
     tiempo_estimado_min: Optional[int] = None
     tipo_servicio: Optional[TipoServicioTMSEnum] = None

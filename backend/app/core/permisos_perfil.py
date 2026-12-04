@@ -100,6 +100,11 @@ PERMISOS_PERFIL: List[Permiso] = [
     Permiso("fin_parametrizar",  "Plan de cuentas y reglas",    "Finanzas"),
     Permiso("fin_terceros",      "Maestro de terceros",         "Finanzas"),
 
+    # ── TMS · Transporte ──────────────────────────────────────────────────
+    # Aprobar una geocerca de corredor activa la vigilancia de cumplimiento en
+    # los viajes que salgan con esa ruta; va aparte de ver/editar el catálogo.
+    Permiso("tms_aprobar_geocerca", "Aprobar geocercas de rutas", "TMS"),
+
     # ── Administración ────────────────────────────────────────────────────
     # Quien lo tenga puede crear usuarios y perfiles de su propia empresa, así
     # que se separa del resto: es el único que reparte poder.
