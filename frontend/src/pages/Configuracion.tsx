@@ -14,6 +14,7 @@ import { LogoEmpresa } from '@/components/LogoEmpresa'
 import { DestinatariosInformes } from '@/components/mensajeria/Mensajeria'
 import { AdminPrimerosPasos } from '@/components/primerosPasos/AdminPrimerosPasos'
 import { EfectosVisualesCard } from '@/movimiento/EfectosVisualesCard'
+import { AparienciaCard } from '@/components/apariencia/AparienciaCard'
 const CARD_BG = '#FFFFFF'
 const ACCENT    = '#1A1A1A'
 const SECTION_COLOR = COLOR_MODULO
@@ -33,6 +34,8 @@ export default function Configuracion() {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, maxWidth: 680 }}>
 
         <LogoEmpresa />
+
+        <AparienciaCard />
 
         <EfectosVisualesCard />
 

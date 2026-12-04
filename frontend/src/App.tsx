@@ -8,6 +8,7 @@ import { TittanBot } from '@/components/tittanbot/TittanBot'
 import { TourProvider } from '@/components/primerosPasos/TourProvider'
 import { PrimerosPasosIntegracion } from '@/components/primerosPasos/PrimerosPasosIntegracion'
 import { useInicializarModoRendimiento } from '@/movimiento/useModoRendimiento'
+import { useInicializarApariencia } from '@/store/aparienciaStore'
 import { theme } from '@/theme/theme'
 import { useAuthStore } from '@/store/authStore'
 import { ControlInactividad } from '@/utils/inactividad'
@@ -499,6 +500,7 @@ function SesionVigilada() {
 
 export default function App() {
   useInicializarModoRendimiento()
+  useInicializarApariencia()
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider theme={theme}>

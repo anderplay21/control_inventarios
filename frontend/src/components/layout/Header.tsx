@@ -20,6 +20,7 @@ import { useMigas } from './PanelNavegacion'
 import { useNavStore } from '@/store/navStore'
 import { BotonAppMovil } from '@/components/AppMovil'
 import { CentroAyuda } from '@/components/primerosPasos/CentroAyuda'
+import { SelectorAparienciaMenu } from '@/components/apariencia/SelectorAparienciaMenu'
 import { useModoRendimiento } from '@/movimiento'
 
 // Barra superior: las mismas superficies oscuras que tenían el panel de espacios y la barra lateral
@@ -203,6 +204,8 @@ export function Header({ titulo }: { titulo?: string }) {
               <SearchRounded fontSize="small" />
             </IconButton>
           </Tooltip>
+
+          <SelectorAparienciaMenu buttonSx={iconoOscuroSx(ACENTO.claro)} />
 
           <CentroAyuda buttonSx={iconoOscuroSx(ACENTO.claro)} />
 

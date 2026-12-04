@@ -1,6 +1,6 @@
 import { createTheme, alpha } from '@mui/material/styles'
 
-import { ACENTO, ESCENARIO, ESTADO, PALETA, SUPERFICIE } from '@/config/marca'
+import { ACENTO, ESCENARIO, ESTADO, PALETA, SUPERFICIE, TEMAS, VAR } from '@/config/marca'
 // `primary` de MUI tiñe botones, foco, enlaces y selección: es el color de lo
 // pulsable, no el de la marca. Por eso lleva el acento y no el tinta — con el
 // tinta, un botón primario y un texto normal se veían iguales.
@@ -47,47 +47,77 @@ const shadows = [
 ] as any
 
 export const theme = createTheme({
-  palette: {
-    mode: 'light',
-    primary: {
-      main: PRIMARY,
-      dark: PRIMARY_DARK,
-      light: PRIMARY_LIGHT,
-      contrastText: '#FFFFFF',
+  cssVariables: {
+    colorSchemeSelector: 'data-mui-color-scheme',
+  },
+  colorSchemes: {
+    light: {
+      palette: {
+        primary: {
+          main: PRIMARY,
+          dark: PRIMARY_DARK,
+          light: PRIMARY_LIGHT,
+          contrastText: TEMAS.claro.textoSobreAcento,
+        },
+        secondary: {
+          main: DARK,
+          contrastText: TEMAS.claro.textoSobreAcento,
+        },
+        background: {
+          default: TEMAS.claro.fondo,
+          paper: TEMAS.claro.superficie,
+        },
+        text: {
+          primary: TEMAS.claro.textoPrincipal,
+          secondary: TEMAS.claro.textoSecundario,
+        },
+        divider: TEMAS.claro.divisor,
+        success: { main: TEMAS.claro.exito },
+        error:   { main: TEMAS.claro.peligro },
+        warning: { main: TEMAS.claro.alerta },
+        info:    { main: TEMAS.claro.informacion },
+      },
     },
-    secondary: {
-      main: DARK,
-      contrastText: '#FFFFFF',
+    dark: {
+      palette: {
+        primary: {
+          main: TEMAS.oscuro.acento,
+          dark: PRIMARY,
+          light: PRIMARY_LIGHT,
+          contrastText: TEMAS.oscuro.textoSobreAcento,
+        },
+        secondary: {
+          main: TEMAS.oscuro.superficieElevada,
+          contrastText: TEMAS.oscuro.textoPrincipal,
+        },
+        background: {
+          default: TEMAS.oscuro.fondo,
+          paper: TEMAS.oscuro.superficie,
+        },
+        text: {
+          primary: TEMAS.oscuro.textoPrincipal,
+          secondary: TEMAS.oscuro.textoSecundario,
+        },
+        divider: TEMAS.oscuro.divisor,
+        success: { main: TEMAS.oscuro.exito },
+        error:   { main: TEMAS.oscuro.peligro },
+        warning: { main: TEMAS.oscuro.alerta },
+        info:    { main: TEMAS.oscuro.informacion },
+      },
     },
-    background: {
-      default: BACKGROUND,
-      paper: SURFACE,
-    },
-    text: {
-      primary: TEXT,
-      secondary: PALETA.grafito,
-    },
-    divider: SUPERFICIE.divisor,
-    // Los estados van a los colores que significan algo. `success` estaba
-    // atado al color primario, así que un mensaje de éxito salía del color de
-    // la marca en vez de verde.
-    success: { main: ESTADO.exito },
-    error:   { main: ESTADO.peligro },
-    warning: { main: ESTADO.alerta },
-    info:    { main: ESTADO.informacion },
   },
   typography: {
     fontFamily: '"Montserrat", "Helvetica Neue", Arial, sans-serif',
-    h1: { fontWeight: 800, fontSize: '2.25rem',  color: DARK, letterSpacing: '-0.025em' },
-    h2: { fontWeight: 800, fontSize: '1.875rem', color: DARK, letterSpacing: '-0.02em' },
-    h3: { fontWeight: 700, fontSize: '1.5rem',   color: DARK, letterSpacing: '-0.015em' },
-    h4: { fontWeight: 700, fontSize: '1.25rem',  color: DARK, letterSpacing: '-0.01em' },
-    h5: { fontWeight: 700, fontSize: '1.1rem',   color: TEXT, letterSpacing: '-0.01em' },
-    h6: { fontWeight: 600, fontSize: '1rem',     color: TEXT },
-    subtitle1: { fontWeight: 500, color: TEXT },
-    body1: { color: TEXT, lineHeight: 1.6 },
-    body2: { color: '#64748B', lineHeight: 1.5 },
-    caption: { color: '#94A3B8', letterSpacing: '0.02em' },
+    h1: { fontWeight: 800, fontSize: '2.25rem',  color: VAR.textoPrincipal, letterSpacing: '-0.025em' },
+    h2: { fontWeight: 800, fontSize: '1.875rem', color: VAR.textoPrincipal, letterSpacing: '-0.02em' },
+    h3: { fontWeight: 700, fontSize: '1.5rem',   color: VAR.textoPrincipal, letterSpacing: '-0.015em' },
+    h4: { fontWeight: 700, fontSize: '1.25rem',  color: VAR.textoPrincipal, letterSpacing: '-0.01em' },
+    h5: { fontWeight: 700, fontSize: '1.1rem',   color: VAR.textoPrincipal, letterSpacing: '-0.01em' },
+    h6: { fontWeight: 600, fontSize: '1rem',     color: VAR.textoPrincipal },
+    subtitle1: { fontWeight: 500, color: VAR.textoPrincipal },
+    body1: { color: VAR.textoPrincipal, lineHeight: 1.6 },
+    body2: { color: VAR.textoSecundario, lineHeight: 1.5 },
+    caption: { color: VAR.textoTerciario, letterSpacing: '0.02em' },
     button: { textTransform: 'none' as const, fontWeight: 600 },
   },
   shape: { borderRadius: 12 },
@@ -123,8 +153,8 @@ export const theme = createTheme({
           '&:hover': { boxShadow: `0 6px 18px -4px ${alpha(PRIMARY, 0.55)}, inset 0 1px 0 rgba(255,255,255,0.2)` },
         },
         outlined: {
-          borderColor: '#E2E8F0',
-          backgroundColor: '#FFFFFF',
+          borderColor: VAR.borde,
+          backgroundColor: VAR.superficie,
           '&:hover': {
             borderColor: PRIMARY,
             backgroundColor: alpha(PRIMARY, 0.04),
@@ -457,10 +487,11 @@ export const theme = createTheme({
       styleOverrides: {
         paper: {
           borderRadius: 12,
-          backgroundColor: ESCENARIO.vidrioClaro,
+          backgroundColor: VAR.superficieElevada,
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
-          boxShadow: '0 16px 40px -8px rgba(15,23,42,0.22), 0 0 0 1px rgba(15,23,42,0.05)',
+          border: `1px solid ${VAR.divisor}`,
+          boxShadow: '0 16px 40px -8px rgba(15,23,42,0.22)',
         },
       },
     },
@@ -468,8 +499,9 @@ export const theme = createTheme({
       styleOverrides: {
         paper: {
           borderRadius: 12,
-          backgroundColor: '#FFFFFF',
-          boxShadow: '0 16px 40px -8px rgba(15,23,42,0.22), 0 0 0 1px rgba(15,23,42,0.05)',
+          backgroundColor: VAR.superficieElevada,
+          border: `1px solid ${VAR.divisor}`,
+          boxShadow: '0 16px 40px -8px rgba(15,23,42,0.22)',
         },
         option: {
           borderRadius: 8,
@@ -487,7 +519,7 @@ export const theme = createTheme({
     },
     MuiDivider: {
       styleOverrides: {
-        root: { borderColor: '#F1F5F9' },
+        root: { borderColor: VAR.divisor },
       },
     },
     MuiTooltip: {

@@ -2,11 +2,122 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+:root,
+html[data-contenido="claro"] {
+  --tw-fondo: #F7F7F7;
+  --tw-superficie: #FFFFFF;
+  --tw-superficie-elevada: #FFFFFF;
+  --tw-fondo-sutil: #F1F5F9;
+  --tw-divisor: #E5E7EB;
+  --tw-borde: #E2E8F0;
+  --tw-texto-1: #1A1A1A;
+  --tw-texto-2: #525866;
+  --tw-texto-3: #6B7280;
+  --tw-texto-acento: #FFFFFF;
+  --tw-acento: #2F6FEB;
+  --tw-acento-suave: #EAF1FE;
+  --tw-acento-texto: #1B4FB8;
+  --tw-exito: #16A34A;
+  --tw-exito-suave: #ECFDF5;
+  --tw-exito-texto: #15803D;
+  --tw-alerta: #D97706;
+  --tw-alerta-suave: #FFFBEB;
+  --tw-alerta-texto: #B45309;
+  --tw-peligro: #DC2626;
+  --tw-peligro-suave: #FEF2F2;
+  --tw-peligro-texto: #B91C1C;
+  --tw-info: #2F6FEB;
+  --tw-info-suave: #EFF6FF;
+  --tw-info-texto: #1D4ED8;
+  --tw-cat-0: #2F6FEB;
+  --tw-cat-1: #16A34A;
+  --tw-cat-2: #D97706;
+  --tw-cat-3: #7C3AED;
+  --tw-cat-4: #0891B2;
+  --tw-cat-5: #DC2626;
+  --tw-cat-6: #DB2777;
+  --tw-cat-7: #475569;
+}
+
+html[data-contenido="oscuro"] {
+  --tw-fondo: #0D0D0D;
+  --tw-superficie: #16181D;
+  --tw-superficie-elevada: #20232B;
+  --tw-fondo-sutil: #1C1F26;
+  --tw-divisor: rgba(255, 255, 255, 0.09);
+  --tw-borde: rgba(255, 255, 255, 0.14);
+  --tw-texto-1: #F3F4F6;
+  --tw-texto-2: #A6ADBB;
+  --tw-texto-3: #8B93A3;
+  --tw-texto-acento: #FFFFFF;
+  --tw-acento: #7BA4F5;
+  --tw-acento-suave: rgba(47, 111, 235, 0.20);
+  --tw-acento-texto: #7BA4F5;
+  --tw-exito: #4ADE80;
+  --tw-exito-suave: rgba(22, 163, 74, 0.18);
+  --tw-exito-texto: #86EFAC;
+  --tw-alerta: #FBBF24;
+  --tw-alerta-suave: rgba(217, 119, 6, 0.20);
+  --tw-alerta-texto: #FDE68A;
+  --tw-peligro: #F87171;
+  --tw-peligro-suave: rgba(220, 38, 38, 0.20);
+  --tw-peligro-texto: #FCA5A5;
+  --tw-info: #7BA4F5;
+  --tw-info-suave: rgba(47, 111, 235, 0.20);
+  --tw-info-texto: #93C5FD;
+  --tw-cat-0: #7BA4F5;
+  --tw-cat-1: #4ADE80;
+  --tw-cat-2: #FBBF24;
+  --tw-cat-3: #A78BFA;
+  --tw-cat-4: #22D3EE;
+  --tw-cat-5: #F87171;
+  --tw-cat-6: #F472B6;
+  --tw-cat-7: #94A3B8;
+}
+
+:root,
+html[data-armazon="oscuro"] {
+  --tw-armazon-espacios: #0D0D0D;
+  --tw-armazon-barra: #1A1A1A;
+  --tw-armazon-tarjeta: #14161B;
+  --tw-armazon-cabecera-bg: linear-gradient(90deg, #0D0D0D 0%, #1A1A1A 60%, #171717 100%);
+  --tw-armazon-cabecera-scroll: #0D0D0D;
+  --tw-armazon-texto: #F5F7FA;
+  --tw-armazon-texto-2: #A6ADBB;
+  --tw-armazon-divisor: rgba(255, 255, 255, 0.08);
+  --tw-armazon-activo: linear-gradient(90deg, rgba(47, 111, 235, 0.30) 0%, rgba(47, 111, 235, 0.08) 100%);
+  --tw-armazon-hover: rgba(255, 255, 255, 0.06);
+  --tw-armazon-vidrio: rgba(13, 15, 20, 0.80);
+  --tw-armazon-solido-96: rgba(13, 15, 20, 0.96);
+  --tw-armazon-borde-luz: linear-gradient(135deg, rgba(47, 111, 235, 0.55) 0%, rgba(123, 164, 245, 0.16) 45%, rgba(255, 255, 255, 0.06) 100%);
+  --tw-armazon-linea-luz: linear-gradient(180deg, rgba(123, 164, 245, 0.95) 0%, rgba(47, 111, 235, 0.85) 100%);
+  --tw-armazon-acento: #7BA4F5;
+}
+
+html[data-armazon="claro"] {
+  --tw-armazon-espacios: #ECEFF4;
+  --tw-armazon-barra: #FFFFFF;
+  --tw-armazon-tarjeta: #FFFFFF;
+  --tw-armazon-cabecera-bg: #FFFFFF;
+  --tw-armazon-cabecera-scroll: #F8FAFC;
+  --tw-armazon-texto: #1A1A1A;
+  --tw-armazon-texto-2: #525866;
+  --tw-armazon-divisor: #E2E6EE;
+  --tw-armazon-activo: linear-gradient(90deg, rgba(47, 111, 235, 0.14) 0%, rgba(47, 111, 235, 0.04) 100%);
+  --tw-armazon-hover: rgba(15, 23, 42, 0.05);
+  --tw-armazon-vidrio: rgba(255, 255, 255, 0.90);
+  --tw-armazon-solido-96: rgba(255, 255, 255, 0.96);
+  --tw-armazon-borde-luz: linear-gradient(135deg, rgba(47, 111, 235, 0.28) 0%, rgba(226, 230, 238, 0.9) 100%);
+  --tw-armazon-linea-luz: linear-gradient(180deg, #2F6FEB 0%, #1B4FB8 100%);
+  --tw-armazon-acento: #2F6FEB;
+}
+
 html, body {
   margin: 0;
   padding: 0;
   font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background-color: #F7F7F7;
+  background-color: var(--tw-fondo);
+  color: var(--tw-texto-1);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -196,13 +307,13 @@ html[data-rendimiento="reducido"] .glass-dark,
 html[data-rendimiento="reducido"] .MuiPopover-paper {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background-color: rgba(255, 255, 255, 0.96) !important;
+  background-color: var(--tw-superficie-elevada) !important;
 }
 
 /* Micro-interacción barata en pantallas de trabajo (DataGrid y tablas): solo color vapor */
 .MuiDataGrid-row:hover,
 .MuiTableBody-root .MuiTableRow-root.MuiTableRow-hover:hover {
-  background-color: #EAF1FE !important;
+  background-color: var(--tw-acento-suave) !important;
 }
 
 html[data-rendimiento="reducido"] .anim-page-in,

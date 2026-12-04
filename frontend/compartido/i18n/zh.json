@@ -1201,6 +1201,18 @@
       "sinAlertas": "Sin alertas pendientes hoy",
       "tablerosEjecutivos": "Tableros ejecutivos",
       "abrirModulo": "Entrar al módulo"
+    },
+    "apariencia": {
+      "titulo": "Apariencia",
+      "descripcion": "Elige cómo prefieres ver el armazón y tus pantallas de trabajo",
+      "claro": "Claro",
+      "claroDesc": "Armazón y contenido claros",
+      "escenario": "Escenario",
+      "escenarioDesc": "Armazón oscuro, trabajo claro",
+      "oscuro": "Oscuro",
+      "oscuroDesc": "Armazón y contenido oscuros",
+      "auto": "Automático",
+      "autoDesc": "Sigue al sistema operativo"
     }
   }
 }

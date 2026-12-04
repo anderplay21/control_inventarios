@@ -6,6 +6,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="TittanWare — Tecnología que fortalece, soluciones que trascienden" />
     <title>TittanWare</title>
+    <!-- Fija data-armazon y data-contenido antes de cargar React (sin parpadeo). -->
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('tw-apariencia');
+          var modo = 'escenario';
+          if (raw) {
+            var p = JSON.parse(raw);
+            if (p && p.state && p.state.modo) modo = p.state.modo;
+          }
+          var prefOscuro = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var efectivo = modo === 'auto' ? (prefOscuro ? 'oscuro' : 'claro') : modo;
+          var armazon = efectivo === 'claro' ? 'claro' : 'oscuro';
+          var contenido = efectivo === 'oscuro' ? 'oscuro' : 'claro';
+          var el = document.documentElement;
+          el.setAttribute('data-armazon', armazon);
+          el.setAttribute('data-contenido', contenido);
+          el.setAttribute('data-mui-color-scheme', contenido === 'oscuro' ? 'dark' : 'light');
+          el.style.colorScheme = contenido === 'oscuro' ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
     <!-- El logotipo es Montserrat SemiBold; los pesos se cargan acá para que el
          nombre no se dibuje primero con otra tipografía y luego salte. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
