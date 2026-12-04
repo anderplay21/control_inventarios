@@ -119,3 +119,10 @@ Total de reemplazos automáticos aplicados: **1796** en **221** archivos. Casos 
 | `src/pages/DMSIA.tsx` | 159 | `color` | `#fff` |
 
 *(Mostrando 80 de 801 pendientes; el inventario completo se controla mediante `frontend/tools/colores_permitidos.json`.)*
+
+---
+
+## App móvil y Consola de administración (Fase 5)
+
+- **App móvil (`movil/src/diseno/`):** Ya cuenta con juegos `CLARO` y `OSCURO` completos en `tokens.ts` y `ProveedorTema` en `tema.tsx` (`useColorScheme()` + `setPreferencia('sistema' | 'claro' | 'oscuro')`). Se agregó `SelectorModoMovil` en `componentes/cinematografico.tsx` para permitir fijar el modo desde el perfil móvil con feedback háptico.
+- **Consola de administración (`vite.config.admin.ts`):** Comparte `theme.ts` y opera por defecto en modo **Escenario** (armazón oscuro, contenido claro), compilando limpiamente en `dist-admin/` sin regresiones.

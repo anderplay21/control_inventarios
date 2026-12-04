@@ -12,7 +12,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { LucideIcon } from 'lucide-react-native'
-import { useTema } from '../tema'
+import { useTema, type PreferenciaModo } from '../tema'
 import { ESPACIO, RADIO } from '../tokens'
 import { Texto } from './base'
 import { FondoMarca } from './marca'
@@ -221,7 +221,63 @@ export function BarraIslaFlotante({
   )
 }
 
+/** Selector compacto de apariencia para el perfil móvil (Sistema / Claro / Oscuro). */
+export function SelectorModoMovil() {
+  const { color, preferencia, setPreferencia } = useTema()
+  const opciones: Array<{ id: PreferenciaModo; label: string }> = [
+    { id: 'sistema', label: 'Auto' },
+    { id: 'claro', label: 'Claro' },
+    { id: 'oscuro', label: 'Oscuro' },
+  ]
+  return (
+    <View style={[estilos.selectorModo, { backgroundColor: color.hundida, borderColor: color.borde }]}>
+      {opciones.map(op => {
+        const activo = preferencia === op.id
+        return (
+          <Pressable
+            key={op.id}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: activo }}
+            onPress={() => {
+              vibrarSeleccion()
+              setPreferencia(op.id)
+            }}
+            style={[
+              estilos.selectorOpcion,
+              activo && { backgroundColor: color.acento },
+            ]}
+          >
+            <Texto
+              variante="nota"
+              style={{
+                color: activo ? color.textoSobreAcento : color.textoSecundario,
+                fontWeight: activo ? '700' : '500',
+              }}
+            >
+              {op.label}
+            </Texto>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
 const estilos = StyleSheet.create({
+  selectorModo: {
+    flexDirection: 'row',
+    padding: 4,
+    borderRadius: RADIO.lg,
+    borderWidth: 1,
+    gap: 4,
+  },
+  selectorOpcion: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    borderRadius: RADIO.md,
+  },
   cabecera: {
     paddingHorizontal: ESPACIO.e4,
     paddingBottom: ESPACIO.e6,
