@@ -42,6 +42,26 @@ jobs:
           docker run --rm -v "$PWD/frontend:/app" -w /app node:20-alpine \
             sh -c "npm ci --no-audit --no-fund && npm run build"
 
+      - name: Frontend (prueba de humo en navegador)
+        run: |
+          docker build -t ci-auditor -f frontend/tools/Dockerfile.auditor frontend/tools
+          mkdir -p frontend/tools/capturas_humo
+          docker run --rm \
+            -e FRONTEND_DIR=/frontend \
+            -e SALIDA=/salida \
+            -e MODOS=escenario \
+            -v "$PWD/frontend:/frontend" \
+            -v "$PWD/frontend/tools/capturas_humo:/salida" \
+            ci-auditor node /frontend/tools/humo.cjs
+
+      - name: Subir capturas de humo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-humo
+          path: frontend/tools/capturas_humo/*.png
+          retention-days: 7
+
       - name: Backend (sintaxis)
         run: python3 -m compileall -q backend/app
 

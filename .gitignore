@@ -66,3 +66,6 @@ INTERPRETACI*/
 *.xlsx
 # Excepción: la calculadora de costos sí es parte del proyecto.
 !docs/costos/*.xlsx
+
+# Capturas locales de la prueba de humo
+frontend/tools/capturas_humo/
