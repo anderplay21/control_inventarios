@@ -126,6 +126,7 @@ RUTAS = (
     ("tms_alertas", "router", "tms"),
     ("tms_360", "router", "tms"),
     ("tms_dashboard_modelo", "router", "tms"),
+    ("tms_torre", "router", "tms"),
     ("dms", "router", "dms"),
     ("qms", "router", "qms"),
     ("grc", "router", "grc"),

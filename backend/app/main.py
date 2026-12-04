@@ -2564,8 +2564,10 @@ async def _migrar_esquema(esquema: str) -> None:
         from app.core.tms_trazado_vial import asegurar_tablas_trazado_vial
         from app.core.tms_alertas_motor import asegurar_tablas_centro_alertas
         from app.api.v1.endpoints.tms_360 import asegurar_esquema_tms_360
+        from app.api.v1.endpoints.tms_torre import asegurar_esquema_tms_torre
         await asegurar_tablas_centro_alertas(conn)
         await asegurar_esquema_tms_360(conn)
+        await asegurar_esquema_tms_torre(conn)
         if postgis_disponible():
             from app.core.tms_geocercas_service import asegurar_tablas_geocercas
             from app.core.tms_posiciones_service import asegurar_tablas_posiciones

@@ -34,8 +34,9 @@ function extraerRutasWorkspaces() {
     rutas.push({ id: m[1], path: m[2] })
   }
   if (rutas.length === 0) throw new Error('WORKSPACES vacío en WorkspacePanel.tsx')
-  // Pantallas profundas añadidas al humo (TMS Profundidad Fases 1 y 2)
+  // Pantallas profundas añadidas al humo (TMS Profundidad Fases 1-4)
   rutas.push({ id: 'tms_alertas', path: '/tms/alertas' })
+  rutas.push({ id: 'tms_torre', path: '/tms/torre-control' })
   rutas.push({ id: 'tms_360_viaje', path: '/tms/viajes?viaje=1' })
   rutas.push({ id: 'tms_360_vehiculo', path: '/tms/vehiculos?vehiculo=1' })
   return rutas
@@ -92,6 +93,20 @@ function respuestaApiMock(urlStr) {
 
   if (p.endsWith('/health')) return { status: 200, body: { status: 'ok' } }
   if (p.endsWith('/auth/me')) return { status: 200, body: USUARIO_MOCK }
+  if (p.includes('/tms/torre/estado')) {
+    return {
+      status: 200,
+      body: {
+        actualizado_en: '2026-12-04T15:00:00Z',
+        resumen: { total_en_curso: 0, criticos: 0, alerta: 0, normal: 0, alertas_abiertas: 0, alertas_criticas: 0 },
+        viajes: [],
+        alertas: [],
+        carga_operadores: [],
+        bitacora: [],
+      },
+    }
+  }
+  if (p.includes('/tms/torre/tipos-novedad')) return { status: 200, body: [] }
   if (p.includes('/tms/alertas/bandeja')) {
     return { status: 200, body: { contadores: { NUEVA: 0, RECONOCIDA: 0, EN_GESTION: 0, CERRADA: 0, DESCARTADA: 0, SLA_VENCIDO: 0 }, items: [], total: 0 } }
   }

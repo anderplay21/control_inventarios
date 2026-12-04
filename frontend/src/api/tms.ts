@@ -258,6 +258,85 @@ export const tmsApi = {
   // Tablero interactivo (Fase 3)
   dashboardModelo: (params?: { periodo?: string; desde?: string; hasta?: string }) =>
     get<DashboardModeloTMS>('/tms/dashboard/modelo', params),
+
+  // Torre de Control operable (Fase 4)
+  torreEstado: () => get<TorreControlEstadoTMS>('/tms/torre/estado'),
+  tiposNovedadTorre: () => get<TipoNovedadTorreTMS[]>('/tms/torre/tipos-novedad'),
+  crearTipoNovedadTorre: (body: { codigo: string; nombre: string; severidad?: string }) =>
+    apiClient.post<TipoNovedadTorreTMS>('/tms/torre/tipos-novedad', body).then(r => r.data),
+  registrarNovedadTorre: (viajeId: number, body: { tipo_codigo: string; descripcion: string; foto_base64?: string | null; latitud?: number; longitud?: number }) =>
+    apiClient.post(`/tms/torre/viajes/${viajeId}/novedad`, body).then(r => r.data),
+}
+
+export interface TipoNovedadTorreTMS {
+  id: number
+  codigo: string
+  nombre: string
+  severidad: string
+  activo: boolean
+}
+
+export interface ViajeTorreTMS {
+  id: number
+  codigo: string
+  estado: string
+  vehiculo_id: number | null
+  vehiculo_placa: string | null
+  conductor_id: number | null
+  conductor_nombre: string | null
+  origen_ciudad: string | null
+  destino_ciudad: string | null
+  fecha_programada_entrega: string | null
+  retraso_min: number
+  lat: number | null
+  lng: number | null
+  velocidad_kmh: number | null
+  ultima_posicion_en: string | null
+  minutos_sin_gps: number | null
+  cumplimiento_ruta: 'EN_RUTA' | 'DESVIADO' | 'SIN_TRAZADO'
+  alertas_abiertas: number
+  alertas_criticas: number
+  riesgo_puntaje: number
+  semaforo: 'CRITICO' | 'ALERTA' | 'NORMAL'
+}
+
+export interface AlertaTorreTMS {
+  id: number
+  tipo: string
+  nivel: string
+  estado: string
+  mensaje: string
+  fecha_alerta: string | null
+  viaje_id: number | null
+  viaje_codigo: string | null
+  vehiculo_id: number | null
+  vehiculo_placa: string | null
+  responsable_nombre: string
+  sla_vencido: boolean
+}
+
+export interface TorreControlEstadoTMS {
+  actualizado_en: string
+  resumen: {
+    total_en_curso: number
+    criticos: number
+    alerta: number
+    normal: number
+    alertas_abiertas: number
+    alertas_criticas: number
+  }
+  viajes: ViajeTorreTMS[]
+  alertas: AlertaTorreTMS[]
+  carga_operadores: { operador: string; pendientes: number }[]
+  bitacora: {
+    id: number
+    viaje_id: number | null
+    viaje_codigo: string | null
+    evento: string
+    detalle: string | null
+    usuario_nombre: string
+    creado_en: string | null
+  }[]
 }
 
 export interface TablaServidorTMS {
