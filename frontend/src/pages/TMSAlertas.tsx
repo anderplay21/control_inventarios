@@ -22,6 +22,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { MapaSeguimiento } from '@/components/mapa/MapaSeguimiento'
+import { EnlaceEntidad } from '@/components/tms/vista360/EnlaceEntidad'
 import { AlertaBandejaItemTMS, tmsApi } from '@/api/tms'
 import { ACENTO, COLOR_MODULO, ESTADO, VAR } from '@/config/marca'
 
@@ -371,8 +372,12 @@ export default function TMSAlertas() {
                     </Typography>
                   </TableCell>
                   <TableCell>
-                    <Typography variant="caption" fontWeight={700} display="block">{a.viaje_codigo ?? '—'}</Typography>
-                    <Typography variant="caption" color="text.secondary">{a.vehiculo_placa ?? ''}</Typography>
+                    <Typography variant="caption" fontWeight={700} display="block">
+                      {a.viaje_id ? <EnlaceEntidad tipo="viaje" id={a.viaje_id} etiqueta={a.viaje_codigo ?? `Viaje #${a.viaje_id}`} /> : (a.viaje_codigo ?? '—')}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {a.vehiculo_id ? <EnlaceEntidad tipo="vehiculo" id={a.vehiculo_id} etiqueta={a.vehiculo_placa ?? `#${a.vehiculo_id}`} negrita={false} /> : (a.vehiculo_placa ?? '')}
+                    </Typography>
                   </TableCell>
                   <TableCell>
                     <Chip
@@ -402,7 +407,7 @@ export default function TMSAlertas() {
       </Box>
 
       {/* Panel lateral de detalle de alerta */}
-      <Drawer anchor="right" open={alertaUrlId !== null} onClose={cerrarDetalle} PaperProps={{ sx: { width: { xs: '100%', sm: 500 }, p: 2.5 } }}>
+      <Drawer anchor="right" open={alertaUrlId !== null} onClose={cerrarDetalle} PaperProps={{ sx: { width: { xs: '100%', sm: 500 }, p: 2.5, bgcolor: VAR.superficie, color: VAR.textoPrincipal } }}>
         {cargandoDet || !detalle ? (
           <Box textAlign="center" py={6}><CircularProgress /></Box>
         ) : (
@@ -457,7 +462,7 @@ export default function TMSAlertas() {
                     <Box>
                       <Typography variant="caption" color="text.secondary">Viaje</Typography>
                       <Typography variant="body2" fontWeight={700}>
-                        {detalle.viaje.codigo} ({detalle.viaje.origen_ciudad || '—'} → {detalle.viaje.destino_ciudad || '—'})
+                        <EnlaceEntidad tipo="viaje" id={detalle.viaje.id} etiqueta={detalle.viaje.codigo} /> ({detalle.viaje.origen_ciudad || '—'} → {detalle.viaje.destino_ciudad || '—'})
                       </Typography>
                     </Box>
                     <Tooltip title="Abrir seguimiento">
@@ -470,7 +475,7 @@ export default function TMSAlertas() {
                     <Box>
                       <Typography variant="caption" color="text.secondary">Vehículo</Typography>
                       <Typography variant="body2" fontWeight={700}>
-                        {detalle.vehiculo.placa} {[detalle.vehiculo.marca, detalle.vehiculo.modelo].filter(Boolean).join(' ')}
+                        <EnlaceEntidad tipo="vehiculo" id={detalle.vehiculo.id} etiqueta={detalle.vehiculo.placa} /> {[detalle.vehiculo.marca, detalle.vehiculo.modelo].filter(Boolean).join(' ')}
                       </Typography>
                     </Box>
                     <Tooltip title="Ver vehículos">
@@ -482,7 +487,9 @@ export default function TMSAlertas() {
                   <Stack direction="row" justifyContent="space-between" alignItems="center">
                     <Box>
                       <Typography variant="caption" color="text.secondary">Conductor</Typography>
-                      <Typography variant="body2" fontWeight={700}>{detalle.conductor.nombre}</Typography>
+                      <Typography variant="body2" fontWeight={700}>
+                        <EnlaceEntidad tipo="conductor" id={detalle.conductor.id} etiqueta={detalle.conductor.nombre} />
+                      </Typography>
                       {detalle.conductor.telefono && (
                         <Typography variant="caption" color="text.secondary">{detalle.conductor.telefono}</Typography>
                       )}

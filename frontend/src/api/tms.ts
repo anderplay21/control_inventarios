@@ -235,6 +235,58 @@ export const tmsApi = {
   parametrosGeocerca: () => get<ParametroGeocercaTMS[]>('/tms/alertas/parametros-geocerca'),
   guardarParametrosGeocerca: (valores: Record<string, number>) =>
     apiClient.put('/tms/alertas/parametros-geocerca', valores).then(r => r.data),
+
+  // Vistas 360 y acciones rápidas (Fase 2)
+  vista360: <T = any>(entidad: Entidad360TMS, id: number, seccion = 'resumen') =>
+    get<T>(`/tms/360/${entidad}/${id}`, { seccion }),
+  registrarNovedadViaje360: (viajeId: number, body: { tipo: string; descripcion: string; latitud?: number; longitud?: number }) =>
+    apiClient.post(`/tms/360/viaje/${viajeId}/novedad`, body).then(r => r.data),
+  cambiarEtaViaje360: (viajeId: number, body: { nueva_eta: string; motivo: string }) =>
+    apiClient.patch(`/tms/360/viaje/${viajeId}/eta`, body).then(r => r.data),
+  marcarLlegadaManual360: (viajeId: number, body: { evidencia: string; fecha_llegada?: string }) =>
+    apiClient.post(`/tms/360/viaje/${viajeId}/llegada-manual`, body).then(r => r.data),
+  reasignarViaje360: (viajeId: number, body: { vehiculo_id?: number; conductor_hcm_id?: number; motivo: string }) =>
+    apiClient.patch(`/tms/360/viaje/${viajeId}/reasignar`, body).then(r => r.data),
+  bloquearVehiculoDespacho360: (vehiculoId: number, body: { bloquear: boolean; motivo: string }) =>
+    apiClient.post(`/tms/360/vehiculo/${vehiculoId}/bloquear-despacho`, body).then(r => r.data),
+
+  // Emparejamiento asistido Vehículo TMS ↔ Activo GA (EAM)
+  emparejamientoGA: () => get<EmparejamientoGARespuesta>('/tms/vehiculos/emparejamiento-ga'),
+  vincularVehiculoGA: (vehiculoId: number, activo_id: number | null) =>
+    apiClient.put(`/tms/vehiculos/${vehiculoId}/vincular-ga`, { activo_id }).then(r => r.data),
+}
+
+export type Entidad360TMS = 'viaje' | 'vehiculo' | 'conductor' | 'ruta' | 'cliente'
+
+export interface ActivoGAResumen {
+  id: number
+  codigo: string
+  nombre: string
+  placa?: string | null
+  estado?: string | null
+  marca?: string | null
+  modelo?: string | null
+  kilometraje_actual?: number | null
+}
+
+export interface PropuestaEmparejamientoGA {
+  vehiculo_id: number
+  placa: string
+  marca?: string | null
+  modelo?: string | null
+  tipo_vehiculo?: string | null
+  estado_operativo?: string | null
+  activo_id: number | null
+  activo_actual: ActivoGAResumen | null
+  activo_sugerido: ActivoGAResumen | null
+}
+
+export interface EmparejamientoGARespuesta {
+  total_vehiculos: number
+  vinculados: number
+  con_sugerencia: number
+  items: PropuestaEmparejamientoGA[]
+  activos_disponibles: ActivoGAResumen[]
 }
 
 export interface AlertaBandejaItemTMS {

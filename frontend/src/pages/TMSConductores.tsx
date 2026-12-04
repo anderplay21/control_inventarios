@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react'
+import { EnlaceEntidad } from '@/components/tms/vista360/EnlaceEntidad'
 import {
   Box,
   Card,
@@ -413,7 +414,9 @@ function DetalleConductorDialog({
           <Stack spacing={0.75}>
             {historial.slice(0, 5).map((v) => (
               <Stack key={v.id} direction="row" justifyContent="space-between" alignItems="center" sx={{ fontSize: 12 }}>
-                <Typography variant="body2" sx={{ fontWeight: 600, color: TMS_COLOR, fontSize: 12 }}>{v.codigo}</Typography>
+                <Typography variant="body2" sx={{ fontSize: 12 }}>
+                  <EnlaceEntidad tipo="viaje" id={v.id} etiqueta={v.codigo} />
+                </Typography>
                 <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>
                   {v.origen_ciudad ?? '—'} → {v.destino_ciudad ?? '—'}
                 </Typography>

@@ -34,8 +34,10 @@ function extraerRutasWorkspaces() {
     rutas.push({ id: m[1], path: m[2] })
   }
   if (rutas.length === 0) throw new Error('WORKSPACES vacío en WorkspacePanel.tsx')
-  // Pantallas profundas añadidas al humo (TMS Profundidad Fase 1)
+  // Pantallas profundas añadidas al humo (TMS Profundidad Fases 1 y 2)
   rutas.push({ id: 'tms_alertas', path: '/tms/alertas' })
+  rutas.push({ id: 'tms_360_viaje', path: '/tms/viajes?viaje=1' })
+  rutas.push({ id: 'tms_360_vehiculo', path: '/tms/vehiculos?vehiculo=1' })
   return rutas
 }
 
@@ -92,6 +94,53 @@ function respuestaApiMock(urlStr) {
   if (p.endsWith('/auth/me')) return { status: 200, body: USUARIO_MOCK }
   if (p.includes('/tms/alertas/bandeja')) {
     return { status: 200, body: { contadores: { NUEVA: 0, RECONOCIDA: 0, EN_GESTION: 0, CERRADA: 0, DESCARTADA: 0, SLA_VENCIDO: 0 }, items: [], total: 0 } }
+  }
+  if (p.includes('/tms/360/viaje/')) {
+    return {
+      status: 200,
+      body: {
+        entidad: 'viaje',
+        id: 1,
+        seccion: 'resumen',
+        resumen: {
+          id: 1,
+          codigo: 'VJ-HUMO-001',
+          estado: 'EN_TRANSITO',
+          origen_ciudad: 'Funza',
+          destino_ciudad: 'Barranquilla',
+          distancia_km: 985,
+          valor_flete: 4500000,
+          alertas_abiertas: 0,
+          otif: { on_time: true, in_full: true, motivo: null },
+          vehiculo: { id: 1, placa: 'WLP-842' },
+          conductor: { id: 1, nombre: 'Carlos Mendoza' },
+        },
+      },
+    }
+  }
+  if (p.includes('/tms/360/vehiculo/')) {
+    return {
+      status: 200,
+      body: {
+        entidad: 'vehiculo',
+        id: 1,
+        seccion: 'resumen',
+        resumen: {
+          id: 1,
+          placa: 'WLP-842',
+          tipo_vehiculo: 'TRACTOCAMION',
+          marca: 'Kenworth',
+          modelo: 'T800',
+          estado_operativo: 'DISPONIBLE',
+          total_viajes: 12,
+          viajes_activos: 1,
+          km_totales: 11800,
+          costo_por_km: 3200,
+          alertas_abiertas: 0,
+          activo_ga: null,
+        },
+      },
+    }
   }
   if (p.includes('/primeros-pasos/progreso')) {
     return {

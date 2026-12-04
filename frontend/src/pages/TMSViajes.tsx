@@ -51,6 +51,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { ViajeDetalleDialog } from '@/components/tms/ViajeDetalle'
+import { EnlaceEntidad } from '@/components/tms/vista360/EnlaceEntidad'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
@@ -403,7 +404,11 @@ export default function TMSViajes() {
                   const e = estadoStyle[v.estado]
                   return (
                     <TableRow key={v.id} hover sx={{ cursor: 'pointer' }} onClick={() => setViajeVer(v)}>
-                      <TableCell><Typography fontSize={12} fontWeight={700} color={TMS_COLOR}>{v.codigo}</Typography></TableCell>
+                      <TableCell>
+                        <Typography fontSize={12}>
+                          <EnlaceEntidad tipo="viaje" id={v.id} etiqueta={v.codigo} />
+                        </Typography>
+                      </TableCell>
                       <TableCell><Chip label={tipoServicioLabel(v.tipo_servicio)} size="small" sx={{ fontSize: 10, fontWeight: 600, bgcolor: alpha(TMS_COLOR, 0.08), color: TMS_COLOR }} /></TableCell>
                       <TableCell>
                         <Typography fontSize={12}>{v.origen_ciudad || '—'}</Typography>
@@ -413,8 +418,16 @@ export default function TMSViajes() {
                         <Stack direction="row" spacing={0.5} alignItems="center">
                           <Person sx={{ fontSize: 13, color: 'text.secondary' }} />
                           <Box>
-                            <Typography fontSize={12}>{v.conductor_nombre || '—'}</Typography>
-                            <Typography fontSize={11} color="text.secondary">{v.vehiculo_placa || '—'}</Typography>
+                            <Typography fontSize={12}>
+                              {v.conductor_hcm_id ? (
+                                <EnlaceEntidad tipo="conductor" id={v.conductor_hcm_id} etiqueta={v.conductor_nombre || `Conductor #${v.conductor_hcm_id}`} negrita={false} />
+                              ) : (v.conductor_nombre || '—')}
+                            </Typography>
+                            <Typography fontSize={11} color="text.secondary">
+                              {v.vehiculo_id ? (
+                                <EnlaceEntidad tipo="vehiculo" id={v.vehiculo_id} etiqueta={v.vehiculo_placa || `#${v.vehiculo_id}`} negrita={false} />
+                              ) : (v.vehiculo_placa || '—')}
+                            </Typography>
                           </Box>
                         </Stack>
                       </TableCell>
