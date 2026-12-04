@@ -95,7 +95,10 @@ export function Header({ titulo }: { titulo?: string }) {
     >
       <Toolbar sx={{
         gap: 1.5,
-        minHeight: compacta ? '52px !important' : '60px !important',
+        // Alto fijo: al hacer scroll solo cambia el fondo. Si se encogía (52 px),
+        // el panel lateral —pegado a ALTO_ENCABEZADO (61 px)— dejaba una franja
+        // en blanco entre los dos, y además movía toda la página al bajar.
+        minHeight: '60px !important',
         px: { xs: 1.5, sm: 2.5 },
       }}>
         {/* En el teléfono el menú es un cajón: este botón lo abre. */}
