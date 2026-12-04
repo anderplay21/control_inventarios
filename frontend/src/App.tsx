@@ -159,6 +159,7 @@ const TMSViajes = React.lazy(() => import('@/pages/TMSViajes'))
 const TMSPlaneacion = React.lazy(() => import('@/pages/TMSPlaneacion'))
 const TMSDespachos = React.lazy(() => import('@/pages/TMSDespachos'))
 const TMSTracking = React.lazy(() => import('@/pages/TMSTracking'))
+const TMSAlertas = React.lazy(() => import('@/pages/TMSAlertas'))
 const TMSVehiculos = React.lazy(() => import('@/pages/TMSVehiculos'))
 const TMSConductores = React.lazy(() => import('@/pages/TMSConductores'))
 const TMSTorreControl = React.lazy(() => import('@/pages/TMSTorreControl'))
@@ -627,6 +628,7 @@ export default function App() {
             <Route path="/tms/planeacion" element={<ProtectedRoute><TMSPlaneacion /></ProtectedRoute>} />
             <Route path="/tms/despachos" element={<ProtectedRoute><TMSDespachos /></ProtectedRoute>} />
             <Route path="/tms/tracking" element={<ProtectedRoute><TMSTracking /></ProtectedRoute>} />
+            <Route path="/tms/alertas" element={<ProtectedRoute><TMSAlertas /></ProtectedRoute>} />
             <Route path="/tms/vehiculos" element={<ProtectedRoute><TMSVehiculos /></ProtectedRoute>} />
             <Route path="/tms/conductores" element={<ProtectedRoute><TMSConductores /></ProtectedRoute>} />
             <Route path="/tms/torre-control" element={<ProtectedRoute><TMSTorreControl /></ProtectedRoute>} />

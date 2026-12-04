@@ -34,6 +34,8 @@ function extraerRutasWorkspaces() {
     rutas.push({ id: m[1], path: m[2] })
   }
   if (rutas.length === 0) throw new Error('WORKSPACES vacío en WorkspacePanel.tsx')
+  // Pantallas profundas añadidas al humo (TMS Profundidad Fase 1)
+  rutas.push({ id: 'tms_alertas', path: '/tms/alertas' })
   return rutas
 }
 
@@ -88,6 +90,9 @@ function respuestaApiMock(urlStr) {
 
   if (p.endsWith('/health')) return { status: 200, body: { status: 'ok' } }
   if (p.endsWith('/auth/me')) return { status: 200, body: USUARIO_MOCK }
+  if (p.includes('/tms/alertas/bandeja')) {
+    return { status: 200, body: { contadores: { NUEVA: 0, RECONOCIDA: 0, EN_GESTION: 0, CERRADA: 0, DESCARTADA: 0, SLA_VENCIDO: 0 }, items: [], total: 0 } }
+  }
   if (p.includes('/primeros-pasos/progreso')) {
     return {
       status: 200,

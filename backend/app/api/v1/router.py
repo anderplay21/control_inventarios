@@ -123,6 +123,7 @@ RUTAS = (
     ("tms_geocercas", "router", "tms"),
     ("tms_posiciones", "router", "tms"),
     ("tms_trazado_vial", "router", "tms"),
+    ("tms_alertas", "router", "tms"),
     ("dms", "router", "dms"),
     ("qms", "router", "qms"),
     ("grc", "router", "grc"),

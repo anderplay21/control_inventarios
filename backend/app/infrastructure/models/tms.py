@@ -145,6 +145,10 @@ class TipoAlertaTMSEnum(str, enum.Enum):
     REINCORPORACION          = "REINCORPORACION"
     RETROCESO                = "RETROCESO"
     GPS_SIN_COMUNICACION     = "GPS_SIN_COMUNICACION"
+    # Nuevos tipos operativos del centro de alertas TMS (Profundidad Fase 1)
+    DETENCION_PROLONGADA     = "DETENCION_PROLONGADA"
+    SIN_POD                  = "SIN_POD"
+    DOCUMENTOS_INCOMPLETOS   = "DOCUMENTOS_INCOMPLETOS"
 
 
 # ─── Modelos ───────────────────────────────────────────────────────────────────
@@ -534,9 +538,24 @@ class TMSAlerta(Base, TimestampMixin):
     mensaje       = Column(Text, nullable=False)
     viaje_id      = Column(Integer, ForeignKey("tms_viaje.id"), nullable=True)
     vehiculo_id   = Column(Integer, ForeignKey("tms_vehiculo.id"), nullable=True)
-    conductor_id  = Column(Integer, ForeignKey("hcm_conductor.id"), nullable=True)
-    leida         = Column(Boolean, nullable=False, default=False)
-    fecha_alerta  = Column(DateTime(timezone=True), nullable=False, default=func.now())
+    conductor_id       = Column(Integer, ForeignKey("hcm_conductor.id"), nullable=True)
+    leida              = Column(Boolean, nullable=False, default=False)
+    fecha_alerta       = Column(DateTime(timezone=True), nullable=False, default=func.now())
+    # Ciclo de vida, SLA, escalamiento y deduplicación (Centro de Alertas TMS)
+    estado             = Column(String(20), nullable=False, default="NUEVA", index=True)
+    responsable_id     = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
+    reconocida_en      = Column(DateTime(timezone=True), nullable=True)
+    reconocida_por_id  = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
+    cerrada_en         = Column(DateTime(timezone=True), nullable=True)
+    cerrada_por_id     = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
+    causa_cierre_id    = Column(Integer, nullable=True)
+    comentario_cierre  = Column(Text, nullable=True)
+    regla_id           = Column(Integer, nullable=True)
+    clave_dedup        = Column(String(160), nullable=True, index=True)
+    vence_sla_en       = Column(DateTime(timezone=True), nullable=True)
+    escalada           = Column(Boolean, nullable=False, default=False)
+    nivel_escalamiento = Column(Integer, nullable=False, default=0)
+    datos              = Column(Text, nullable=True)
 
     # Relationships
     viaje    = relationship("TMSViaje", back_populates="alertas")

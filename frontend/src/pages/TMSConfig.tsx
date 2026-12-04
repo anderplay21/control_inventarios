@@ -25,6 +25,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient } from '@/api/client'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
+import { ReglasAlertasTab } from '@/components/tms/alertas/ReglasAlertasTab'
 import { Encabezado, FormularioRegistro, TablaRegistros, useCrud, Etiqueta, legible, errorApi, type Campo } from '@/components/comun/Registro'
 import { COLOR_MODULO } from '@/config/marca'
 
@@ -167,12 +168,14 @@ export default function TMSConfig() {
             <Tab label="Zonas" />
             <Tab label="Tipos de servicio" />
             <Tab label="Parámetros" />
+            <Tab label="Reglas de alertas" />
             <Tab label="Catálogos" />
           </Tabs>
           {tab === 0 && <Zonas />}
           {tab === 1 && <Servicios />}
           {tab === 2 && <Parametros />}
-          {tab === 3 && <AdminCatalogos modulo="TMS" color={COLOR_MODULO} />}
+          {tab === 3 && <ReglasAlertasTab />}
+          {tab === 4 && <AdminCatalogos modulo="TMS" color={COLOR_MODULO} />}
         </Paper>
       </Box>
     </Layout>
