@@ -19,7 +19,7 @@ import { Layout } from '@/components/layout/Layout'
 import { Encabezado, TablaRegistros, Cifra, errorApi } from '@/components/comun/Registro'
 import { sug, type Parada } from '@/api/wmsSugerencias'
 import { wms, fechaHora, num } from '@/api/wmsTrazable'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const COLOR = COLOR_MODULO
 
@@ -106,7 +106,7 @@ export default function WMSOlas() {
                         </Typography>
                       </Box>
                       <Typography fontWeight={800} fontSize={18}>{p.hecha ? `${num(p.alistado)} ✓` : num(p.cantidad)}</Typography>
-                      {p.hecha ? <CheckCircle sx={{ color: '#15803D' }} /> :
+                      {p.hecha ? <CheckCircle sx={{ color: VAR.exitoTexto }} /> :
                         <Button size="small" variant="contained" sx={{ bgcolor: COLOR }} onClick={() => abrirParada(p)}>Alistar</Button>}
                     </Stack>
                   </Paper>

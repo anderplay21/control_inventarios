@@ -26,7 +26,7 @@ import { Layout } from '@/components/layout/Layout'
 import { useAuthStore } from '@/store/authStore'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const WMS_COLOR = COLOR_MODULO
 
@@ -157,8 +157,8 @@ function EstadoChip({ estado }: { estado: Despacho['estado'] }) {
 function EstadoButton({ despacho, onTransition }: { despacho: Despacho; onTransition: (id: number, estado: string) => void }) {
   const nexts = TRANS_NEXT[despacho.estado] ?? []
   if (nexts.length === 0) {
-    if (despacho.estado === 'ENTREGADO') return <CheckIcon sx={{ color: '#059669', fontSize: 18 }} />
-    if (despacho.estado === 'INCIDENCIA') return <WarningIcon sx={{ color: '#DC2626', fontSize: 18 }} />
+    if (despacho.estado === 'ENTREGADO') return <CheckIcon sx={{ color: VAR.exito, fontSize: 18 }} />
+    if (despacho.estado === 'INCIDENCIA') return <WarningIcon sx={{ color: VAR.peligro, fontSize: 18 }} />
     return null
   }
   const first = nexts[0]
@@ -516,7 +516,7 @@ function DetalleDialog({
 
         {/* Botones de transición */}
         {nexts.length > 0 && (
-          <Box sx={{ px: 3, py: 1.75, borderBottom: '1px solid #E5E7EB', bgcolor: '#FFFFFF' }}>
+          <Box sx={{ px: 3, py: 1.75, borderBottom: '1px solid #E5E7EB', bgcolor: VAR.superficie }}>
             <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.4, textTransform: 'uppercase', color: 'text.secondary', mb: 1 }}>
               Avanzar estado
             </Typography>
@@ -551,9 +551,9 @@ function DetalleDialog({
             <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '10px' }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+                  <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                     {['SKU', 'Producto', 'Cantidad', 'Tracking'].map(h => (
-                      <TableCell key={h} sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280', py: 1 }}>{h}</TableCell>
+                      <TableCell key={h} sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario, py: 1 }}>{h}</TableCell>
                     ))}
                   </TableRow>
                 </TableHead>
@@ -575,7 +575,7 @@ function DetalleDialog({
         {/* Historial de estado */}
         <Box sx={{ px: 3, py: 2, borderBottom: esSupervisor && revert ? '1px solid #E5E7EB' : undefined }}>
           <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
-            <HistoryIcon sx={{ fontSize: 15, color: '#9CA3AF' }} />
+            <HistoryIcon sx={{ fontSize: 15, color: VAR.textoTerciario }} />
             <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.4, textTransform: 'uppercase', color: 'text.secondary' }}>
               Historial de estado
             </Typography>
@@ -602,15 +602,15 @@ function DetalleDialog({
                         {h.estado_anterior && (
                           <>
                             <Chip label={h.estado_anterior} size="small"
-                              sx={{ fontSize: 10, height: 18, bgcolor: '#F3F4F6', color: '#6B7280' }} />
-                            <ArrowIcon sx={{ fontSize: 12, color: '#9CA3AF' }} />
+                              sx={{ fontSize: 10, height: 18, bgcolor: VAR.fondoSutil, color: VAR.textoSecundario }} />
+                            <ArrowIcon sx={{ fontSize: 12, color: VAR.textoTerciario }} />
                           </>
                         )}
                         <Chip label={h.estado_nuevo} size="small"
                           sx={{ fontSize: 10, height: 18, bgcolor: alpha(dotColor, 0.12), color: dotColor, fontWeight: 700 }} />
                         {isCorreccion && (
                           <Chip label="Corrección" size="small"
-                            sx={{ fontSize: 9, height: 16, bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700 }} />
+                            sx={{ fontSize: 9, height: 16, bgcolor: VAR.alertaSuave, color: '#92400E', fontWeight: 700 }} />
                         )}
                       </Stack>
                       <Typography fontSize={11} color="text.secondary" mt={0.25}>
@@ -636,12 +636,12 @@ function DetalleDialog({
               size="small"
               startIcon={<UndoIcon sx={{ fontSize: 14 }} />}
               onClick={() => setShowRevertir(v => !v)}
-              sx={{ textTransform: 'none', fontSize: 12, color: '#92400E', border: '1px solid #FDE68A', borderRadius: '8px', bgcolor: '#FFFBEB', '&:hover': { bgcolor: '#FEF3C7' } }}>
+              sx={{ textTransform: 'none', fontSize: 12, color: '#92400E', border: '1px solid #FDE68A', borderRadius: '8px', bgcolor: VAR.alertaSuave, '&:hover': { bgcolor: VAR.alertaSuave } }}>
               Revertir estado
             </Button>
 
             {showRevertir && (
-              <Box mt={2} p={2} sx={{ bgcolor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '10px' }}>
+              <Box mt={2} p={2} sx={{ bgcolor: VAR.alertaSuave, border: '1px solid #FDE68A', borderRadius: '10px' }}>
                 <Typography fontSize={12} fontWeight={600} color="#92400E" mb={0.5}>
                   {revert.label}
                 </Typography>
@@ -724,7 +724,7 @@ function DetalleDevolucionDialog({ devolucion, onClose }: { devolucion: Devoluci
             </Typography>
             <Stack direction="row" gap={0.75} mt={0.5} flexWrap="wrap">
               <Chip label={devolucion.estado} size="small"
-                sx={{ bgcolor: '#F3F4F6', color: '#374151', fontWeight: 700, fontSize: 11, height: 22 }} />
+                sx={{ bgcolor: VAR.fondoSutil, color: VAR.textoSecundario, fontWeight: 700, fontSize: 11, height: 22 }} />
               <Chip label={tipoCfg.label} size="small"
                 sx={{ bgcolor: tipoCfg.bg, color: tipoCfg.color, fontWeight: 700, fontSize: 11, height: 22 }} />
             </Stack>
@@ -756,9 +756,9 @@ function DetalleDevolucionDialog({ devolucion, onClose }: { devolucion: Devoluci
             <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '10px' }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+                  <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                     {['Producto', 'Cantidad', 'Estado calidad', 'Acción', 'Reingresado'].map(h => (
-                      <TableCell key={h} sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280', py: 1 }}>{h}</TableCell>
+                      <TableCell key={h} sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario, py: 1 }}>{h}</TableCell>
                     ))}
                   </TableRow>
                 </TableHead>
@@ -773,7 +773,7 @@ function DetalleDevolucionDialog({ devolucion, onClose }: { devolucion: Devoluci
                       <TableCell sx={{ fontSize: 12 }}>{item.cantidad ?? '—'}</TableCell>
                       <TableCell>
                         {item.estado_calidad
-                          ? <Chip label={item.estado_calidad} size="small" sx={{ bgcolor: '#F3F4F6', color: '#374151', fontSize: 10, height: 20 }} />
+                          ? <Chip label={item.estado_calidad} size="small" sx={{ bgcolor: VAR.fondoSutil, color: VAR.textoSecundario, fontSize: 10, height: 20 }} />
                           : <Typography fontSize={12} color="text.secondary">—</Typography>}
                       </TableCell>
                       <TableCell sx={{ fontSize: 12 }}>{item.accion ?? '—'}</TableCell>
@@ -843,9 +843,9 @@ function DevolucionesSection() {
         <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '12px' }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+              <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                 {['N° Devolución', 'Tipo', 'Estado', 'Motivo', 'Fecha recepción', 'Acción'].map(h => (
-                  <TableCell key={h} sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280', py: 1.25 }}>{h}</TableCell>
+                  <TableCell key={h} sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario, py: 1.25 }}>{h}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
@@ -861,7 +861,7 @@ function DevolucionesSection() {
                       <Chip label={tipoCfg.label} size="small" sx={{ bgcolor: tipoCfg.bg, color: tipoCfg.color, fontWeight: 700, fontSize: 10, height: 20 }} />
                     </TableCell>
                     <TableCell>
-                      <Chip label={d.estado} size="small" sx={{ bgcolor: '#F3F4F6', color: '#374151', fontSize: 10, height: 20 }} />
+                      <Chip label={d.estado} size="small" sx={{ bgcolor: VAR.fondoSutil, color: VAR.textoSecundario, fontSize: 10, height: 20 }} />
                       {d.nota_credito_id ? <Chip label="nota crédito" size="small" color="success" variant="outlined" sx={{ ml: 0.5, fontSize: 10, height: 20 }} /> : null}
                     </TableCell>
                     <TableCell sx={{ fontSize: 12, maxWidth: 200 }}><Typography fontSize={12} noWrap>{d.motivo ?? '—'}</Typography></TableCell>
@@ -1011,9 +1011,9 @@ export default function WMSDespacho() {
         <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '12px', mb: 3 }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+              <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                 {['N° Despacho', 'Orden', 'Transportadora', 'Placa', 'Conductor', 'F. Despacho', 'F. Entrega Est.', 'Estado', 'Factura', 'Peso (kg)', 'Notas', 'Acción'].map(h => (
-                  <TableCell key={h} sx={{ fontSize: 11, fontWeight: 700, color: '#6B7280', py: 1.25, whiteSpace: 'nowrap' }}>{h}</TableCell>
+                  <TableCell key={h} sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario, py: 1.25, whiteSpace: 'nowrap' }}>{h}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
@@ -1071,14 +1071,14 @@ export default function WMSDespacho() {
           onClick={() => setShowDevoluciones(v => !v)}
           sx={{
             px: 2.5, py: 1.75, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            cursor: 'pointer', bgcolor: '#FAFAFA', '&:hover': { bgcolor: '#F3F4F6' },
+            cursor: 'pointer', bgcolor: '#FAFAFA', '&:hover': { bgcolor: VAR.fondoSutil },
           }}
         >
           <Stack direction="row" gap={1} alignItems="center">
             <ReturnIcon sx={{ fontSize: 16, color: WMS_COLOR }} />
             <Typography fontSize={14} fontWeight={700}>Devoluciones</Typography>
           </Stack>
-          {showDevoluciones ? <ExpandLessIcon sx={{ fontSize: 18, color: '#9CA3AF' }} /> : <ExpandMoreIcon sx={{ fontSize: 18, color: '#9CA3AF' }} />}
+          {showDevoluciones ? <ExpandLessIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /> : <ExpandMoreIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} />}
         </Box>
         <Collapse in={showDevoluciones}>
           <Box p={2.5}><DevolucionesSection /></Box>

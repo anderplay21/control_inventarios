@@ -21,7 +21,7 @@ import { Layout } from '@/components/layout/Layout'
 import { Encabezado, TablaRegistros, Cifra, FormularioRegistro, errorApi, type Campo } from '@/components/comun/Registro'
 import { cubicaje, NIVEL_TXT, dims, type Nivel, type Empaque, type ProductoCubicaje, type Medicion, type Cubicador } from '@/api/wmsCubicaje'
 import { wms, fechaHora, num } from '@/api/wmsTrazable'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const COLOR = COLOR_MODULO
 
@@ -196,7 +196,7 @@ function EditorEmpaques({ producto, onCerrar }: { producto: ProductoCubicaje; on
           </Grid>
         ))}
         <Typography fontSize={11.5} color="text.secondary">Deje en 0 las unidades de un nivel que el producto no tiene. Si corrige a mano una medida del cubicador, queda como manual.</Typography>
-        <Box sx={{ mt: 3, p: 2, bgcolor: '#F8FAFC', borderRadius: 2 }}>
+        <Box sx={{ mt: 3, p: 2, bgcolor: VAR.fondoSutil, borderRadius: 2 }}>
           <Typography fontWeight={700} fontSize={13} mb={1}><ViewInAr sx={{ fontSize: 16, verticalAlign: 'middle' }} /> Armado de estiba (120 × 100 cm)</Typography>
           {est && <Typography fontSize={13} mb={1}>Guardado: {est.cajas_por_cama} cajas por cama × {est.camas} camas = {num(est.unidades)} unidades</Typography>}
           <Stack direction="row" gap={1} flexWrap="wrap">

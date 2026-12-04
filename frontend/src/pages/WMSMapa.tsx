@@ -22,7 +22,7 @@ import { Layout } from '@/components/layout/Layout'
 import { Encabezado, errorApi } from '@/components/comun/Registro'
 import { apiClient as api } from '@/api/client'
 import { wms, num } from '@/api/wmsTrazable'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const COLOR = COLOR_MODULO
 type Punto = [number, number]
@@ -157,7 +157,7 @@ function VistaFoto({ fotoId, almacen, productoId, onCalibrada }: { fotoId: numbe
               </Tooltip>
             )
           })}
-          {modo === 'esquinas' && puntos.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={0.008} fill="#F59E0B" stroke="#fff" strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
+          {modo === 'esquinas' && puntos.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={0.008} fill={VAR.alerta} stroke="#fff" strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
         </svg>
       </Box>
       <Stack direction="row" gap={1.5} mt={1} flexWrap="wrap">
@@ -220,7 +220,7 @@ function Plano({ almacen, fotos, onAbrir }: { almacen: number; fotos: any[]; onA
                 style={{ cursor: m.foto_id ? 'pointer' : 'default' }} onClick={() => m.foto_id && !dibujando && onAbrir(m.foto_id)} />
             </Tooltip>
           })}
-          {rect && <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} fill="#2563EB" fillOpacity={0.25} stroke="#2563EB" strokeWidth={2} vectorEffect="non-scaling-stroke" />}
+          {rect && <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} fill={VAR.informacion} fillOpacity={0.25} stroke="#2563EB" strokeWidth={2} vectorEffect="non-scaling-stroke" />}
         </svg>
         {(plano.data.marcas ?? []).map((m: any, i: number) => <Typography key={i} sx={{ position: 'absolute', left: `${m.x * 100}%`, top: `${m.y * 100}%`, fontSize: 11, fontWeight: 800,
           color: '#fff', textShadow: '0 0 3px #000', pointerEvents: 'none', p: 0.25 }}>{m.etiqueta}{m.ocupacion_pct != null ? ` · ${m.ocupacion_pct}%` : ''}</Typography>)}

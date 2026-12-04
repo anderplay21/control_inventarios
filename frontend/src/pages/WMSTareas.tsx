@@ -19,7 +19,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { Encabezado, Cifra, errorApi } from '@/components/comun/Registro'
 import { wms, fechaHora, num, type Tarea } from '@/api/wmsTrazable'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const COLOR = COLOR_MODULO
 const ESTADO: Record<string, { t: string; c: string }> = {
@@ -114,7 +114,7 @@ export default function WMSTareas() {
                     {num(t.cantidad)} und{t.lote ? ` · lote ${t.lote}` : ''}{t.contenedor ? ` · estiba ${t.contenedor}` : ''}
                     {t.documento_tipo ? ` · ${t.documento_tipo.toLowerCase()} ${t.documento_id}` : ''}
                   </Typography>
-                  <Box sx={{ my: 1.25, p: 1.25, bgcolor: '#F8FAFC', borderRadius: 2, fontFamily: 'monospace', fontSize: 13 }}>
+                  <Box sx={{ my: 1.25, p: 1.25, bgcolor: VAR.fondoSutil, borderRadius: 2, fontFamily: 'monospace', fontSize: 13 }}>
                     {t.origen ?? '—'} → <b>{t.destino ?? t.sugerida ?? 'sin sugerencia'}</b>
                     {t.razon_sugerencia && !t.destino && <Typography fontSize={11.5} color="text.secondary" fontFamily="inherit">{t.razon_sugerencia}</Typography>}
                     {t.motivo_desvio && <Typography fontSize={11.5} color="#7C3AED" fontFamily="inherit">Sugerida {t.sugerida}: {t.motivo_desvio}</Typography>}

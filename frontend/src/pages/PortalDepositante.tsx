@@ -13,7 +13,7 @@ import * as XLSX from 'xlsx'
 import { apiClient as api } from '@/api/client'
 import { useAuthStore } from '@/store/authStore'
 import { TablaRegistros, Cifra } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const COLOR = COLOR_MODULO
 const num = (v?: number | null) => v == null ? '—' : v.toLocaleString('es-CO', { maximumFractionDigits: 3 })
@@ -42,7 +42,7 @@ export default function PortalDepositante() {
   const fac = useQuery({ queryKey: ['portal-fac'], enabled: tab === 4, queryFn: () => traer('/wms/portal/facturacion') })
   const r = resumen.data
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#F8FAFC' }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: VAR.fondoSutil }}>
       <Box sx={{ bgcolor: '#0F172A', color: '#fff', px: 3, py: 1.5, display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <Warehouse />
         <Box flex={1}>
@@ -91,8 +91,8 @@ export default function PortalDepositante() {
               columnas={[
                 { titulo: 'Fecha', valor: (x: any) => fecha(x.fecha) }, { titulo: 'Movimiento', valor: (x: any) => x.tipo },
                 { titulo: 'SKU', valor: (x: any) => x.sku }, { titulo: 'Lote', valor: (x: any) => x.lote ?? '' },
-                { titulo: 'Entrada', valor: (x: any) => x.entrada ? <Box sx={{ color: '#15803D', fontWeight: 700 }}>+{num(x.entrada)}</Box> : '', alinear: 'right' },
-                { titulo: 'Salida', valor: (x: any) => x.salida ? <Box sx={{ color: '#DC2626', fontWeight: 700 }}>−{num(x.salida)}</Box> : '', alinear: 'right' },
+                { titulo: 'Entrada', valor: (x: any) => x.entrada ? <Box sx={{ color: VAR.exitoTexto, fontWeight: 700 }}>+{num(x.entrada)}</Box> : '', alinear: 'right' },
+                { titulo: 'Salida', valor: (x: any) => x.salida ? <Box sx={{ color: VAR.peligro, fontWeight: 700 }}>−{num(x.salida)}</Box> : '', alinear: 'right' },
                 { titulo: 'Documento', valor: (x: any) => x.documento ?? '' }, { titulo: 'Nota', valor: (x: any) => x.notas ?? '' },
               ]} />
           </>}

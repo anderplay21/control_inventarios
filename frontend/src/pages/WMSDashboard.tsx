@@ -35,7 +35,7 @@ import { apiClient as api } from '@/api/client'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const WMS_COLOR = COLOR_MODULO
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -270,8 +270,8 @@ function SkeletonKPI() {
       elevation={0}
       sx={{ border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5, height: '100%' }}
     >
-      <Box sx={{ bgcolor: '#F3F4F6', height: 40, borderRadius: 1, mb: 1, width: '60%' }} />
-      <Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1, width: '80%' }} />
+      <Box sx={{ bgcolor: VAR.fondoSutil, height: 40, borderRadius: 1, mb: 1, width: '60%' }} />
+      <Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1, width: '80%' }} />
     </Paper>
   )
 }
@@ -515,7 +515,7 @@ export default function WMSDashboard() {
                             <TableRow key={i}>
                               {Array.from({ length: 4 }).map((_, j) => (
                                 <TableCell key={j}>
-                                  <Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1 }} />
+                                  <Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1 }} />
                                 </TableCell>
                               ))}
                             </TableRow>
@@ -578,7 +578,7 @@ export default function WMSDashboard() {
                             <TableRow key={i}>
                               {Array.from({ length: 4 }).map((_, j) => (
                                 <TableCell key={j}>
-                                  <Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1 }} />
+                                  <Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1 }} />
                                 </TableCell>
                               ))}
                             </TableRow>
@@ -593,7 +593,7 @@ export default function WMSDashboard() {
                         )
                         : recentOS.map((os) => (
                           <TableRow key={os.id} hover sx={{ '& td': { fontSize: 12, py: 1 } }}>
-                            <TableCell sx={{ fontWeight: 600, color: '#7C3AED' }}>{os.numero_orden}</TableCell>
+                            <TableCell sx={{ fontWeight: 600, color: VAR.cat[3] }}>{os.numero_orden}</TableCell>
                             <TableCell>{os.cliente_nombre}</TableCell>
                             <TableCell>
                               <EstadoChip estado={os.estado} />

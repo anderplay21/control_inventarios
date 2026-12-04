@@ -22,7 +22,7 @@ import { Layout } from '@/components/layout/Layout'
 import { Encabezado, TablaRegistros, errorApi } from '@/components/comun/Registro'
 import { apiClient as api } from '@/api/client'
 import { wms, num } from '@/api/wmsTrazable'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const COLOR = COLOR_MODULO
 const SEM: Record<string, string> = { verde: '#15803D', amarillo: '#D97706', rojo: '#DC2626' }
@@ -88,7 +88,7 @@ function Ficha({ clave, params, onCerrar }: { clave: string; params: Record<stri
           </Tabs>
           {tab === 0 && <Stack gap={1.5}>
             <Typography>{fi.definicion}</Typography>
-            <Paper variant="outlined" sx={{ p: 1.5, fontFamily: 'monospace', fontSize: 13, bgcolor: '#F8FAFC' }}>{fi.formula}</Paper>
+            <Paper variant="outlined" sx={{ p: 1.5, fontFamily: 'monospace', fontSize: 13, bgcolor: VAR.fondoSutil }}>{fi.formula}</Paper>
             <Typography fontSize={13}><b>Datos:</b> {fi.fuente}</Typography>
             <Box component="ol" sx={{ m: 0, pl: 2.5, fontSize: 13 }}>{fi.como.map((p: string) => <li key={p}>{p}</li>)}</Box>
             <Typography fontSize={13}><b>Sentido:</b> {fi.sentido === 'mayor' ? 'entre más alto, mejor' : 'entre más bajo, mejor'}. <b>Meta sugerida:</b> {fmt(fi.meta_sugerida, fi.unidad)}.</Typography>
@@ -205,7 +205,7 @@ export default function WMSIndicadores() {
                       sx={{ p: 1.75, borderRadius: 3, cursor: 'pointer', height: '100%', borderTop: `4px solid ${i.semaforo ? SEM[i.semaforo] : '#CBD5E1'}`, '&:hover': { boxShadow: 2 } }}>
                       <Stack direction="row" alignItems="flex-start" gap={0.5}>
                         <Typography fontSize={13} fontWeight={700} flex={1} lineHeight={1.25}>{i.nombre}</Typography>
-                        {i.avisos.length > 0 && <Tooltip title={i.avisos.join(' ')}><WarningAmber fontSize="small" sx={{ color: '#D97706' }} /></Tooltip>}
+                        {i.avisos.length > 0 && <Tooltip title={i.avisos.join(' ')}><WarningAmber fontSize="small" sx={{ color: VAR.alerta }} /></Tooltip>}
                       </Stack>
                       <Stack direction="row" alignItems="center" gap={1} mt={1}>
                         <Typography fontSize={26} fontWeight={800} sx={{ color: i.semaforo ? SEM[i.semaforo] : 'text.secondary' }}>{fmt(i.valor, i.unidad)}</Typography>

@@ -11,7 +11,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import { mensajeDeError } from '@/utils/errorApi'
 import { TablaRegistros, FormularioRegistro, type Campo } from '@/components/comun/Registro'
@@ -69,10 +69,10 @@ function ItemCard({
           ))}
         </Box>
         <Tooltip title="Editar">
-          <IconButton size="small" onClick={onEdit}><EditIcon sx={{ fontSize: 14, color: '#9CA3AF' }} /></IconButton>
+          <IconButton size="small" onClick={onEdit}><EditIcon sx={{ fontSize: 14, color: VAR.textoTerciario }} /></IconButton>
         </Tooltip>
         <Tooltip title="Eliminar">
-          <IconButton size="small" onClick={onDelete}><DeleteIcon sx={{ fontSize: 14, color: '#EF4444' }} /></IconButton>
+          <IconButton size="small" onClick={onDelete}><DeleteIcon sx={{ fontSize: 14, color: VAR.peligro }} /></IconButton>
         </Tooltip>
       </Stack>
     </Paper>
@@ -1120,7 +1120,7 @@ function DevolucionesListSection() {
                     <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
                       <Typography fontSize={13} fontWeight={700} fontFamily="monospace">{d.numero_devolucion}</Typography>
                       <Chip label={d.tipo} size="small" sx={{ bgcolor: cfg.bg, color: cfg.color, fontWeight: 700, fontSize: 10, height: 20 }} />
-                      <Chip label={d.estado} size="small" sx={{ bgcolor: '#F3F4F6', color: '#374151', fontSize: 10, height: 20 }} />
+                      <Chip label={d.estado} size="small" sx={{ bgcolor: VAR.fondoSutil, color: VAR.textoSecundario, fontSize: 10, height: 20 }} />
                     </Stack>
                     {d.motivo && <Typography fontSize={11} color="text.secondary" mt={0.25}>{d.motivo}</Typography>}
                     {d.fecha_recepcion && <Typography fontSize={11} color="text.secondary">Recepción: {d.fecha_recepcion}</Typography>}

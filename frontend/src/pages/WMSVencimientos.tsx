@@ -10,7 +10,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { exportarPDF, exportarExcel } from '@/utils/exportar'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const WMS_COLOR = COLOR_MODULO
 const WMS_DARK = COLOR_MODULO
 
@@ -115,7 +115,7 @@ export default function WMSVencimientos() {
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={2} alignItems={{ sm: 'center' }}>
           <TextField size="small" placeholder="Buscar SKU, producto, lote o ubicación…" value={busca} onChange={e => setBusca(e.target.value)}
             sx={{ minWidth: 280, flex: 1 }}
-            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: '#94A3B8' }} /></InputAdornment> }} />
+            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment> }} />
           <TextField select size="small" label="Ventana de días" value={String(dias)} onChange={e => setDias(Number(e.target.value))} sx={{ minWidth: 160 }}>
             {[7, 15, 30, 60, 90, 180, 365].map(d => <MenuItem key={d} value={String(d)}>Próximos {d} días</MenuItem>)}
           </TextField>
@@ -125,7 +125,7 @@ export default function WMSVencimientos() {
         {isLoading && <LinearProgress sx={{ mb: 2 }} />}
 
         {/* Tabla */}
-        <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
+        <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
               <TableRow>{['SKU', 'Producto', 'Lote', 'Ubicación', 'Vencimiento', 'Días restantes', 'Disponible', 'Estado'].map(h => <TableCell key={h} sx={{ whiteSpace: 'nowrap' }}>{h}</TableCell>)}</TableRow>

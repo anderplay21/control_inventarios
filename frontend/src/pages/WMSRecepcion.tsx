@@ -48,7 +48,7 @@ import toast from 'react-hot-toast'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const WMS_COLOR = COLOR_MODULO
 
@@ -420,7 +420,7 @@ function OrdenesCompraTab() {
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: '#F9FAFB', '& th': { fontSize: 12, fontWeight: 700, color: 'text.secondary', py: 1.5 } }}>
+              <TableRow sx={{ bgcolor: VAR.fondoSutil, '& th': { fontSize: 12, fontWeight: 700, color: 'text.secondary', py: 1.5 } }}>
                 <TableCell>N° OC</TableCell>
                 <TableCell>Proveedor</TableCell>
                 <TableCell>Fecha Emisión</TableCell>
@@ -435,7 +435,7 @@ function OrdenesCompraTab() {
                     <TableRow key={i}>
                       {Array.from({ length: 6 }).map((_, j) => (
                         <TableCell key={j}>
-                          <Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1 }} />
+                          <Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1 }} />
                         </TableCell>
                       ))}
                     </TableRow>
@@ -1169,7 +1169,7 @@ function RecepcionesTab() {
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: '#F9FAFB', '& th': { fontSize: 12, fontWeight: 700, color: 'text.secondary', py: 1.5 } }}>
+              <TableRow sx={{ bgcolor: VAR.fondoSutil, '& th': { fontSize: 12, fontWeight: 700, color: 'text.secondary', py: 1.5 } }}>
                 <TableCell>N° Recepción</TableCell>
                 <TableCell>Tipo</TableCell>
                 <TableCell>OC Referencia</TableCell>
@@ -1186,7 +1186,7 @@ function RecepcionesTab() {
                     <TableRow key={i}>
                       {Array.from({ length: 8 }).map((_, j) => (
                         <TableCell key={j}>
-                          <Box sx={{ bgcolor: '#F3F4F6', height: 14, borderRadius: 1 }} />
+                          <Box sx={{ bgcolor: VAR.fondoSutil, height: 14, borderRadius: 1 }} />
                         </TableCell>
                       ))}
                     </TableRow>
