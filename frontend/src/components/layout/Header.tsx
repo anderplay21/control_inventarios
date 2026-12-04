@@ -91,8 +91,12 @@ export function Header({ titulo }: { titulo?: string }) {
         backgroundColor: compacta ? VAR.armazonCabeceraScroll : VAR.armazonBarra,
         backgroundImage: compacta ? 'none' : VAR.armazonCabeceraBg,
         color: VAR.armazonTexto,
-        borderBottom: `1px solid ${VAR.armazonDivisor}`,
-        transition: 'background-color 180ms ease',
+        // Arriba del todo el encabezado empalma con la portada del módulo: el
+        // divisor ahí se veía como una raya. Solo aparece al hacer scroll, cuando
+        // el contenido pasa por debajo. El grosor (1 px) se conserva siempre para
+        // que el alto siga siendo ALTO_ENCABEZADO (61 px) y el panel no se despegue.
+        borderBottom: `1px solid ${compacta ? VAR.armazonDivisor : 'transparent'}`,
+        transition: 'background-color 180ms ease, border-color 180ms ease',
       }}
     >
       <Toolbar sx={{
