@@ -1,6 +1,6 @@
 import { createTheme, alpha } from '@mui/material/styles'
 
-import { ACENTO, ESTADO, PALETA, SUPERFICIE } from '@/config/marca'
+import { ACENTO, ESCENARIO, ESTADO, PALETA, SUPERFICIE } from '@/config/marca'
 // `primary` de MUI tiñe botones, foco, enlaces y selección: es el color de lo
 // pulsable, no el de la marca. Por eso lleva el acento y no el tinta — con el
 // tinta, un botón primario y un texto normal se veían iguales.
@@ -306,7 +306,13 @@ export const theme = createTheme({
     MuiSkeleton: {
       defaultProps: { animation: 'wave' },
       styleOverrides: {
-        root: { borderRadius: 8, backgroundColor: 'rgba(15,23,42,0.06)' },
+        root: {
+          borderRadius: 8,
+          backgroundColor: PALETA.niebla,
+          '&::after': {
+            background: `linear-gradient(90deg, transparent, ${PALETA.lienzo}, transparent)`,
+          },
+        },
       },
     },
     MuiAlert: {
@@ -451,7 +457,9 @@ export const theme = createTheme({
       styleOverrides: {
         paper: {
           borderRadius: 12,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: ESCENARIO.vidrioClaro,
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
           boxShadow: '0 16px 40px -8px rgba(15,23,42,0.22), 0 0 0 1px rgba(15,23,42,0.05)',
         },
       },

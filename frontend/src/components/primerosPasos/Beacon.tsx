@@ -1,7 +1,7 @@
 import React from 'react'
 import { Box, Tooltip, alpha } from '@mui/material'
-import { useReducedMotion } from 'framer-motion'
 import { ACENTO } from '@/config/marca'
+import { useModoRendimiento } from '@/movimiento'
 import { useTour } from './useTour'
 import { usePrimerosPasos } from './usePrimerosPasos'
 
@@ -17,7 +17,7 @@ interface BeaconProps {
 export function Beacon({ tourId, etiqueta = 'Nuevo', onClick, sx }: BeaconProps) {
   const { estado, iniciar } = useTour()
   const { progreso } = usePrimerosPasos()
-  const reduceMotion = useReducedMotion()
+  const { esReducido } = useModoRendimiento()
 
   // Nunca se muestran beacons si hay un tour activo o si la empresa desactivó primeros pasos
   if (estado.activo || progreso.empresa_habilitado === false) return null
@@ -52,7 +52,7 @@ export function Beacon({ tourId, etiqueta = 'Nuevo', onClick, sx }: BeaconProps)
             outline: `2px solid ${ACENTO.claro}`,
             outlineOffset: 2,
           },
-          ...(!reduceMotion && {
+          ...(!esReducido && {
             '&::after': {
               content: '""',
               position: 'absolute',

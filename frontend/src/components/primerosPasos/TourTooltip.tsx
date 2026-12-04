@@ -4,9 +4,10 @@ import {
   alpha, useMediaQuery, useTheme,
 } from '@mui/material'
 import { CloseRounded, ArrowBackRounded, ArrowForwardRounded, CheckRounded } from '@mui/icons-material'
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { ACENTO, PALETA, SUPERFICIE } from '@/config/marca'
+import { ACENTO, ESCENARIO, PALETA, SUPERFICIE } from '@/config/marca'
+import { CURVA_CINEMATOGRAFICA, DURACION_S, useModoRendimiento } from '@/movimiento'
 import type { PasoTour } from './types'
 
 interface TourTooltipProps {
@@ -59,7 +60,7 @@ export function TourTooltip({
 }: TourTooltipProps) {
   const theme = useTheme()
   const { t } = useTranslation()
-  const reduceMotion = useReducedMotion()
+  const { esReducido } = useModoRendimiento()
   const esMovil = useMediaQuery(theme.breakpoints.down('sm'))
   const [arrowRef, setArrowRef] = useState<HTMLDivElement | null>(null)
   const cardRef = useRef<HTMLDivElement | null>(null)
@@ -137,9 +138,9 @@ export function TourTooltip({
   const contenido = (
     <motion.div
       key={paso.id}
-      initial={reduceMotion ? false : { opacity: 0, y: esMovil ? 20 : 8, scale: esMovil ? 1 : 0.98 }}
+      initial={esReducido ? false : { opacity: 0, y: esMovil ? 20 : 8, scale: esMovil ? 1 : 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
+      transition={{ duration: esReducido ? 0 : DURACION_S.base, ease: CURVA_CINEMATOGRAFICA }}
     >
       <Paper
         ref={cardRef}
@@ -151,7 +152,13 @@ export function TourTooltip({
         sx={{
           width: esMovil ? '100%' : 360,
           maxWidth: esMovil ? '100%' : 'calc(100vw - 24px)',
-          bgcolor: SUPERFICIE.tarjeta,
+          bgcolor: esReducido ? ESCENARIO.solidoClaro96 : ESCENARIO.vidrioClaro,
+          ...(esReducido
+            ? {}
+            : {
+                backdropFilter: 'blur(12px)',
+                WebkitBackdropFilter: 'blur(12px)',
+              }),
           boxShadow: theme.shadows[16],
           borderRadius: esMovil ? '18px 18px 0 0' : 3,
           border: `1px solid ${PALETA.niebla}`,
@@ -169,7 +176,7 @@ export function TourTooltip({
             bgcolor: ACENTO.vapor,
             '& .MuiLinearProgress-bar': {
               bgcolor: ACENTO.base,
-              transition: reduceMotion ? 'none' : 'transform 0.25s ease',
+              transition: esReducido ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
             },
           }}
         />

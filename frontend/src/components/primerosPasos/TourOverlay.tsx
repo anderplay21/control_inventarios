@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useState } from 'react'
-import { Box, Button, Paper, Portal, Typography, alpha, useTheme } from '@mui/material'
-import { motion, useReducedMotion } from 'framer-motion'
+import { Box, Button, Paper, Portal, Typography, useTheme } from '@mui/material'
+import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { ACENTO, PALETA, SUPERFICIE } from '@/config/marca'
+import { CURVA_CINEMATOGRAFICA, DURACION_S, useModoRendimiento } from '@/movimiento'
 
 export interface RectObjetivo {
   top: number
@@ -33,7 +34,7 @@ export function TourOverlay({
 }: TourOverlayProps) {
   const theme = useTheme()
   const { t } = useTranslation()
-  const reduceMotion = useReducedMotion()
+  const { esReducido } = useModoRendimiento()
   const maskId = useId()
   const [rect, setRect] = useState<RectObjetivo | null>(null)
   const [confirmandoSalida, setConfirmandoSalida] = useState(false)
@@ -102,7 +103,7 @@ export function TourOverlay({
   if (!visible) return null
 
   const zBase = theme.zIndex.modal + 10
-  const duracion = reduceMotion ? 0 : 0.25
+  const duracion = esReducido ? 0 : DURACION_S.base
   const tieneRecorte = !esModal && rect !== null && rect.width > 0 && rect.height > 0
 
   const manejarClicFondo = (e: React.MouseEvent) => {
@@ -157,22 +158,24 @@ export function TourOverlay({
           />
         </svg>
 
-        {/* Halo de 2 px en ACENTO.base alrededor del elemento */}
+        {/* Halo de 2 px en ACENTO.base (solo transform y opacity, sin animar box-shadow) */}
         {tieneRecorte && rect && (
           <motion.div
             initial={false}
             animate={{
-              top: rect.top,
-              left: rect.left,
-              width: rect.width,
-              height: rect.height,
+              x: rect.left,
+              y: rect.top,
+              opacity: 1,
             }}
-            transition={{ duration: duracion, ease: 'easeOut' }}
+            transition={{ duration: duracion, ease: CURVA_CINEMATOGRAFICA }}
             style={{
               position: 'fixed',
+              top: 0,
+              left: 0,
+              width: rect.width,
+              height: rect.height,
               borderRadius: RADIO_FOCO,
               border: `2px solid ${ACENTO.base}`,
-              boxShadow: `0 0 0 4px ${alpha(ACENTO.base, 0.22)}`,
               pointerEvents: 'none',
               boxSizing: 'border-box',
             }}

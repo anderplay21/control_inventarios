@@ -192,9 +192,17 @@ html[data-rendimiento="reducido"] ::view-transition-new(root) {
 
 /* Modo rendimiento reducido: sin vidrio, sin grano, sin animaciones largas */
 html[data-rendimiento="reducido"] .glass,
-html[data-rendimiento="reducido"] .glass-dark {
+html[data-rendimiento="reducido"] .glass-dark,
+html[data-rendimiento="reducido"] .MuiPopover-paper {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
+}
+
+/* Micro-interacción barata en pantallas de trabajo (DataGrid y tablas): solo color vapor */
+.MuiDataGrid-row:hover,
+.MuiTableBody-root .MuiTableRow-root.MuiTableRow-hover:hover {
+  background-color: #EAF1FE !important;
 }
 
 html[data-rendimiento="reducido"] .anim-page-in,
