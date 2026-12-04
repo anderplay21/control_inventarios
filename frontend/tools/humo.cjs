@@ -34,8 +34,12 @@ function extraerRutasWorkspaces() {
     rutas.push({ id: m[1], path: m[2] })
   }
   if (rutas.length === 0) throw new Error('WORKSPACES vacío en WorkspacePanel.tsx')
-  // Pantallas profundas añadidas al humo (TMS Profundidad Fase 1)
+  // Pantallas profundas añadidas al humo (TMS Profundidad Fases 1-5)
   rutas.push({ id: 'tms_alertas', path: '/tms/alertas' })
+  rutas.push({ id: 'tms_torre', path: '/tms/torre-control' })
+  rutas.push({ id: 'tms_tracking', path: '/tms/tracking' })
+  rutas.push({ id: 'tms_360_viaje', path: '/tms/viajes?viaje=1' })
+  rutas.push({ id: 'tms_360_vehiculo', path: '/tms/vehiculos?vehiculo=1' })
   return rutas
 }
 
@@ -90,8 +94,86 @@ function respuestaApiMock(urlStr) {
 
   if (p.endsWith('/health')) return { status: 200, body: { status: 'ok' } }
   if (p.endsWith('/auth/me')) return { status: 200, body: USUARIO_MOCK }
+  if (p.includes('/tms/torre/estado')) {
+    return {
+      status: 200,
+      body: {
+        actualizado_en: '2026-12-04T15:00:00Z',
+        resumen: { total_en_curso: 0, criticos: 0, alerta: 0, normal: 0, alertas_abiertas: 0, alertas_criticas: 0 },
+        viajes: [],
+        alertas: [],
+        carga_operadores: [],
+        bitacora: [],
+      },
+    }
+  }
+  if (p.includes('/tms/torre/tipos-novedad')) return { status: 200, body: [] }
+  if (p.includes('/tms/config/motivos-no-cumplimiento')) return { status: 200, body: [] }
   if (p.includes('/tms/alertas/bandeja')) {
     return { status: 200, body: { contadores: { NUEVA: 0, RECONOCIDA: 0, EN_GESTION: 0, CERRADA: 0, DESCARTADA: 0, SLA_VENCIDO: 0 }, items: [], total: 0 } }
+  }
+  if (p.includes('/tms/dashboard/modelo')) {
+    return {
+      status: 200,
+      body: {
+        periodo: '30d',
+        desde: '2026-11-04T00:00:00Z',
+        hasta: '2026-12-04T00:00:00Z',
+        flota: { vehiculos_totales: 10, vehiculos_usados: 8, utilizacion_pct: 80 },
+        periodo_anterior: { viajes: 10, otif_pct: 92, retrasados: 1, minutos_retraso: 30, costo_por_km: 2500, km_totales: 8000, alertas: 2, desvios: 0 },
+        viajes: { columnas: ['dia', 'semana', 'mes', 'estado', 'cliente', 'ruta', 'origen', 'destino', 'tipo_servicio', 'vehiculo', 'conductor', 'zona', 'viajes', 'otif_eval', 'otif_ok', 'retrasados', 'minutos_retraso', 'km_carga', 'km_vacios', 'costo_total', 'ingreso_flete', 'desvios'], filas: [] },
+        otif_causas: { columnas: ['mes', 'estado', 'cliente', 'ruta', 'zona', 'causa', 'casos'], filas: [] },
+        alertas: { columnas: ['mes', 'tipo_alerta', 'estado_alerta', 'nivel', 'vehiculo', 'conductor', 'ruta', 'cliente', 'zona', 'alertas', 'min_reconocer_sum', 'reconocidas_cnt', 'min_cerrar_sum', 'cerradas_cnt'], filas: [] },
+        viajes_lista: [],
+      },
+    }
+  }
+  if (p.includes('/tms/360/viaje/')) {
+    return {
+      status: 200,
+      body: {
+        entidad: 'viaje',
+        id: 1,
+        seccion: 'resumen',
+        resumen: {
+          id: 1,
+          codigo: 'VJ-HUMO-001',
+          estado: 'EN_TRANSITO',
+          origen_ciudad: 'Funza',
+          destino_ciudad: 'Barranquilla',
+          distancia_km: 985,
+          valor_flete: 4500000,
+          alertas_abiertas: 0,
+          otif: { on_time: true, in_full: true, motivo: null },
+          vehiculo: { id: 1, placa: 'WLP-842' },
+          conductor: { id: 1, nombre: 'Carlos Mendoza' },
+        },
+      },
+    }
+  }
+  if (p.includes('/tms/360/vehiculo/')) {
+    return {
+      status: 200,
+      body: {
+        entidad: 'vehiculo',
+        id: 1,
+        seccion: 'resumen',
+        resumen: {
+          id: 1,
+          placa: 'WLP-842',
+          tipo_vehiculo: 'TRACTOCAMION',
+          marca: 'Kenworth',
+          modelo: 'T800',
+          estado_operativo: 'DISPONIBLE',
+          total_viajes: 12,
+          viajes_activos: 1,
+          km_totales: 11800,
+          costo_por_km: 3200,
+          alertas_abiertas: 0,
+          activo_ga: null,
+        },
+      },
+    }
   }
   if (p.includes('/primeros-pasos/progreso')) {
     return {

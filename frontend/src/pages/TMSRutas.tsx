@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react'
+import { EnlaceEntidad } from '@/components/tms/vista360/EnlaceEntidad'
 import {
   Box,
   Card,
@@ -787,7 +788,7 @@ function TabOptimizador() {
                   <TableBody>
                     {est.rutas.map((r, i) => (
                       <TableRow key={r.id} sx={i === 0 ? { bgcolor: alpha(TMS_COLOR, 0.05) } : undefined}>
-                        <TableCell><Typography fontSize={13} fontWeight={i === 0 ? 700 : 400}>{r.codigo ? `${r.codigo} · ` : ''}{r.nombre}</Typography>
+                        <TableCell><Typography fontSize={13}><EnlaceEntidad tipo="ruta" id={r.id} etiqueta={`${r.codigo ? `${r.codigo} · ` : ''}${r.nombre}`} negrita={i === 0} /></Typography>
                           {i === 0 && r.distancia_km != null && <Typography fontSize={11} color="text.secondary">La más corta del catálogo</Typography>}</TableCell>
                         <TableCell align="right">{r.distancia_km != null ? `${r.distancia_km} km` : '—'}</TableCell>
                         <TableCell align="right">{r.tiempo_estimado_min != null ? formatMinutes(r.tiempo_estimado_min) : '—'}</TableCell>

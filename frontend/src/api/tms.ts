@@ -235,6 +235,216 @@ export const tmsApi = {
   parametrosGeocerca: () => get<ParametroGeocercaTMS[]>('/tms/alertas/parametros-geocerca'),
   guardarParametrosGeocerca: (valores: Record<string, number>) =>
     apiClient.put('/tms/alertas/parametros-geocerca', valores).then(r => r.data),
+
+  // Vistas 360 y acciones rápidas (Fase 2)
+  vista360: <T = any>(entidad: Entidad360TMS, id: number, seccion = 'resumen') =>
+    get<T>(`/tms/360/${entidad}/${id}`, { seccion }),
+  registrarNovedadViaje360: (viajeId: number, body: { tipo: string; descripcion: string; latitud?: number; longitud?: number }) =>
+    apiClient.post(`/tms/360/viaje/${viajeId}/novedad`, body).then(r => r.data),
+  cambiarEtaViaje360: (viajeId: number, body: { nueva_eta: string; motivo: string }) =>
+    apiClient.patch(`/tms/360/viaje/${viajeId}/eta`, body).then(r => r.data),
+  marcarLlegadaManual360: (viajeId: number, body: { evidencia: string; fecha_llegada?: string }) =>
+    apiClient.post(`/tms/360/viaje/${viajeId}/llegada-manual`, body).then(r => r.data),
+  reasignarViaje360: (viajeId: number, body: { vehiculo_id?: number; conductor_hcm_id?: number; motivo: string }) =>
+    apiClient.patch(`/tms/360/viaje/${viajeId}/reasignar`, body).then(r => r.data),
+  bloquearVehiculoDespacho360: (vehiculoId: number, body: { bloquear: boolean; motivo: string }) =>
+    apiClient.post(`/tms/360/vehiculo/${vehiculoId}/bloquear-despacho`, body).then(r => r.data),
+
+  // Emparejamiento asistido Vehículo TMS ↔ Activo GA (EAM)
+  emparejamientoGA: () => get<EmparejamientoGARespuesta>('/tms/vehiculos/emparejamiento-ga'),
+  vincularVehiculoGA: (vehiculoId: number, activo_id: number | null) =>
+    apiClient.put(`/tms/vehiculos/${vehiculoId}/vincular-ga`, { activo_id }).then(r => r.data),
+
+  // Tablero interactivo (Fase 3)
+  dashboardModelo: (params?: { periodo?: string; desde?: string; hasta?: string }) =>
+    get<DashboardModeloTMS>('/tms/dashboard/modelo', params),
+
+  // Torre de Control operable (Fase 4)
+  torreEstado: () => get<TorreControlEstadoTMS>('/tms/torre/estado'),
+  tiposNovedadTorre: () => get<TipoNovedadTorreTMS[]>('/tms/torre/tipos-novedad'),
+  crearTipoNovedadTorre: (body: { codigo: string; nombre: string; severidad?: string }) =>
+    apiClient.post<TipoNovedadTorreTMS>('/tms/torre/tipos-novedad', body).then(r => r.data),
+  registrarNovedadTorre: (viajeId: number, body: { tipo_codigo: string; descripcion: string; foto_base64?: string | null; latitud?: number; longitud?: number }) =>
+    apiClient.post(`/tms/torre/viajes/${viajeId}/novedad`, body).then(r => r.data),
+
+  // Seguimiento accionable y motivos de no cumplimiento (Fase 5)
+  motivosNoCumplimiento: (solo_activos = false) =>
+    get<MotivoNoCumplimientoTMS[]>('/tms/config/motivos-no-cumplimiento', { solo_activos }),
+  crearMotivoNoCumplimiento: (body: { codigo: string; nombre: string; aplica_a: 'PARCIAL' | 'FALLIDA' | 'AMBAS'; activo?: boolean }) =>
+    apiClient.post<MotivoNoCumplimientoTMS>('/tms/config/motivos-no-cumplimiento', body).then(r => r.data),
+  actualizarMotivoNoCumplimiento: (id: number, body: { nombre?: string; aplica_a?: 'PARCIAL' | 'FALLIDA' | 'AMBAS'; activo?: boolean }) =>
+    apiClient.put<MotivoNoCumplimientoTMS>(`/tms/config/motivos-no-cumplimiento/${id}`, body).then(r => r.data),
+  cerrarEntregaViaje: (viajeId: number, body: { resultado: 'COMPLETA' | 'PARCIAL' | 'FALLIDA'; motivo_id?: number; observaciones?: string; foto_base64?: string | null }) =>
+    apiClient.post(`/tms/torre/viajes/${viajeId}/cierre-entrega`, body).then(r => r.data),
+}
+
+export interface MotivoNoCumplimientoTMS {
+  id: number
+  codigo: string
+  nombre: string
+  aplica_a: 'PARCIAL' | 'FALLIDA' | 'AMBAS'
+  activo: boolean
+}
+
+export interface TipoNovedadTorreTMS {
+  id: number
+  codigo: string
+  nombre: string
+  severidad: string
+  activo: boolean
+}
+
+export interface ViajeTorreTMS {
+  id: number
+  codigo: string
+  estado: string
+  vehiculo_id: number | null
+  vehiculo_placa: string | null
+  conductor_id: number | null
+  conductor_nombre: string | null
+  origen_ciudad: string | null
+  destino_ciudad: string | null
+  fecha_programada_entrega: string | null
+  retraso_min: number
+  lat: number | null
+  lng: number | null
+  velocidad_kmh: number | null
+  ultima_posicion_en: string | null
+  minutos_sin_gps: number | null
+  cumplimiento_ruta: 'EN_RUTA' | 'DESVIADO' | 'SIN_TRAZADO'
+  alertas_abiertas: number
+  alertas_criticas: number
+  riesgo_puntaje: number
+  semaforo: 'CRITICO' | 'ALERTA' | 'NORMAL'
+}
+
+export interface AlertaTorreTMS {
+  id: number
+  tipo: string
+  nivel: string
+  estado: string
+  mensaje: string
+  fecha_alerta: string | null
+  viaje_id: number | null
+  viaje_codigo: string | null
+  vehiculo_id: number | null
+  vehiculo_placa: string | null
+  responsable_nombre: string
+  sla_vencido: boolean
+}
+
+export interface TorreControlEstadoTMS {
+  actualizado_en: string
+  resumen: {
+    total_en_curso: number
+    criticos: number
+    alerta: number
+    normal: number
+    alertas_abiertas: number
+    alertas_criticas: number
+  }
+  viajes: ViajeTorreTMS[]
+  alertas: AlertaTorreTMS[]
+  carga_operadores: { operador: string; pendientes: number }[]
+  bitacora: {
+    id: number
+    viaje_id: number | null
+    viaje_codigo: string | null
+    evento: string
+    detalle: string | null
+    usuario_nombre: string
+    creado_en: string | null
+  }[]
+}
+
+export interface TablaServidorTMS {
+  columnas: string[]
+  filas: unknown[][]
+}
+
+export interface ViajeResumenDashTMS {
+  id: number
+  codigo: string
+  estado: string
+  dia: string
+  semana: string
+  mes: string
+  origen: string
+  destino: string
+  zona: string
+  tipo_servicio: string
+  vehiculo_id: number | null
+  vehiculo: string
+  conductor_id: number | null
+  conductor: string
+  ruta_id: number | null
+  ruta: string
+  cliente_id: number | null
+  cliente: string
+  otif_ok: boolean | null
+  otif_motivo: string | null
+  distancia_km: number
+  costo_total: number
+  desvios: number
+  retraso_min: number
+}
+
+export interface DashboardModeloTMS {
+  periodo: string
+  desde: string | null
+  hasta: string
+  flota: {
+    vehiculos_totales: number
+    vehiculos_usados: number
+    utilizacion_pct: number
+  }
+  periodo_anterior: {
+    viajes: number
+    otif_pct: number | null
+    retrasados: number
+    minutos_retraso: number
+    costo_por_km: number | null
+    km_totales: number
+    alertas: number
+    desvios: number
+  }
+  viajes: TablaServidorTMS
+  otif_causas: TablaServidorTMS
+  alertas: TablaServidorTMS
+  viajes_lista: ViajeResumenDashTMS[]
+}
+
+export type Entidad360TMS = 'viaje' | 'vehiculo' | 'conductor' | 'ruta' | 'cliente'
+
+export interface ActivoGAResumen {
+  id: number
+  codigo: string
+  nombre: string
+  placa?: string | null
+  estado?: string | null
+  marca?: string | null
+  modelo?: string | null
+  kilometraje_actual?: number | null
+}
+
+export interface PropuestaEmparejamientoGA {
+  vehiculo_id: number
+  placa: string
+  marca?: string | null
+  modelo?: string | null
+  tipo_vehiculo?: string | null
+  estado_operativo?: string | null
+  activo_id: number | null
+  activo_actual: ActivoGAResumen | null
+  activo_sugerido: ActivoGAResumen | null
+}
+
+export interface EmparejamientoGARespuesta {
+  total_vehiculos: number
+  vinculados: number
+  con_sugerencia: number
+  items: PropuestaEmparejamientoGA[]
+  activos_disponibles: ActivoGAResumen[]
 }
 
 export interface AlertaBandejaItemTMS {

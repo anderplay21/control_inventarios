@@ -43,6 +43,7 @@ import {
   NavigateNext,
 } from '@mui/icons-material'
 import { Layout } from '@/components/layout/Layout'
+import { AccionesTrackingBar } from '@/components/tms/tracking/AccionesTrackingBar'
 import { apiClient as api } from '@/api/client'
 import { listaDe } from '@/utils/listaApi'
 import { MapaSeguimiento } from '@/components/mapa/MapaSeguimiento'
@@ -805,6 +806,13 @@ function TripDetail({ viaje, viajeId, entregaPrevista }: {
           ))}
         </Stack>
       </Box>
+
+      <AccionesTrackingBar
+        viajeId={viajeId}
+        viajeCodigo={viaje.codigo}
+        latActual={conDatos.latActual}
+        lngActual={conDatos.lngActual}
+      />
 
       <MapaDelViaje viaje={conDatos} viajeId={viajeId} eventos={eventos} paradas={paradas}
                     entregaPrevista={entregaPrevista} />

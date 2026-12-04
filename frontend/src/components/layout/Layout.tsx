@@ -9,6 +9,10 @@ import { useModuleNav } from './Sidebar'
 import { VAR } from '@/config/marca'
 import { CURVA_CSS, DURACION_MS, useModoRendimiento } from '@/movimiento'
 
+const PanelEntidad360 = React.lazy(() =>
+  import('@/components/tms/vista360/PanelEntidad360').then(m => ({ default: m.PanelEntidad360 }))
+)
+
 interface LayoutProps {
   children: React.ReactNode
   title?: string
@@ -91,6 +95,11 @@ export function Layout({ children, title, noPadding = false }: LayoutProps) {
             }}
           >
             {children}
+            {pathname.startsWith('/tms') && (
+              <React.Suspense fallback={null}>
+                <PanelEntidad360 />
+              </React.Suspense>
+            )}
           </Box>
         </Box>
       </Box>

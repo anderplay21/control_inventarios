@@ -57,6 +57,8 @@ import {
 } from '@mui/icons-material'
 import { Layout } from '@/components/layout/Layout'
 import { VehiculosCombinados } from '@/components/VehiculosCombinados'
+import { EnlaceEntidad } from '@/components/tms/vista360/EnlaceEntidad'
+import { EmparejamientoGADialog } from '@/components/tms/vista360/EmparejamientoGADialog'
 import { apiClient as api } from '@/api/client'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
@@ -806,6 +808,7 @@ export default function TMSVehiculos() {
   const [estadoOpen, setEstadoOpen] = useState(false)
   const [estadoVehiculo, setEstadoVehiculo] = useState<Vehiculo | null>(null)
   const [vista, setVista] = useState(0)   // 0 = flota TMS · 1 = flota combinada
+  const [empGAOpen, setEmpGAOpen] = useState(false)
 
   const filtered = useMemo(() => {
     return vehiculos.filter((v) => {
@@ -881,17 +884,27 @@ export default function TMSVehiculos() {
               </Box>
             </Stack>
           </Box>
-          <Button
-            variant="contained"
-            startIcon={<Add />}
-            onClick={handleNuevo}
-            sx={{
-              bgcolor: TMS_COLOR, fontWeight: 700, fontSize: 13,
-              '&:hover': { bgcolor: '#0284c7' }, borderRadius: 2, px: 2,
-            }}
-          >
-            Registrar Vehículo
-          </Button>
+          <Stack direction="row" spacing={1}>
+            <Button
+              variant="outlined"
+              startIcon={<Build />}
+              onClick={() => setEmpGAOpen(true)}
+              sx={{ borderRadius: 2, fontWeight: 700, fontSize: 13 }}
+            >
+              Vincular con GA
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<Add />}
+              onClick={handleNuevo}
+              sx={{
+                bgcolor: TMS_COLOR, fontWeight: 700, fontSize: 13,
+                '&:hover': { bgcolor: '#0284c7' }, borderRadius: 2, px: 2,
+              }}
+            >
+              Registrar Vehículo
+            </Button>
+          </Stack>
         </Stack>
 
         {/* Selector de vista */}
@@ -1009,11 +1022,7 @@ export default function TMSVehiculos() {
                         }}
                       >
                         <TableCell sx={{ borderBottom: `1px solid #E5E7EB`, px: 2, py: 1.2 }}>
-                          <Chip
-                            label={v.placa}
-                            size="small"
-                            sx={{ bgcolor: alpha(TMS_COLOR, 0.18), color: TMS_COLOR, fontWeight: 800, fontSize: 12, height: 24 }}
-                          />
+                          <EnlaceEntidad tipo="vehiculo" id={v.id} etiqueta={v.placa} mostrarIcono />
                         </TableCell>
                         <TableCell sx={{ color: '#334155', fontSize: 12, borderBottom: `1px solid #E5E7EB`, px: 2, py: 1.2, whiteSpace: 'nowrap' }}>
                           {tipoLabel(v.tipoVehiculo)}
@@ -1092,6 +1101,7 @@ export default function TMSVehiculos() {
           onClose={() => setEstadoOpen(false)}
           onConfirm={handleConfirmarEstado}
         />
+        <EmparejamientoGADialog open={empGAOpen} onClose={() => setEmpGAOpen(false)} />
       </Box>
     </Layout>
   )

@@ -235,6 +235,7 @@ class TMSVehiculo(Base, TimestampMixin, SoftDeleteMixin):
     )
     empresa_id        = Column(Integer, ForeignKey("hcm_empresa.id"), nullable=True)
     flota_vehiculo_id = Column(Integer, ForeignKey("fleet_vehiculos.id"), nullable=True)
+    activo_id         = Column(Integer, nullable=True, index=True)
     propietario       = Column(String(200), nullable=True)
 
     # Relationships

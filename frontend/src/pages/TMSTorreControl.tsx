@@ -1,1156 +1,560 @@
-import { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Alert,
   Box,
-  Typography,
-  Grid2 as Grid,
-  Card,
-  CardContent,
-  Chip,
   Button,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  IconButton,
+  MenuItem,
+  Paper,
+  Stack,
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
-  Paper,
-  LinearProgress,
-} from '@mui/material';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
-import GpsOffIcon from '@mui/icons-material/GpsOff';
-import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import TrendingDownIcon from '@mui/icons-material/TrendingDown';
-import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { Layout } from '@/components/layout/Layout';
-import { apiClient as api } from '@/api/client';
-import { tmsApi } from '@/api/tms';
-import { MapaSeguimiento } from '@/components/mapa/MapaSeguimiento';
-import { listaDe } from '@/utils/listaApi';
+  TextField,
+  Tooltip,
+  Typography,
+  alpha,
+} from '@mui/material'
+import Grid from '@mui/material/Grid2'
+import {
+  AddAlert,
+  CameraAlt,
+  CheckCircle,
+  DoneAll,
+  Fullscreen,
+  FullscreenExit,
+  NotificationsActive,
+  PlayArrow,
+  Refresh,
+  VolumeOff,
+  VolumeUp,
+  WarningAmber,
+} from '@mui/icons-material'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
+import { Layout } from '@/components/layout/Layout'
+import { tmsApi, type ViajeTorreTMS } from '@/api/tms'
+import { MapaSeguimiento } from '@/components/mapa/MapaSeguimiento'
+import { EnlaceEntidad } from '@/components/tms/vista360/EnlaceEntidad'
+import { usePanel360 } from '@/components/tms/vista360/usePanel360'
+import { COLOR_MODULO, ESTADO, VAR } from '@/config/marca'
 
-import { ACENTO, COLOR_MODULO, VAR } from '@/config/marca';
-// ─── Interfaces ────────────────────────────────────────────────────────────────
-
-interface VehiculoEnRuta {
-  viajeId: number;
-  codigo: string;
-  placa: string;
-  conductor: string;
-  origen: string;
-  destino: string;
-  velocidad: number;
-  porcentaje: number;
-  estado: 'NORMAL' | 'DEMORADO' | 'CRITICO';
+const fmtHora = (iso?: string | null) => {
+  if (!iso) return '—'
+  try {
+    return new Date(iso).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
+  } catch {
+    return iso
+  }
 }
 
-interface AlertaActiva {
-  id: number;
-  tipo: 'DEMORA' | 'SIN_GPS' | 'INCIDENTE' | 'DOCUMENTO';
-  mensaje: string;
-  viaje: string;
-  hora: string;
-  prioridad: 'ALTA' | 'MEDIA' | 'BAJA';
+const colorSemaforo = (s: ViajeTorreTMS['semaforo']) =>
+  s === 'CRITICO' ? ESTADO.peligro : s === 'ALERTA' ? ESTADO.alerta : ESTADO.exito
+
+const colorNivel = (n: string) =>
+  n === 'CRITICA' ? ESTADO.peligro : n === 'ALTA' ? ESTADO.alerta : COLOR_MODULO
+
+/** Beep suave por Web Audio API cuando el usuario activó sonido y llega una nueva alerta crítica. */
+function sonarAlertaCritica() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioCtx) return
+    const ctx = new AudioCtx()
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.value = 880
+    gain.gain.value = 0.08
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start()
+    osc.stop(ctx.currentTime + 0.18)
+  } catch {
+    // Respeta bloqueo de autoplay del navegador
+  }
 }
-
-interface ViajesCriticos {
-  codigo: string;
-  conductor: string;
-  ruta: string;
-  tipoAlerta: 'DEMORADO' | 'SIN_GPS' | 'INCIDENTE';
-  minutosRetraso: number;
-  estado: string;
-}
-
-interface ProximaEntrega {
-  hora: string;
-  cliente: string;
-  ciudad: string;
-  viaje: string;
-  estado: 'ON_TIME' | 'EN_RIESGO' | 'DEMORADO';
-}
-
-// ─── Lo que devuelve el API ──────────────────────────────────────────────────
-
-interface ViajeAPI {
-  id: number; codigo: string; estado: string
-  origen_ciudad: string | null; destino_ciudad: string | null
-  conductor_nombre: string | null; vehiculo_placa: string | null
-  fecha_real_cargue: string | null; fecha_programada_entrega: string | null
-}
-
-interface AlertaAPI {
-  id: number; tipo: string; nivel: string; mensaje: string
-  viaje_codigo: string | null; vehiculo_placa: string | null
-  fecha_alerta: string
-}
-
-interface KPIsAPI {
-  viajes_en_transito: number; viajes_hoy: number
-  otif_rate: number; on_time_rate: number
-  costo_promedio_km: number; km_recorridos_mes: number
-  alertas_criticas: number; vehiculos_activos: number
-}
-
-interface DiaAPI {
-  fecha: string; viajes_completados: number
-  otif_rate: number; on_time_rate: number; costo_promedio_km: number
-}
-
-const hhmm = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString('es-CO',
-    { hour: '2-digit', minute: '2-digit' }) : '--:--';
-
-/** Minutos de retraso sobre la hora prevista. Negativo significa que va a tiempo. */
-function retrasoMin(v: ViajeAPI): number {
-  if (!v.fecha_programada_entrega) return 0;
-  return Math.round((Date.now() - Date.parse(v.fecha_programada_entrega)) / 60000);
-}
-
-/** Cuánto lleva recorrido, medido del reloj. */
-function avance(v: ViajeAPI): number {
-  const a = v.fecha_real_cargue ? Date.parse(v.fecha_real_cargue) : NaN;
-  const b = v.fecha_programada_entrega ? Date.parse(v.fecha_programada_entrega) : NaN;
-  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return 0;
-  return Math.max(0, Math.min(100, Math.round((Date.now() - a) / (b - a) * 100)));
-}
-
-function situacion(v: ViajeAPI): VehiculoEnRuta['estado'] {
-  const m = retrasoMin(v);
-  if (m > 360) return 'CRITICO';
-  if (m > 0) return 'DEMORADO';
-  return 'NORMAL';
-}
-
-// El tipo de alerta del servidor, traducido a las cuatro clases que esta
-// pantalla sabe pintar. Lo que no encaja se muestra como incidente en vez de
-// desaparecer: una alerta que no se ve es peor que una mal clasificada.
-const TIPO_ALERTA: Record<string, AlertaActiva['tipo']> = {
-  RETRASO_VIAJE: 'DEMORA',
-  SIN_GPS: 'SIN_GPS',
-  VENCIMIENTO_DOCUMENTO: 'DOCUMENTO',
-  VEHICULO_FUERA_SERVICIO: 'INCIDENTE',
-  VELOCIDAD_EXCESIVA: 'INCIDENTE',
-  DESVIO_RUTA: 'INCIDENTE',
-  CONDUCTOR_SIN_DESCANSO: 'INCIDENTE',
-  SOSPECHA_DESVIO: 'INCIDENTE',
-  DESVIO_CONFIRMADO: 'INCIDENTE',
-  RETROCESO: 'INCIDENTE',
-  GPS_SIN_COMUNICACION: 'SIN_GPS',
-  REINCORPORACION: 'DEMORA',
-};
-
-const PRIORIDAD: Record<string, AlertaActiva['prioridad']> = {
-  CRITICA: 'ALTA', ALTA: 'ALTA', MEDIA: 'MEDIA', BAJA: 'BAJA', INFO: 'BAJA',
-};
-
-const TMS_COLOR = COLOR_MODULO;
-
-// ─── Helpers ───────────────────────────────────────────────────────────────────
-
-function getEstadoColor(estado: VehiculoEnRuta['estado']): string {
-  if (estado === 'NORMAL') return '#22C55E';
-  if (estado === 'DEMORADO') return '#F59E0B';
-  return '#EF4444';
-}
-
-function getPrioridadColor(p: AlertaActiva['prioridad']) {
-  if (p === 'ALTA') return 'error';
-  if (p === 'MEDIA') return 'warning';
-  return 'default';
-}
-
-function getEntregaColor(e: ProximaEntrega['estado']) {
-  if (e === 'ON_TIME') return 'success';
-  if (e === 'EN_RIESGO') return 'warning';
-  return 'error';
-}
-
-function getAlertaChipColor(tipo: AlertaActiva['tipo']) {
-  if (tipo === 'DEMORA') return '#F59E0B';
-  if (tipo === 'SIN_GPS') return '#EF4444';
-  if (tipo === 'INCIDENTE') return '#EF4444';
-  return '#6B7280';
-}
-
-function AlertaIcon({ tipo }: { tipo: AlertaActiva['tipo'] }) {
-  const style = { fontSize: 16, color: getAlertaChipColor(tipo) };
-  if (tipo === 'DEMORA') return <WarningAmberIcon sx={style} />;
-  if (tipo === 'SIN_GPS') return <GpsOffIcon sx={style} />;
-  if (tipo === 'INCIDENTE') return <ErrorOutlineIcon sx={style} />;
-  return <DescriptionOutlinedIcon sx={style} />;
-}
-
-function Sparkline({ data, color }: { data: number[]; color: string }) {
-  return (
-    <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: '2px', height: 40, mt: 1 }}>
-      {data.map((v, i) => (
-        <Box
-          key={i}
-          sx={{
-            width: 10,
-            height: `${v}px`,
-            bgcolor: color,
-            borderRadius: '2px 2px 0 0',
-            opacity: i === data.length - 1 ? 1 : 0.55,
-          }}
-        />
-      ))}
-    </Box>
-  );
-}
-
-// ─── Component ─────────────────────────────────────────────────────────────────
 
 export default function TMSTorreControl() {
-  const [timestamp, setTimestamp] = useState<string>('');
-  const navegar = useNavigate();
-  const qc = useQueryClient();
+  const qc = useQueryClient()
+  const { abrir: abrir360 } = usePanel360()
 
-  // Una torre de control mira lo que pasa ahora. Se refresca sola cada minuto
-  // porque el rótulo dice «en vivo» y quedarse con la foto de cuando se abrió
-  // la pantalla es exactamente lo contrario.
-  const refresco = { refetchInterval: 60_000 } as const;
+  const [modoSala, setModoSala] = useState(false)
+  const [sonidoActivo, setSonidoActivo] = useState(false)
+  const [filtroSemaforo, setFiltroSemaforo] = useState<'TODOS' | 'CRITICO' | 'ALERTA' | 'NORMAL'>('TODOS')
+  const [viajeMapaId, setViajeMapaId] = useState<number | null>(null)
+  const [novedadViaje, setNovedadViaje] = useState<ViajeTorreTMS | null>(null)
+  const [tipoNovedad, setTipoNovedad] = useState('TRAFICO')
+  const [descNovedad, setDescNovedad] = useState('')
+  const [fotoBase64, setFotoBase64] = useState<string | null>(null)
+  const prevCriticasRef = useRef<number | null>(null)
 
-  const { data: enTransito = [] } = useQuery<ViajeAPI[]>({
-    queryKey: ['torre-transito'],
-    queryFn: () => api.get('/tms/viajes',
-      { params: { estado: 'EN_TRANSITO', per_page: 100 } })
-      .then((r: { data: unknown }) => listaDe<ViajeAPI>(r.data)),
-    ...refresco,
-  });
+  const { data, isLoading, isFetching, refetch } = useQuery({
+    queryKey: ['tms-torre-estado'],
+    queryFn: () => tmsApi.torreEstado(),
+    refetchInterval: modoSala ? 15_000 : 30_000,
+    refetchOnWindowFocus: false,
+  })
 
-  const { data: alertasAPI = [] } = useQuery<AlertaAPI[]>({
-    queryKey: ['torre-alertas'],
-    queryFn: () => api.get('/tms/alertas', { params: { leida: false } })
-      .then((r: { data: unknown }) => listaDe<AlertaAPI>(r.data)),
-    ...refresco,
-  });
+  const { data: tiposNovedad = [] } = useQuery({
+    queryKey: ['tms-torre-tipos-novedad'],
+    queryFn: () => tmsApi.tiposNovedadTorre(),
+    staleTime: 300_000,
+  })
 
-  const { data: kpi } = useQuery<KPIsAPI>({
-    queryKey: ['torre-kpis'],
-    queryFn: () => api.get('/tms/dashboard/kpis').then((r: { data: KPIsAPI }) => r.data),
-    ...refresco,
-  });
-
-  const { data: serie = [] } = useQuery<DiaAPI[]>({
-    queryKey: ['torre-serie'],
-    queryFn: () => api.get('/tms/kpis/serie', { params: { dias: 14 } })
-      .then((r: { data: unknown }) => listaDe<DiaAPI>(r.data)),
-  });
-
-  const marcarLeida = useMutation({
-    mutationFn: (id: number) => api.put(`/tms/alertas/${id}/leer`),
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: ['torre-alertas'] });
-      qc.invalidateQueries({ queryKey: ['torre-kpis'] });
-    },
-  });
-
-  const refrescarTodo = () => {
-    for (const k of ['torre-transito', 'torre-alertas', 'torre-kpis', 'torre-serie']) {
-      qc.invalidateQueries({ queryKey: [k] });
-    }
-  };
-
-  // ── Lo que pinta la pantalla, derivado de lo anterior ──
-  const vehiculosEnRuta: VehiculoEnRuta[] = enTransito.slice(0, 12).map((v) => ({
-    viajeId: v.id,
-    codigo: v.codigo,
-    placa: v.vehiculo_placa ?? '—',
-    conductor: v.conductor_nombre ?? 'Sin asignar',
-    origen: v.origen_ciudad ?? '—',
-    destino: v.destino_ciudad ?? '—',
-    velocidad: 0,
-    porcentaje: avance(v),
-    estado: situacion(v),
-  }));
-
-  const [viajeMapaId, setViajeMapaId] = useState<number | null>(null);
-  const viajeActivoMapa = vehiculosEnRuta.find((v) => v.viajeId === viajeMapaId) ?? vehiculosEnRuta[0] ?? null;
-  const { data: trazadoMapaTorre } = useQuery({
-    queryKey: ['tms-viaje-trazado-vial', viajeActivoMapa?.viajeId],
-    queryFn: () => tmsApi.trazadoVialViaje(viajeActivoMapa!.viajeId, true),
-    enabled: Boolean(viajeActivoMapa?.viajeId),
-    staleTime: 5 * 60_000,
-  });
-
-  const alertasActivas: AlertaActiva[] = alertasAPI.slice(0, 10).map((a) => ({
-    id: a.id,
-    tipo: TIPO_ALERTA[a.tipo] ?? 'INCIDENTE',
-    mensaje: a.mensaje,
-    viaje: a.viaje_codigo ?? a.vehiculo_placa ?? '',
-    hora: hhmm(a.fecha_alerta),
-    prioridad: PRIORIDAD[a.nivel] ?? 'MEDIA',
-  }));
-
-  // Crítico es lo que ya pasó de su hora de entrega y sigue rodando. No es una
-  // etiqueta que alguien puso: es una consecuencia de las fechas.
-  const viajesCriticos: ViajesCriticos[] = enTransito
-    .map((v) => ({ v, min: retrasoMin(v) }))
-    .filter((x) => x.min > 0)
-    .sort((a, b) => b.min - a.min)
-    .slice(0, 8)
-    .map(({ v, min }) => ({
-      codigo: v.codigo,
-      conductor: v.conductor_nombre ?? 'Sin asignar',
-      ruta: `${v.origen_ciudad ?? '—'} → ${v.destino_ciudad ?? '—'}`,
-      tipoAlerta: min > 360 ? 'INCIDENTE' : 'DEMORADO',
-      minutosRetraso: min,
-      estado: min > 360 ? 'Retraso crítico' : 'Demorado',
-    }));
-
-  const proximasEntregas: ProximaEntrega[] = enTransito
-    .filter((v) => v.fecha_programada_entrega)
-    .sort((a, b) => Date.parse(a.fecha_programada_entrega!)
-                  - Date.parse(b.fecha_programada_entrega!))
-    .slice(0, 8)
-    .map((v) => {
-      const min = retrasoMin(v);
-      return {
-        hora: hhmm(v.fecha_programada_entrega),
-        cliente: v.conductor_nombre ?? '—',
-        ciudad: v.destino_ciudad ?? '—',
-        viaje: v.codigo,
-        estado: min > 0 ? 'DEMORADO' : min > -60 ? 'EN_RIESGO' : 'ON_TIME',
-      };
-    });
-
-  // Las minigráficas salen de la serie diaria real. Antes eran dos listas de
-  // números escritas en el código: la misma curva para todos los clientes y
-  // todos los días, que invita a decidir sobre una tendencia que no existe.
-  const sparklineData = serie.map((d) => d.otif_rate);
-  const sparklineCost = serie.map((d) => d.costo_promedio_km);
-
+  // Sonido opcional SOLO cuando está activado por el usuario y sube el contador de críticas
   useEffect(() => {
-    function tick() {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const ss = String(now.getSeconds()).padStart(2, '0');
-      setTimestamp(`${hh}:${mm}:${ss}`);
+    const crit = data?.resumen?.alertas_criticas ?? 0
+    if (sonidoActivo && prevCriticasRef.current !== null && crit > prevCriticasRef.current) {
+      sonarAlertaCritica()
     }
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, []);
+    if (data) prevCriticasRef.current = crit
+  }, [data?.resumen?.alertas_criticas, sonidoActivo])
 
-  return (
-    <Layout>
-      <Box sx={{ p: 3, bgcolor: '#0F172A', minHeight: '100vh' }}>
-        {/* ── Page Header ── */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-          <LocalShippingIcon sx={{ color: TMS_COLOR, fontSize: 32 }} />
-          <Box>
-            <Typography variant="h5" sx={{ color: '#F1F5F9', fontWeight: 700, letterSpacing: 0.5 }}>
-              Torre de Control TMS
-            </Typography>
-            <Typography variant="caption" sx={{ color: VAR.textoTerciario }}>
-              Monitoreo ejecutivo en tiempo real — la compañía
-            </Typography>
-          </Box>
-        </Box>
+  const toggleModoSala = () => {
+    const next = !modoSala
+    setModoSala(next)
+    try {
+      if (next && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {})
+      } else if (!next && document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {})
+      }
+    } catch {
+      // Algunos navegadores/sandboxes deshabilitan fullscreen
+    }
+  }
 
-        {/* ══════════════════════════════════════════════════════════════
-            SECTION 1 — OPERATIONAL MAP
-        ══════════════════════════════════════════════════════════════ */}
-        <Box
-          sx={{
-            bgcolor: '#0a1628',
-            borderRadius: 2,
-            border: '1px solid #1E3A5F',
-            mb: 3,
-            overflow: 'hidden',
-          }}
-        >
-          {/* Map Header Bar */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              px: 2.5,
-              py: 1.2,
-              borderBottom: '1px solid #1E3A5F',
-              bgcolor: '#071020',
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Box
-                sx={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  bgcolor: '#22C55E',
-                  boxShadow: '0 0 6px #22C55E',
-                  animation: 'pulse 2s infinite',
-                  '@keyframes pulse': {
-                    '0%,100%': { opacity: 1 },
-                    '50%': { opacity: 0.4 },
-                  },
-                }}
-              />
-              <Typography
-                sx={{
-                  color: '#CBD5E1',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: 2,
-                  textTransform: 'uppercase',
-                }}
-              >
-                Mapa Operacional
-              </Typography>
-              <Typography sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
-                Última actualización: {timestamp}
-              </Typography>
-            </Box>
-            <Button
-              size="small"
-              variant="outlined"
-              sx={{
-                color: VAR.textoTerciario,
-                borderColor: '#334155',
-                fontSize: 11,
-                py: 0.3,
-                '&:hover': { borderColor: TMS_COLOR, color: '#F1F5F9' },
-              }}
-              onClick={refrescarTodo}
-            >
-              Actualizar
-            </Button>
-          </Box>
+  const mutAccionAlerta = useMutation({
+    mutationFn: ({ id, accion }: { id: number; accion: 'reconocer' | 'cerrar' }) =>
+      tmsApi.accionAlerta(id, { accion, texto: accion === 'cerrar' ? 'Cerrada desde Torre de Control' : undefined }),
+    onSuccess: (_, v) => {
+      toast.success(v.accion === 'reconocer' ? 'Alerta reconocida' : 'Alerta cerrada')
+      qc.invalidateQueries({ queryKey: ['tms-torre-estado'] })
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.detail || 'No se pudo actualizar la alerta'),
+  })
 
-          {/* Map Body — 3 columns */}
-          <Grid container sx={{ height: 350 }}>
-            {/* Column 1 — Vehículos en Ruta */}
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Box
-                sx={{
-                  height: '100%',
-                  borderRight: '1px solid #1E3A5F',
-                  p: 2,
-                  overflowY: 'auto',
-                }}
-              >
-                <Typography
-                  sx={{
-                    color: VAR.textoSecundario,
-                    fontSize: 10,
-                    fontWeight: 700,
-                    letterSpacing: 1.5,
-                    textTransform: 'uppercase',
-                    mb: 1.5,
-                  }}
-                >
-                  Vehículos en Ruta ({vehiculosEnRuta.length})
-                </Typography>
-                {vehiculosEnRuta.map((v) => (
-                  <Box
-                    key={v.viajeId}
-                    onClick={() => setViajeMapaId(v.viajeId)}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 1,
-                      mb: 1.2,
-                      p: 1,
-                      cursor: 'pointer',
-                      borderRadius: 1,
-                      bgcolor: '#0D1B2E',
-                      border: viajeActivoMapa?.viajeId === v.viajeId ? `1px solid ${ACENTO.base}` : `1px solid ${VAR.borde}`,
-                    }}
-                  >
-                    <Box
-                      sx={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        bgcolor: getEstadoColor(v.estado),
-                        flexShrink: 0,
-                      }}
-                    />
-                    <Chip
-                      label={v.placa}
-                      size="small"
-                      sx={{
-                        bgcolor: '#0C2340',
-                        color: '#38BDF8',
-                        fontSize: 10,
-                        height: 20,
-                        fontWeight: 700,
-                        flexShrink: 0,
-                      }}
-                    />
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography
-                        noWrap
-                        sx={{ color: '#CBD5E1', fontSize: 11, fontWeight: 500 }}
-                      >
-                        {v.conductor}
-                      </Typography>
-                      <Typography
-                        noWrap
-                        sx={{ color: VAR.textoSecundario, fontSize: 10 }}
-                      >
-                        {v.origen} → {v.destino}
-                      </Typography>
-                    </Box>
-                    <Chip
-                      label={v.velocidad > 0 ? `${v.velocidad} km/h` : 'Detenido'}
-                      size="small"
-                      sx={{
-                        bgcolor: v.velocidad > 0 ? '#052E16' : '#3B0A0A',
-                        color: v.velocidad > 0 ? '#4ADE80' : '#F87171',
-                        fontSize: 9,
-                        height: 18,
-                        flexShrink: 0,
-                      }}
-                    />
-                  </Box>
-                ))}
-              </Box>
-            </Grid>
+  const mutNovedad = useMutation({
+    mutationFn: () => {
+      if (!novedadViaje) throw new Error('Sin viaje')
+      return tmsApi.registrarNovedadTorre(novedadViaje.id, {
+        tipo_codigo: tipoNovedad,
+        descripcion: descNovedad.trim(),
+        foto_base64: fotoBase64,
+      })
+    },
+    onSuccess: () => {
+      toast.success('Novedad registrada en línea de tiempo y bitácora')
+      setNovedadViaje(null)
+      setDescNovedad('')
+      setFotoBase64(null)
+      qc.invalidateQueries({ queryKey: ['tms-torre-estado'] })
+      qc.invalidateQueries({ queryKey: ['tms-360'] })
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.detail || 'No se pudo registrar la novedad'),
+  })
 
-            {/* Column 2 — Rutas Activas */}
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Box
-                sx={{
-                  height: '100%',
-                  borderRight: '1px solid #1E3A5F',
-                  p: 2,
-                  overflowY: 'auto',
-                }}
-              >
-                <Typography
-                  sx={{
-                    color: VAR.textoSecundario,
-                    fontSize: 10,
-                    fontWeight: 700,
-                    letterSpacing: 1.5,
-                    textTransform: 'uppercase',
-                    mb: 1.5,
-                  }}
-                >
-                  Rutas Activas
-                </Typography>
-                {vehiculosEnRuta.map((v) => (
-                  <Box key={v.placa} sx={{ mb: 2 }}>
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 1,
-                      }}
-                    >
-                      <Typography
-                        sx={{ color: VAR.textoTerciario, fontSize: 10, width: 76, flexShrink: 0 }}
-                      >
-                        {v.origen}
-                      </Typography>
-                      <Box sx={{ flex: 1, position: 'relative', height: 16, display: 'flex', alignItems: 'center' }}>
-                        {/* track */}
-                        <Box
-                          sx={{
-                            width: '100%',
-                            height: 1,
-                            borderTop: '1px dashed #334155',
-                          }}
-                        />
-                        {/* progress marker */}
-                        <Box
-                          sx={{
-                            position: 'absolute',
-                            left: `${v.porcentaje}%`,
-                            transform: 'translateX(-50%)',
-                            width: 10,
-                            height: 10,
-                            borderRadius: '2px',
-                            bgcolor: getEstadoColor(v.estado),
-                            border: '1px solid #0a1628',
-                          }}
-                        />
-                      </Box>
-                      <Typography
-                        sx={{ color: VAR.textoTerciario, fontSize: 10, width: 76, flexShrink: 0, textAlign: 'right' }}
-                      >
-                        {v.destino}
-                      </Typography>
-                    </Box>
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.3 }}>
-                      <Typography sx={{ color: VAR.textoSecundario, fontSize: 9 }}>
-                        {v.porcentaje}% completado
-                      </Typography>
-                    </Box>
-                    <LinearProgress
-                      variant="determinate"
-                      value={v.porcentaje}
-                      sx={{
-                        height: 2,
-                        borderRadius: 1,
-                        bgcolor: '#1E293B',
-                        mt: 0.3,
-                        '& .MuiLinearProgress-bar': {
-                          bgcolor: getEstadoColor(v.estado),
-                        },
-                      }}
-                    />
-                  </Box>
-                ))}
-              </Box>
-            </Grid>
+  const viajes = data?.viajes ?? []
+  const viajesFiltrados = useMemo(
+    () => (filtroSemaforo === 'TODOS' ? viajes : viajes.filter((v) => v.semaforo === filtroSemaforo)),
+    [viajes, filtroSemaforo]
+  )
 
-            {/* Column 3 — Alertas Activas */}
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Box sx={{ height: '100%', p: 2, overflowY: 'auto' }}>
-                <Typography
-                  sx={{
-                    color: VAR.textoSecundario,
-                    fontSize: 10,
-                    fontWeight: 700,
-                    letterSpacing: 1.5,
-                    textTransform: 'uppercase',
-                    mb: 1.5,
-                  }}
-                >
-                  Alertas Activas ({alertasActivas.length})
-                </Typography>
-                {alertasActivas.map((a) => (
-                  <Box
-                    key={a.id}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 1,
-                      mb: 1.2,
-                      p: 1,
-                      borderRadius: 1,
-                      bgcolor: '#0D1B2E',
-                      border: `1px solid ${a.prioridad === 'ALTA' ? '#3B1A1A' : '#162038'}`,
-                    }}
-                  >
-                    <Box sx={{ flexShrink: 0, mt: 0.2 }}>
-                      <AlertaIcon tipo={a.tipo} />
-                    </Box>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.3 }}>
-                        <Chip
-                          label={a.prioridad}
-                          size="small"
-                          color={getPrioridadColor(a.prioridad) as 'error' | 'warning' | 'default'}
-                          sx={{ height: 16, fontSize: 9, fontWeight: 700 }}
-                        />
-                        <Typography sx={{ color: VAR.textoSecundario, fontSize: 9 }}>{a.hora}</Typography>
-                      </Box>
-                      <Typography sx={{ color: '#CBD5E1', fontSize: 11, lineHeight: 1.3 }}>
-                        {a.mensaje}
-                      </Typography>
-                      <Typography sx={{ color: VAR.textoSecundario, fontSize: 10, mt: 0.3 }}>
-                        {a.viaje}
-                      </Typography>
-                    </Box>
-                  </Box>
-                ))}
-              </Box>
-            </Grid>
-          </Grid>
+  const viajeActivoMapa = useMemo(() => {
+    if (viajeMapaId) return viajes.find((v) => v.id === viajeMapaId) ?? null
+    return viajes.find((v) => v.lat != null && v.lng != null) ?? viajes[0] ?? null
+  }, [viajes, viajeMapaId])
 
-          {viajeActivoMapa && trazadoMapaTorre && (
-            <Box sx={{ p: 2, borderTop: `1px solid ${VAR.borde}` }}>
-              <Typography sx={{ color: VAR.textoTerciario, fontSize: 11, fontWeight: 700, mb: 1 }}>
-                Ruta por carretera · {viajeActivoMapa.codigo} ({viajeActivoMapa.placa}) — {viajeActivoMapa.origen} → {viajeActivoMapa.destino}
-              </Typography>
-              <MapaSeguimiento
-                actual={
-                  trazadoMapaTorre.ultima_posicion
-                    ? {
-                        lat: trazadoMapaTorre.ultima_posicion.lat,
-                        lng: trazadoMapaTorre.ultima_posicion.lng,
-                        etiqueta: `${viajeActivoMapa.codigo} · ${viajeActivoMapa.placa}`,
-                      }
-                    : null
-                }
-                tipoTrazado={trazadoMapaTorre.tipo}
-                motivoLineaRecta={trazadoMapaTorre.motivo}
-                trazadoGeoJSON={trazadoMapaTorre.geojson_linea as Record<string, unknown> | null}
-                corredorGeoJSON={trazadoMapaTorre.corredor_geojson}
-                restanteGeoJSON={trazadoMapaTorre.restante?.geojson_linea as Record<string, unknown> | null}
-                zonasGeoJSON={trazadoMapaTorre.zonas}
-                claveAjuste={viajeActivoMapa.viajeId}
-                altura={240}
-                marcaActual="camion"
-                avancePct={trazadoMapaTorre.avance ? Math.round(trazadoMapaTorre.avance.fraccion * 100) : undefined}
-                notaAvance={trazadoMapaTorre.tipo !== 'LINEA_RECTA' ? 'Avance medido sobre la ruta por carretera' : undefined}
-              />
-            </Box>
-          )}
-        </Box>
+  const onSeleccionarFoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => setFotoBase64(typeof reader.result === 'string' ? reader.result : null)
+    reader.readAsDataURL(file)
+  }
 
-        {/* ══════════════════════════════════════════════════════════════
-            SECTION 2 — REAL-TIME KPIs
-        ══════════════════════════════════════════════════════════════ */}
-        <Grid container spacing={2} sx={{ mb: 3 }}>
-          {/* KPI 1 — OTIF Rate */}
-          <Grid size={{ xs: 12, md: 3 }}>
-            <Card
-              sx={{
-                bgcolor: '#111827',
-                border: '1px solid #1F2937',
-                borderRadius: 2,
-                height: '100%',
-              }}
-            >
-              <CardContent sx={{ p: 2.5 }}>
-                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
-                  OTIF Rate
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
-                  <Typography sx={{ color: '#4ADE80', fontSize: 38, fontWeight: 800, lineHeight: 1 }}>
-                    {(kpi?.otif_rate ?? 0).toFixed(1)}%
-                  </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
-                    <TrendingUpIcon sx={{ color: '#4ADE80', fontSize: 18 }} />
-                    <Typography sx={{ color: '#4ADE80', fontSize: 12 }}>
-                      {serie.length >= 2
-                        ? `${(serie[serie.length - 1].otif_rate
-                             - serie[serie.length - 2].otif_rate >= 0 ? '+' : '')}${
-                            (serie[serie.length - 1].otif_rate
-                             - serie[serie.length - 2].otif_rate).toFixed(1)}%`
-                        : ''}
-                    </Typography>
-                  </Box>
-                </Box>
-                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, mt: 0.5 }}>
-                  últimas 24h
-                </Typography>
-                <Sparkline data={sparklineData} color={TMS_COLOR} />
-              </CardContent>
-            </Card>
-          </Grid>
-
-          {/* KPI 2 — Viajes en Tránsito */}
-          <Grid size={{ xs: 12, md: 3 }}>
-            <Card
-              sx={{
-                bgcolor: '#111827',
-                border: '1px solid #1F2937',
-                borderRadius: 2,
-                height: '100%',
-              }}
-            >
-              <CardContent sx={{ p: 2.5 }}>
-                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
-                  Viajes en Tránsito
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
-                  <Typography sx={{ color: '#38BDF8', fontSize: 38, fontWeight: 800, lineHeight: 1 }}>
-                    {kpi?.viajes_en_transito ?? 0}
-                  </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
-                    <TrendingUpIcon sx={{ color: '#38BDF8', fontSize: 18 }} />
-                    <Typography sx={{ color: '#38BDF8', fontSize: 12 }}>
-                      {kpi?.viajes_hoy ?? 0} hoy
-                    </Typography>
-                  </Box>
-                </Box>
-                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, mt: 0.5 }}>
-                  activos ahora
-                </Typography>
-                <Sparkline data={[15, 20, 18, 25, 22, 28, 24]} color='#38BDF8' />
-              </CardContent>
-            </Card>
-          </Grid>
-
-          {/* KPI 3 — Entregas On Time */}
-          <Grid size={{ xs: 12, md: 3 }}>
-            <Card
-              sx={{
-                bgcolor: '#111827',
-                border: '1px solid #1F2937',
-                borderRadius: 2,
-                height: '100%',
-              }}
-            >
-              <CardContent sx={{ p: 2.5 }}>
-                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
-                  Cumplimiento On Time
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
-                  <Typography sx={{ color: '#4ADE80', fontSize: 38, fontWeight: 800, lineHeight: 1 }}>
-                    {(kpi?.on_time_rate ?? 0).toFixed(1)}%
-                  </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
-                    <TrendingUpIcon sx={{ color: '#4ADE80', fontSize: 18 }} />
-                  </Box>
-                </Box>
-                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, mt: 0.5 }}>
-                  este mes
-                </Typography>
-                <Sparkline data={[20, 24, 22, 30, 28, 32, 30]} color='#4ADE80' />
-              </CardContent>
-            </Card>
-          </Grid>
-
-          {/* KPI 4 — Costo del Día */}
-          <Grid size={{ xs: 12, md: 3 }}>
-            <Card
-              sx={{
-                bgcolor: '#111827',
-                border: '1px solid #1F2937',
-                borderRadius: 2,
-                height: '100%',
-              }}
-            >
-              <CardContent sx={{ p: 2.5 }}>
-                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
-                  Costo del Día
-                </Typography>
-                <Typography sx={{ color: '#F1F5F9', fontSize: 30, fontWeight: 800, lineHeight: 1.1 }}>
-                  {new Intl.NumberFormat('es-CO', { style: 'currency',
-                    currency: 'COP', maximumFractionDigits: 0 })
-                    .format(kpi?.costo_promedio_km ?? 0)}
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                  <TrendingUpIcon sx={{ color: '#F97316', fontSize: 16 }} />
-                  <Typography sx={{ color: '#F97316', fontSize: 12, fontWeight: 600 }}>
-                    {(kpi?.km_recorridos_mes ?? 0).toLocaleString('es-CO')} km este mes
-                  </Typography>
-                </Box>
-                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
-                  costo por kilómetro
-                </Typography>
-                <Sparkline data={sparklineCost} color='#F97316' />
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-
-        {/* ══════════════════════════════════════════════════════════════
-            SECTION 3 — 3 BOTTOM PANELS
-        ══════════════════════════════════════════════════════════════ */}
-        <Grid container spacing={2}>
-          {/* Panel 1 — Viajes Críticos */}
-          <Grid size={{ xs: 12, md: 4 }}>
-            <Paper
-              sx={{
-                bgcolor: '#111827',
-                border: '1px solid #3B1A1A',
-                borderRadius: 2,
-                overflow: 'hidden',
-                height: '100%',
-              }}
-            >
-              {/* Red-tinted header */}
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1,
-                  px: 2,
-                  py: 1.2,
-                  bgcolor: '#1C0A0A',
-                  borderBottom: '1px solid #3B1A1A',
-                }}
-              >
-                <WarningAmberIcon sx={{ color: VAR.peligro, fontSize: 18 }} />
-                <Typography sx={{ color: '#FCA5A5', fontSize: 12, fontWeight: 700, letterSpacing: 0.5 }}>
-                  Viajes Críticos
-                </Typography>
-                <Chip
-                  label={viajesCriticos.length}
-                  size="small"
-                  sx={{
-                    ml: 'auto',
-                    bgcolor: '#7F1D1D',
-                    color: '#FCA5A5',
-                    fontSize: 10,
-                    height: 18,
-                    fontWeight: 700,
-                  }}
-                />
-              </Box>
-              <Box sx={{ overflowX: 'auto' }}>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      {['Código', 'Conductor', 'Ruta', 'Alerta', 'Retraso'].map((h) => (
-                        <TableCell
-                          key={h}
-                          sx={{
-                            color: VAR.textoSecundario,
-                            fontSize: 10,
-                            fontWeight: 700,
-                            letterSpacing: 0.5,
-                            textTransform: 'uppercase',
-                            borderBottom: '1px solid #1F2937',
-                            py: 0.8,
-                            px: 1.5,
-                          }}
-                        >
-                          {h}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {viajesCriticos.map((vc) => (
-                      <TableRow
-                        key={vc.codigo}
-                        sx={{
-                          '&:hover': { bgcolor: '#1A0A0A' },
-                          '& td': { borderBottom: '1px solid #1F2937' },
-                        }}
-                      >
-                        <TableCell sx={{ px: 1.5, py: 1 }}>
-                          <Typography sx={{ color: '#38BDF8', fontSize: 10, fontWeight: 600 }}>
-                            {vc.codigo.replace('VJ-20240619-', 'VJ-')}
-                          </Typography>
-                        </TableCell>
-                        <TableCell sx={{ px: 1.5, py: 1 }}>
-                          <Typography noWrap sx={{ color: '#CBD5E1', fontSize: 11, maxWidth: 80 }}>
-                            {vc.conductor.split(' ')[0]}
-                          </Typography>
-                        </TableCell>
-                        <TableCell sx={{ px: 1.5, py: 1 }}>
-                          <Typography noWrap sx={{ color: VAR.textoTerciario, fontSize: 10, maxWidth: 100 }}>
-                            {vc.ruta}
-                          </Typography>
-                        </TableCell>
-                        <TableCell sx={{ px: 1.5, py: 1 }}>
-                          <Chip
-                            label={vc.tipoAlerta}
-                            size="small"
-                            sx={{
-                              bgcolor:
-                                vc.tipoAlerta === 'DEMORADO'
-                                  ? '#431407'
-                                  : '#3B0A0A',
-                              color:
-                                vc.tipoAlerta === 'DEMORADO'
-                                  ? '#FB923C'
-                                  : '#F87171',
-                              fontSize: 9,
-                              height: 18,
-                              fontWeight: 700,
-                            }}
-                          />
-                        </TableCell>
-                        <TableCell sx={{ px: 1.5, py: 1 }}>
-                          <Typography sx={{ color: VAR.peligro, fontSize: 11, fontWeight: 700 }}>
-                            {vc.minutosRetraso} min
-                          </Typography>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </Box>
-            </Paper>
-          </Grid>
-
-          {/* Panel 2 — Próximas Entregas */}
-          <Grid size={{ xs: 12, md: 4 }}>
-            <Paper
-              sx={{
-                bgcolor: '#111827',
-                border: '1px solid #1F2937',
-                borderRadius: 2,
-                overflow: 'hidden',
-                height: '100%',
-              }}
-            >
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1,
-                  px: 2,
-                  py: 1.2,
-                  bgcolor: '#0C1A2E',
-                  borderBottom: '1px solid #1E3A5F',
-                }}
-              >
-                <Typography sx={{ color: '#93C5FD', fontSize: 12, fontWeight: 700, letterSpacing: 0.5 }}>
-                  Próximas Entregas
-                </Typography>
-                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, ml: 0.5 }}>
-                  — próximas 4 horas
-                </Typography>
-                <Chip
-                  label={proximasEntregas.length}
-                  size="small"
-                  sx={{
-                    ml: 'auto',
-                    bgcolor: '#0C2340',
-                    color: '#38BDF8',
-                    fontSize: 10,
-                    height: 18,
-                    fontWeight: 700,
-                  }}
-                />
-              </Box>
-              <Box sx={{ p: 1.5 }}>
-                {proximasEntregas.map((pe, i) => (
-                  <Box
-                    key={i}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 1.5,
-                      py: 1.2,
-                      px: 1,
-                      borderBottom:
-                        i < proximasEntregas.length - 1
-                          ? '1px solid #1F2937'
-                          : 'none',
-                    }}
-                  >
-                    {/* Time */}
-                    <Box sx={{ width: 40, flexShrink: 0, textAlign: 'center' }}>
-                      <Typography
-                        sx={{
-                          color: TMS_COLOR,
-                          fontSize: 13,
-                          fontWeight: 800,
-                          lineHeight: 1,
-                        }}
-                      >
-                        {pe.hora}
-                      </Typography>
-                    </Box>
-                    {/* Divider */}
-                    <Box
-                      sx={{
-                        width: 2,
-                        height: 32,
-                        bgcolor:
-                          pe.estado === 'ON_TIME'
-                            ? '#22C55E'
-                            : pe.estado === 'EN_RIESGO'
-                            ? '#F59E0B'
-                            : '#EF4444',
-                        borderRadius: 1,
-                        flexShrink: 0,
-                      }}
-                    />
-                    {/* Info */}
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography noWrap sx={{ color: '#F1F5F9', fontSize: 12, fontWeight: 600 }}>
-                        {pe.cliente}
-                      </Typography>
-                      <Typography sx={{ color: VAR.textoSecundario, fontSize: 10 }}>
-                        {pe.ciudad} · {pe.viaje.replace('VJ-20240619-', 'VJ-')}
-                      </Typography>
-                    </Box>
-                    {/* Status */}
-                    <Chip
-                      label={
-                        pe.estado === 'ON_TIME'
-                          ? 'A tiempo'
-                          : pe.estado === 'EN_RIESGO'
-                          ? 'En riesgo'
-                          : 'Demorado'
-                      }
-                      size="small"
-                      color={getEntregaColor(pe.estado) as 'success' | 'warning' | 'error'}
-                      sx={{ fontSize: 10, height: 20, fontWeight: 700 }}
-                    />
-                  </Box>
-                ))}
-              </Box>
-            </Paper>
-          </Grid>
-
-          {/* Panel 3 — Resumen Diario */}
-          <Grid size={{ xs: 12, md: 4 }}>
-            <Paper
-              sx={{
-                bgcolor: '#111827',
-                border: '1px solid #1F2937',
-                borderRadius: 2,
-                overflow: 'hidden',
-                height: '100%',
-              }}
-            >
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1,
-                  px: 2,
-                  py: 1.2,
-                  bgcolor: '#0C1A2E',
-                  borderBottom: '1px solid #1E3A5F',
-                }}
-              >
-                <Typography sx={{ color: '#93C5FD', fontSize: 12, fontWeight: 700, letterSpacing: 0.5 }}>
-                  Resumen Diario
-                </Typography>
-                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, ml: 0.5 }}>
-                  — {new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
-                </Typography>
-              </Box>
-              <Box sx={{ p: 2 }}>
-                {/* Todo sale del último día con registro. Antes eran ocho
-                    cifras escritas a mano que no cambiaban nunca. El desglose
-                    de combustible y peajes no está acá porque se costea por
-                    viaje, no por día: inventarle un total diario habría sido
-                    una cifra sin nada detrás. */}
-                {[
-                  { label: 'Viajes completados hoy',
-                    value: String(kpi?.viajes_hoy ?? 0), color: '#4ADE80' },
-                  { label: 'Viajes en tránsito',
-                    value: String(kpi?.viajes_en_transito ?? 0), color: '#38BDF8' },
-                  { label: 'Vehículos activos',
-                    value: String(kpi?.vehiculos_activos ?? 0), color: '#A78BFA' },
-                  { label: 'Km recorridos (mes)',
-                    value: `${(kpi?.km_recorridos_mes ?? 0).toLocaleString('es-CO')} km`,
-                    color: TMS_COLOR },
-                  { label: 'Costo por kilómetro',
-                    value: new Intl.NumberFormat('es-CO', { style: 'currency',
-                      currency: 'COP', maximumFractionDigits: 0 })
-                      .format(kpi?.costo_promedio_km ?? 0), color: '#F1F5F9' },
-                  { label: 'Alertas sin leer',
-                    value: String(alertasAPI.length), color: '#F1F5F9' },
-                  { label: 'Alertas críticas',
-                    value: String(kpi?.alertas_criticas ?? 0), color: '#EF4444' },
-                  { label: 'OTIF del mes',
-                    value: `${(kpi?.otif_rate ?? 0).toFixed(1)}%`, color: '#4ADE80' },
-                ].map((row, i, arr) => (
-                  <Box
-                    key={row.label}
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      py: 1,
-                      borderBottom:
-                        i < arr.length - 1 ? '1px solid #1F2937' : 'none',
-                    }}
-                  >
-                    <Typography sx={{ color: VAR.textoTerciario, fontSize: 12 }}>
-                      {row.label}
-                    </Typography>
-                    <Typography
-                      sx={{ color: row.color, fontSize: 13, fontWeight: 700 }}
-                    >
-                      {row.value}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
-            </Paper>
-          </Grid>
-        </Grid>
-
-        {/* Footer */}
-        <Box sx={{ mt: 3, textAlign: 'center' }}>
-          <Typography sx={{ color: '#1E3A5F', fontSize: 11 }}>
-            la compañía — Sistema TMS Torre de Control · Datos en tiempo real
+  const contenido = (
+    <Box sx={{ p: modoSala ? 2 : 3, maxWidth: modoSala ? '100%' : 1680, mx: 'auto' }}>
+      {/* Barra superior operable */}
+      <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={1.5} mb={2}>
+        <Box>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <Typography variant="h5" fontWeight={800}>Torre de Control TMS</Typography>
+            {modoSala && <Chip size="small" color="primary" label="SALA DE MONITOREO" />}
+          </Stack>
+          <Typography variant="caption" color="text.secondary">
+            Viajes ordenados por riesgo · clic en cualquier viaje o camión abre su Vista 360 · actualizado {fmtHora(data?.actualizado_en)}
           </Typography>
         </Box>
-      </Box>
-    </Layout>
-  );
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          <Tooltip title={sonidoActivo ? 'Silenciar alertas críticas' : 'Activar sonido para nuevas alertas críticas'}>
+            <Button
+              size="small"
+              variant={sonidoActivo ? 'contained' : 'outlined'}
+              color={sonidoActivo ? 'warning' : 'inherit'}
+              startIcon={sonidoActivo ? <VolumeUp fontSize="small" /> : <VolumeOff fontSize="small" />}
+              onClick={() => setSonidoActivo((s) => !s)}
+            >
+              {sonidoActivo ? 'Sonido ON' : 'Sonido OFF'}
+            </Button>
+          </Tooltip>
+          <Button
+            size="small"
+            variant={modoSala ? 'contained' : 'outlined'}
+            startIcon={modoSala ? <FullscreenExit fontSize="small" /> : <Fullscreen fontSize="small" />}
+            onClick={toggleModoSala}
+            sx={modoSala ? { bgcolor: COLOR_MODULO } : undefined}
+          >
+            {modoSala ? 'Salir modo sala' : 'Modo sala de monitoreo'}
+          </Button>
+          <IconButton size="small" onClick={() => refetch()} disabled={isFetching} aria-label="Actualizar torre">
+            <Refresh fontSize="small" />
+          </IconButton>
+        </Stack>
+      </Stack>
+
+      {/* Contadores de semáforo + carga sin atender por operador */}
+      <Stack direction="row" spacing={1} mb={2} flexWrap="wrap" useFlexGap alignItems="center">
+        <Chip
+          label={`Todos (${data?.resumen?.total_en_curso ?? 0})`}
+          variant={filtroSemaforo === 'TODOS' ? 'filled' : 'outlined'}
+          onClick={() => setFiltroSemaforo('TODOS')}
+        />
+        <Chip
+          label={`Críticos (${data?.resumen?.criticos ?? 0})`}
+          onClick={() => setFiltroSemaforo('CRITICO')}
+          sx={{
+            fontWeight: 700,
+            color: ESTADO.peligro,
+            bgcolor: filtroSemaforo === 'CRITICO' ? alpha(ESTADO.peligro, 0.2) : alpha(ESTADO.peligro, 0.08),
+          }}
+        />
+        <Chip
+          label={`En alerta (${data?.resumen?.alerta ?? 0})`}
+          onClick={() => setFiltroSemaforo('ALERTA')}
+          sx={{
+            fontWeight: 700,
+            color: ESTADO.alerta,
+            bgcolor: filtroSemaforo === 'ALERTA' ? alpha(ESTADO.alerta, 0.2) : alpha(ESTADO.alerta, 0.08),
+          }}
+        />
+        <Chip
+          label={`Normal (${data?.resumen?.normal ?? 0})`}
+          onClick={() => setFiltroSemaforo('NORMAL')}
+          sx={{
+            fontWeight: 700,
+            color: ESTADO.exito,
+            bgcolor: filtroSemaforo === 'NORMAL' ? alpha(ESTADO.exito, 0.2) : alpha(ESTADO.exito, 0.08),
+          }}
+        />
+        <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+        <Typography variant="caption" color="text.secondary" fontWeight={700}>Sin atender por operador:</Typography>
+        {(data?.carga_operadores ?? []).length === 0 ? (
+          <Chip size="small" label="Sin pendientes" color="success" variant="outlined" />
+        ) : (
+          (data?.carga_operadores ?? []).map((op) => (
+            <Chip key={op.operador} size="small" variant="outlined" label={`${op.operador}: ${op.pendientes}`} />
+          ))
+        )}
+      </Stack>
+
+      {isLoading ? (
+        <Box textAlign="center" py={8}><CircularProgress /></Box>
+      ) : (
+        <Grid container spacing={2}>
+          {/* Columna izquierda: Mapa estable + Lista de viajes ordenada por riesgo */}
+          <Grid size={{ xs: 12, lg: 8 }}>
+            <Stack spacing={2}>
+              <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2.5 }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+                  <Typography variant="subtitle2" fontWeight={700}>
+                    Mapa en vivo {viajeActivoMapa ? `· ${viajeActivoMapa.codigo} (${viajeActivoMapa.vehiculo_placa || '—'})` : ''}
+                  </Typography>
+                  {viajeActivoMapa && (
+                    <Button size="small" onClick={() => abrir360('viaje', viajeActivoMapa.id)}>
+                      Abrir Vista 360 del viaje
+                    </Button>
+                  )}
+                </Stack>
+                {viajeActivoMapa && viajeActivoMapa.lat != null && viajeActivoMapa.lng != null ? (
+                  <Box onClick={() => abrir360('viaje', viajeActivoMapa.id)} sx={{ cursor: 'pointer' }}>
+                    <MapaSeguimiento
+                      actual={{
+                        lat: viajeActivoMapa.lat,
+                        lng: viajeActivoMapa.lng,
+                        etiqueta: `${viajeActivoMapa.codigo} · ${viajeActivoMapa.vehiculo_placa || ''}`,
+                      }}
+                      claveAjuste={`torre-${viajeActivoMapa.id}`}
+                      altura={modoSala ? 320 : 240}
+                      mostrarLeyenda={false}
+                    />
+                  </Box>
+                ) : (
+                  <Alert severity="info">Sin posiciones GPS reportadas en los viajes activos.</Alert>
+                )}
+              </Paper>
+
+              <Paper variant="outlined" sx={{ borderRadius: 2.5, overflow: 'hidden' }}>
+                <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
+                  <Typography variant="subtitle2" fontWeight={700}>
+                    Viajes en curso ordenados por riesgo ({viajesFiltrados.length})
+                  </Typography>
+                </Box>
+                <TableContainer>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>Semáforo</TableCell>
+                        <TableCell>Viaje / Ruta</TableCell>
+                        <TableCell>Vehículo / Conductor</TableCell>
+                        <TableCell>Cumplimiento</TableCell>
+                        <TableCell>ETA vs Comp.</TableCell>
+                        <TableCell>Último GPS</TableCell>
+                        <TableCell align="right">Acción</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {viajesFiltrados.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
+                            <Typography variant="body2" color="text.secondary">No hay viajes en curso con este filtro.</Typography>
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        viajesFiltrados.map((v) => {
+                          const col = colorSemaforo(v.semaforo)
+                          return (
+                            <TableRow
+                              key={v.id}
+                              hover
+                              selected={viajeActivoMapa?.id === v.id}
+                              sx={{ cursor: 'pointer' }}
+                              onClick={() => {
+                                setViajeMapaId(v.id)
+                                abrir360('viaje', v.id)
+                              }}
+                            >
+                              <TableCell>
+                                <Chip
+                                  size="small"
+                                  label={`${v.semaforo} · ${v.riesgo_puntaje}`}
+                                  sx={{ fontWeight: 700, fontSize: 11, color: col, bgcolor: alpha(col, 0.14) }}
+                                />
+                              </TableCell>
+                              <TableCell>
+                                <EnlaceEntidad tipo="viaje" id={v.id} etiqueta={v.codigo} />
+                                <Typography variant="caption" color="text.secondary" display="block">
+                                  {v.origen_ciudad || '—'} → {v.destino_ciudad || '—'}
+                                </Typography>
+                              </TableCell>
+                              <TableCell>
+                                <Typography variant="caption" display="block">
+                                  {v.vehiculo_id ? <EnlaceEntidad tipo="vehiculo" id={v.vehiculo_id} etiqueta={v.vehiculo_placa || `#${v.vehiculo_id}`} negrita={false} /> : '—'}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                  {v.conductor_id ? <EnlaceEntidad tipo="conductor" id={v.conductor_id} etiqueta={v.conductor_nombre || `#${v.conductor_id}`} negrita={false} /> : '—'}
+                                </Typography>
+                              </TableCell>
+                              <TableCell>
+                                <Chip
+                                  size="small"
+                                  variant="outlined"
+                                  color={v.cumplimiento_ruta === 'DESVIADO' ? 'error' : v.cumplimiento_ruta === 'EN_RUTA' ? 'success' : 'default'}
+                                  label={v.cumplimiento_ruta.replace('_', ' ')}
+                                />
+                              </TableCell>
+                              <TableCell>
+                                <Typography variant="caption" fontWeight={700} color={v.retraso_min > 0 ? 'error' : 'text.primary'}>
+                                  {v.retraso_min > 0 ? `+${Math.round(v.retraso_min)} min` : 'A tiempo'}
+                                </Typography>
+                              </TableCell>
+                              <TableCell>
+                                <Typography variant="caption" color={v.minutos_sin_gps != null && v.minutos_sin_gps >= 30 ? 'error' : 'text.secondary'}>
+                                  {v.minutos_sin_gps != null ? `Hace ${Math.round(v.minutos_sin_gps)} min` : 'Sin GPS'}
+                                </Typography>
+                              </TableCell>
+                              <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  startIcon={<AddAlert fontSize="small" />}
+                                  onClick={() => setNovedadViaje(v)}
+                                >
+                                  Novedad
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </Paper>
+            </Stack>
+          </Grid>
+
+          {/* Columna derecha: Alertas en vivo operables + Bitácora de gestión */}
+          <Grid size={{ xs: 12, lg: 4 }}>
+            <Stack spacing={2}>
+              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2.5 }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5}>
+                  <Stack direction="row" spacing={0.75} alignItems="center">
+                    <NotificationsActive fontSize="small" color="warning" />
+                    <Typography variant="subtitle2" fontWeight={700}>
+                      Alertas en vivo ({data?.alertas?.length ?? 0})
+                    </Typography>
+                  </Stack>
+                </Stack>
+                <Stack spacing={1} sx={{ maxHeight: 360, overflowY: 'auto' }}>
+                  {(data?.alertas ?? []).length === 0 ? (
+                    <Stack direction="row" spacing={1} alignItems="center" py={2}>
+                      <CheckCircle color="success" fontSize="small" />
+                      <Typography variant="body2" color="text.secondary">Sin alertas abiertas en este momento.</Typography>
+                    </Stack>
+                  ) : (
+                    (data?.alertas ?? []).map((a) => (
+                      <Paper key={a.id} variant="outlined" sx={{ p: 1.25, borderRadius: 2 }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center" mb={0.5}>
+                          <Stack direction="row" spacing={0.75} alignItems="center">
+                            <Chip
+                              size="small"
+                              label={a.nivel}
+                              sx={{ fontWeight: 700, fontSize: 10, color: colorNivel(a.nivel), bgcolor: alpha(colorNivel(a.nivel), 0.14) }}
+                            />
+                            <EnlaceEntidad tipo="alerta" id={a.id} etiqueta={`#${a.id} · ${a.tipo}`} />
+                          </Stack>
+                          {a.sla_vencido && <WarningAmber fontSize="small" color="error" />}
+                        </Stack>
+                        <Typography variant="caption" color="text.secondary" display="block" mb={0.75}>
+                          {a.mensaje}
+                        </Typography>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                          <Typography variant="caption" color="text.secondary">
+                            {a.viaje_id ? <EnlaceEntidad tipo="viaje" id={a.viaje_id} etiqueta={a.viaje_codigo || `Viaje #${a.viaje_id}`} negrita={false} /> : a.responsable_nombre}
+                          </Typography>
+                          <Stack direction="row" spacing={0.5}>
+                            {a.estado === 'NUEVA' && (
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<PlayArrow fontSize="small" />}
+                                disabled={mutAccionAlerta.isPending}
+                                onClick={() => mutAccionAlerta.mutate({ id: a.id, accion: 'reconocer' })}
+                              >
+                                Reconocer
+                              </Button>
+                            )}
+                            <Button
+                              size="small"
+                              variant="contained"
+                              color="success"
+                              startIcon={<DoneAll fontSize="small" />}
+                              disabled={mutAccionAlerta.isPending}
+                              onClick={() => mutAccionAlerta.mutate({ id: a.id, accion: 'cerrar' })}
+                            >
+                              Cerrar
+                            </Button>
+                          </Stack>
+                        </Stack>
+                      </Paper>
+                    ))
+                  )}
+                </Stack>
+              </Paper>
+
+              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2.5 }}>
+                <Typography variant="subtitle2" fontWeight={700} mb={1}>
+                  Bitácora de gestión reciente
+                </Typography>
+                <Stack spacing={1} sx={{ maxHeight: 280, overflowY: 'auto' }}>
+                  {(data?.bitacora ?? []).length === 0 ? (
+                    <Typography variant="body2" color="text.secondary">Sin registros de gestión aún.</Typography>
+                  ) : (
+                    (data?.bitacora ?? []).map((b) => (
+                      <Paper key={b.id} variant="outlined" sx={{ p: 1, borderRadius: 1.5 }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                          <Typography variant="caption" fontWeight={700}>
+                            {b.evento} · {b.usuario_nombre}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">{fmtHora(b.creado_en)}</Typography>
+                        </Stack>
+                        {b.viaje_id && <EnlaceEntidad tipo="viaje" id={b.viaje_id} etiqueta={b.viaje_codigo || `Viaje #${b.viaje_id}`} negrita={false} />}
+                        {b.detalle && <Typography variant="caption" color="text.secondary" display="block">{b.detalle}</Typography>}
+                      </Paper>
+                    ))
+                  )}
+                </Stack>
+              </Paper>
+            </Stack>
+          </Grid>
+        </Grid>
+      )}
+
+      {/* Diálogo Novedad Rápida con catálogo configurable y foto */}
+      <Dialog open={Boolean(novedadViaje)} onClose={() => setNovedadViaje(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Novedad rápida · {novedadViaje?.codigo}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5} sx={{ pt: 1 }}>
+            <TextField
+              select
+              size="small"
+              label="Tipo de novedad"
+              fullWidth
+              value={tipoNovedad}
+              onChange={(e) => setTipoNovedad(e.target.value)}
+            >
+              {(tiposNovedad.length > 0
+                ? tiposNovedad
+                : [{ id: 1, codigo: 'TRAFICO', nombre: 'Congestión vial / tráfico', severidad: 'MEDIA', activo: true }]
+              ).map((t) => (
+                <MenuItem key={t.codigo} value={t.codigo}>{t.nombre}</MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              size="small"
+              label="Descripción"
+              multiline
+              minRows={3}
+              fullWidth
+              value={descNovedad}
+              onChange={(e) => setDescNovedad(e.target.value)}
+              placeholder="Ej: Retén policial en km 42, demora estimada 35 min..."
+            />
+            <Button component="label" size="small" variant="outlined" startIcon={<CameraAlt fontSize="small" />}>
+              {fotoBase64 ? 'Foto adjuntada (cambiar)' : 'Adjuntar foto (opcional)'}
+              <input type="file" hidden accept="image/*" onChange={onSeleccionarFoto} />
+            </Button>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setNovedadViaje(null)}>Cancelar</Button>
+          <Button
+            variant="contained"
+            disabled={descNovedad.trim().length < 3 || mutNovedad.isPending}
+            onClick={() => mutNovedad.mutate()}
+            sx={{ bgcolor: COLOR_MODULO }}
+          >
+            Registrar novedad
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
+  )
+
+  return modoSala ? (
+    <Box sx={{ minHeight: '100vh', bgcolor: VAR.fondo, color: VAR.textoPrincipal }}>{contenido}</Box>
+  ) : (
+    <Layout>{contenido}</Layout>
+  )
 }
