@@ -62,6 +62,13 @@ export const useNavStore = create<NavState>()(
       })),
       registrarReciente: item => set(s => {
         if (!item.ruta || item.ruta === '/' || item.ruta.startsWith('/command-center')) return s
+        // Si ya es la más reciente no se toca nada: devolver el mismo estado no
+        // avisa a los suscriptores. Crear siempre un arreglo nuevo (con fecha
+        // nueva) hacía que quien registra al pintar se volviera a pintar, y eso
+        // era un ciclo infinito que dejaba la aplicación en blanco (React #185).
+        const primero = s.recientes[0]
+        if (primero && primero.ruta === item.ruta && primero.etiqueta === item.etiqueta
+            && primero.modulo === item.modulo) return s
         const filtrados = s.recientes.filter(r => r.ruta !== item.ruta)
         return {
           recientes: [{ ...item, fecha: new Date().toISOString() }, ...filtrados].slice(0, 6),

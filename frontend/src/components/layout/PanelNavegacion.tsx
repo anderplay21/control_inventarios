@@ -326,14 +326,19 @@ function ArbolModulo({ ancho, onIr, buscador }: {
   const activa = rutaActiva(pathname, items)
   const porRuta = useMemo(() => new Map(pantallas.map(p => [p.ruta, p])), [pantallas])
 
-  // Registrar pantalla activa en «recientes» para el Command Center
+  // Registrar pantalla activa en «recientes» para el Command Center.
+  // Solo cuando cambia la ruta activa: `porRuta` se reconstruye en cada pintado
+  // (los espacios visibles son un arreglo nuevo cada vez), y depender de él
+  // volvía a registrar sin parar. Se lee por referencia para tener el último.
+  const porRutaRef = useRef(porRuta)
+  porRutaRef.current = porRuta
   useEffect(() => {
     if (!activa) return
-    const p = porRuta.get(activa)
+    const p = porRutaRef.current.get(activa)
     if (p) {
       registrarReciente({ ruta: p.ruta, etiqueta: p.etiqueta, modulo: p.modulo.nombre })
     }
-  }, [activa, porRuta, registrarReciente])
+  }, [activa, registrarReciente])
 
   const sueltos = items.filter(i => !i.section || !mod.sections.includes(i.section))
   const grupos = mod.sections
