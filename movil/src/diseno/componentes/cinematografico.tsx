@@ -224,7 +224,7 @@ export function BarraIslaFlotante({
 /** Selector compacto de apariencia para el perfil móvil (Sistema / Claro / Oscuro). */
 export function SelectorModoMovil() {
   const { color, preferencia, setPreferencia } = useTema()
-  const opciones: Array<{ id: PreferenciaModo; label: string }> = [
+  const opciones: { id: PreferenciaModo; label: string }[] = [
     { id: 'sistema', label: 'Auto' },
     { id: 'claro', label: 'Claro' },
     { id: 'oscuro', label: 'Oscuro' },
@@ -267,7 +267,7 @@ const estilos = StyleSheet.create({
   selectorModo: {
     flexDirection: 'row',
     padding: 4,
-    borderRadius: RADIO.lg,
+    borderRadius: RADIO.grande,
     borderWidth: 1,
     gap: 4,
   },
@@ -276,7 +276,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 8,
-    borderRadius: RADIO.md,
+    borderRadius: RADIO.medio,
   },
   cabecera: {
     paddingHorizontal: ESPACIO.e4,
