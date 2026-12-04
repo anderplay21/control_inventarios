@@ -95,6 +95,22 @@ function respuestaApiMock(urlStr) {
   if (p.includes('/tms/alertas/bandeja')) {
     return { status: 200, body: { contadores: { NUEVA: 0, RECONOCIDA: 0, EN_GESTION: 0, CERRADA: 0, DESCARTADA: 0, SLA_VENCIDO: 0 }, items: [], total: 0 } }
   }
+  if (p.includes('/tms/dashboard/modelo')) {
+    return {
+      status: 200,
+      body: {
+        periodo: '30d',
+        desde: '2026-11-04T00:00:00Z',
+        hasta: '2026-12-04T00:00:00Z',
+        flota: { vehiculos_totales: 10, vehiculos_usados: 8, utilizacion_pct: 80 },
+        periodo_anterior: { viajes: 10, otif_pct: 92, retrasados: 1, minutos_retraso: 30, costo_por_km: 2500, km_totales: 8000, alertas: 2, desvios: 0 },
+        viajes: { columnas: ['dia', 'semana', 'mes', 'estado', 'cliente', 'ruta', 'origen', 'destino', 'tipo_servicio', 'vehiculo', 'conductor', 'zona', 'viajes', 'otif_eval', 'otif_ok', 'retrasados', 'minutos_retraso', 'km_carga', 'km_vacios', 'costo_total', 'ingreso_flete', 'desvios'], filas: [] },
+        otif_causas: { columnas: ['mes', 'estado', 'cliente', 'ruta', 'zona', 'causa', 'casos'], filas: [] },
+        alertas: { columnas: ['mes', 'tipo_alerta', 'estado_alerta', 'nivel', 'vehiculo', 'conductor', 'ruta', 'cliente', 'zona', 'alertas', 'min_reconocer_sum', 'reconocidas_cnt', 'min_cerrar_sum', 'cerradas_cnt'], filas: [] },
+        viajes_lista: [],
+      },
+    }
+  }
   if (p.includes('/tms/360/viaje/')) {
     return {
       status: 200,

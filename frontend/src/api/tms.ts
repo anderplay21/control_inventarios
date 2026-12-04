@@ -254,6 +254,67 @@ export const tmsApi = {
   emparejamientoGA: () => get<EmparejamientoGARespuesta>('/tms/vehiculos/emparejamiento-ga'),
   vincularVehiculoGA: (vehiculoId: number, activo_id: number | null) =>
     apiClient.put(`/tms/vehiculos/${vehiculoId}/vincular-ga`, { activo_id }).then(r => r.data),
+
+  // Tablero interactivo (Fase 3)
+  dashboardModelo: (params?: { periodo?: string; desde?: string; hasta?: string }) =>
+    get<DashboardModeloTMS>('/tms/dashboard/modelo', params),
+}
+
+export interface TablaServidorTMS {
+  columnas: string[]
+  filas: unknown[][]
+}
+
+export interface ViajeResumenDashTMS {
+  id: number
+  codigo: string
+  estado: string
+  dia: string
+  semana: string
+  mes: string
+  origen: string
+  destino: string
+  zona: string
+  tipo_servicio: string
+  vehiculo_id: number | null
+  vehiculo: string
+  conductor_id: number | null
+  conductor: string
+  ruta_id: number | null
+  ruta: string
+  cliente_id: number | null
+  cliente: string
+  otif_ok: boolean | null
+  otif_motivo: string | null
+  distancia_km: number
+  costo_total: number
+  desvios: number
+  retraso_min: number
+}
+
+export interface DashboardModeloTMS {
+  periodo: string
+  desde: string | null
+  hasta: string
+  flota: {
+    vehiculos_totales: number
+    vehiculos_usados: number
+    utilizacion_pct: number
+  }
+  periodo_anterior: {
+    viajes: number
+    otif_pct: number | null
+    retrasados: number
+    minutos_retraso: number
+    costo_por_km: number | null
+    km_totales: number
+    alertas: number
+    desvios: number
+  }
+  viajes: TablaServidorTMS
+  otif_causas: TablaServidorTMS
+  alertas: TablaServidorTMS
+  viajes_lista: ViajeResumenDashTMS[]
 }
 
 export type Entidad360TMS = 'viaje' | 'vehiculo' | 'conductor' | 'ruta' | 'cliente'

@@ -1,433 +1,556 @@
-import React, { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import React, { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import {
   Box,
-  Card,
-  CardContent,
-  Typography,
-  Stack,
+  Button,
+  Chip,
+  CircularProgress,
+  Drawer,
+  IconButton,
   Paper,
+  Stack,
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
-  TableContainer,
-  Chip,
-  Button,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
   alpha,
-  Divider,
 } from '@mui/material'
 import Grid from '@mui/material/Grid2'
-import {
-  LocalShipping,
-  EventNote,
-  DirectionsBus,
-  PersonPin,
-  CheckCircle,
-  Schedule,
-  AttachMoney,
-  Warning,
-  VisibilityOutlined,
-  Circle,
-} from '@mui/icons-material'
+import { Close, NotificationsActive, Refresh, TravelExplore } from '@mui/icons-material'
 import { Layout } from '@/components/layout/Layout'
-import { apiClient as api } from '@/api/client'
-import { listaDe } from '@/utils/listaApi'
+import { tmsApi, type ViajeResumenDashTMS } from '@/api/tms'
+import { aFilas, agrupar, filtrar, filtrosQueNoAplican, sumar } from '@/components/graficos/cubo'
+import { BarraFiltros, ProveedorFiltros, useFiltros } from '@/components/graficos/FiltroCruzado'
+import { GraficoBarras } from '@/components/graficos/GraficoBarras'
+import { Indicador } from '@/components/graficos/Indicador'
+import { EnlaceEntidad } from '@/components/tms/vista360/EnlaceEntidad'
+import { COLOR_MODULO, ESTADO, VAR } from '@/config/marca'
 
-import { COLOR_MODULO, VAR } from '@/config/marca'
-const TMS_COLOR = COLOR_MODULO
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface KPI {
-  label: string
-  value: string | number
-  icon: React.ReactNode
-  color: string
-  sub?: string
+const NOMBRES_DIM: Record<string, string> = {
+  dia: 'Día',
+  semana: 'Semana',
+  mes: 'Mes',
+  estado: 'Estado',
+  cliente: 'Cliente',
+  ruta: 'Ruta',
+  origen: 'Origen',
+  destino: 'Destino',
+  tipo_servicio: 'Tipo de servicio',
+  vehiculo: 'Vehículo',
+  conductor: 'Conductor',
+  zona: 'Zona',
+  causa: 'Causa OTIF',
+  tipo_alerta: 'Tipo de alerta',
+  estado_alerta: 'Estado de alerta',
 }
 
-interface Viaje {
-  id: number
-  codigo: string
-  estado: string
-  origen_ciudad: string | null
-  destino_ciudad: string | null
-  conductor_nombre: string | null
-  vehiculo_placa: string | null
-  descripcion_carga: string | null
-  fecha_real_cargue: string | null
-  fecha_programada_entrega: string | null
-  fecha_real_entrega: string | null
-  otif_on_time: boolean | null
-  otif_in_full: boolean | null
+type ModoLista = 'todos' | 'retrasados' | 'otif_fallido' | 'desvios' | 'en_transito'
+
+const fmtNum = (v: number) => Math.round(v).toLocaleString('es-CO')
+const fmtCop = (v: number) =>
+  new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(v || 0)
+
+function deltaTexto(actual: number | null, anterior: number | null, unidad = '', menosEsMejor = false): { texto: string; alerta: boolean } {
+  if (actual == null || anterior == null || anterior === 0) return { texto: 'Sin base anterior', alerta: false }
+  const diff = ((actual - anterior) / Math.abs(anterior)) * 100
+  const signo = diff > 0 ? '+' : ''
+  const peor = menosEsMejor ? diff > 5 : diff < -5
+  return { texto: `${signo}${diff.toFixed(1)}%${unidad} vs ant.`, alerta: peor }
 }
 
-interface Alerta {
-  id: number
-  nivel: 'CRITICA' | 'ALTA' | 'MEDIA' | 'BAJA' | 'INFO'
-  tipo?: string
-  mensaje: string
-  viaje_codigo: string | null
-  conductor_id?: number | null
-  vehiculo_placa?: string | null
-}
+function ContenidoTablero({
+  periodo,
+  setPeriodo,
+  granularidad,
+  setGranularidad,
+}: {
+  periodo: string
+  setPeriodo: (p: string) => void
+  granularidad: 'mes' | 'semana' | 'dia'
+  setGranularidad: (g: 'mes' | 'semana' | 'dia') => void
+}) {
+  const nav = useNavigate()
+  const { filtros } = useFiltros()
+  const [listaAbierta, setListaAbierta] = useState<{ titulo: string; modo: ModoLista } | null>(null)
 
-interface KPIs {
-  viajes_hoy: number
-  viajes_en_transito: number
-  viajes_completados_hoy: number
-  vehiculos_activos: number
-  conductores_activos: number
-  otif_rate: number
-  on_time_rate: number
-  costo_promedio_km: number
-  alertas_criticas: number
-}
+  const { data, isLoading, refetch, isFetching } = useQuery({
+    queryKey: ['tms-dashboard-modelo', periodo],
+    queryFn: () => tmsApi.dashboardModelo({ periodo }),
+    staleTime: 60_000,
+  })
 
-// ─── Cálculos sobre lo que devuelve el API ───────────────────────────────────
+  const filasViajes = useMemo(() => aFilas(data?.viajes), [data?.viajes])
+  const filasCausas = useMemo(() => aFilas(data?.otif_causas), [data?.otif_causas])
+  const filasAlertas = useMemo(() => aFilas(data?.alertas), [data?.alertas])
 
-const pesos = (v: number) =>
-  new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP',
-    maximumFractionDigits: 0 }).format(v || 0)
+  const vFilt = useMemo(() => filtrar(filasViajes, filtros), [filasViajes, filtros])
+  const aFilt = useMemo(() => filtrar(filasAlertas, filtros), [filasAlertas, filtros])
 
-const hora = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString('es-CO',
-    { hour: '2-digit', minute: '2-digit' }) : '—'
+  // KPIs agregados en memoria tras filtro cruzado
+  const totalViajes = sumar(vFilt, 'viajes')
+  const otifEval = sumar(vFilt, 'otif_eval')
+  const otifOk = sumar(vFilt, 'otif_ok')
+  const otifPct = otifEval > 0 ? Math.round((1000 * otifOk) / otifEval) / 10 : null
+  const retrasados = sumar(vFilt, 'retrasados')
+  const minRetraso = sumar(vFilt, 'minutos_retraso')
+  const kmCarga = sumar(vFilt, 'km_carga')
+  const kmVacios = sumar(vFilt, 'km_vacios')
+  const kmTotales = kmCarga + kmVacios
+  const costoTotal = sumar(vFilt, 'costo_total')
+  const costoPorKm = kmTotales > 0 ? costoTotal / kmTotales : null
+  const totalDesvios = sumar(vFilt, 'desvios')
 
-/**
- * Cuánto lleva recorrido un viaje, en porcentaje del tiempo previsto.
- *
- * Se calcula del reloj y no de un dato guardado porque no hay ninguno: la
- * posición real llega por eventos de GPS sueltos, y estimarla desde ahí sería
- * prometer una precisión que el dato no tiene. El tiempo transcurrido sobre el
- * tiempo previsto es una aproximación honesta y es lo que un despachador usa
- * cuando mira la pantalla.
- */
-function avance(viaje: Viaje): number {
-  const salida = viaje.fecha_real_cargue ? Date.parse(viaje.fecha_real_cargue) : NaN
-  const llegada = viaje.fecha_programada_entrega
-    ? Date.parse(viaje.fecha_programada_entrega) : NaN
-  if (!Number.isFinite(salida) || !Number.isFinite(llegada) || llegada <= salida) return 0
-  return Math.max(0, Math.min(100, Math.round((Date.now() - salida) / (llegada - salida) * 100)))
-}
+  const totalAlertas = sumar(aFilt, 'alertas')
+  const recSum = sumar(aFilt, 'min_reconocer_sum')
+  const recCnt = sumar(aFilt, 'reconocidas_cnt')
+  const cerSum = sumar(aFilt, 'min_cerrar_sum')
+  const cerCnt = sumar(aFilt, 'cerradas_cnt')
+  const tMedRec = recCnt > 0 ? Math.round(recSum / recCnt) : null
+  const tMedCer = cerCnt > 0 ? Math.round(cerSum / cerCnt) : null
 
-/** Un viaje va tarde si ya pasó su hora de entrega y sigue en tránsito. */
-function situacion(viaje: Viaje): 'EN_TRANSITO' | 'DEMORADO' | 'EN_RIESGO' {
-  const llegada = viaje.fecha_programada_entrega
-    ? Date.parse(viaje.fecha_programada_entrega) : NaN
-  if (!Number.isFinite(llegada)) return 'EN_TRANSITO'
-  const horasDeMas = (Date.now() - llegada) / 3_600_000
-  if (horasDeMas > 6) return 'EN_RIESGO'
-  if (horasDeMas > 0) return 'DEMORADO'
-  return 'EN_TRANSITO'
-}
+  const prev = data?.periodo_anterior
+  const dViajes = deltaTexto(totalViajes, prev?.viajes ?? null)
+  const dOtif = deltaTexto(otifPct, prev?.otif_pct ?? null)
+  const dRetrasos = deltaTexto(retrasados, prev?.retrasados ?? null, '', true)
+  const dCostoKm = deltaTexto(costoPorKm, prev?.costo_por_km ?? null, '', true)
+  const dAlertas = deltaTexto(totalAlertas, prev?.alertas ?? null, '', true)
+  const dDesvios = deltaTexto(totalDesvios, prev?.desvios ?? null, '', true)
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+  // Grupos para cada gráfico (excluyendo su propia dimensión para mantener barras visibles)
+  const gTiempo = useMemo(
+    () => agrupar(filtrar(filasViajes, filtros, granularidad), granularidad, ['viajes', 'retrasados', 'km_carga'], 'viajes'),
+    [filasViajes, filtros, granularidad]
+  )
+  const gEstado = useMemo(
+    () => agrupar(filtrar(filasViajes, filtros, 'estado'), 'estado', ['viajes', 'retrasados'], 'viajes'),
+    [filasViajes, filtros]
+  )
+  const gCausas = useMemo(
+    () => agrupar(filtrar(filasCausas, filtros, 'causa'), 'causa', ['casos'], 'casos'),
+    [filasCausas, filtros]
+  )
+  const gDesviosRuta = useMemo(
+    () => agrupar(filtrar(filasViajes, filtros, 'ruta'), 'ruta', ['desvios', 'viajes'], 'desvios'),
+    [filasViajes, filtros]
+  )
+  const gAlertasTipo = useMemo(
+    () =>
+      agrupar(
+        filtrar(filasAlertas, filtros, 'tipo_alerta'),
+        'tipo_alerta',
+        ['alertas', 'min_reconocer_sum', 'reconocidas_cnt', 'min_cerrar_sum', 'cerradas_cnt'],
+        'alertas'
+      ),
+    [filasAlertas, filtros]
+  )
+  const gClientes = useMemo(
+    () => agrupar(filtrar(filasViajes, filtros, 'cliente'), 'cliente', ['viajes', 'otif_ok', 'otif_eval', 'costo_total'], 'viajes'),
+    [filasViajes, filtros]
+  )
+  const gZonas = useMemo(
+    () => agrupar(filtrar(filasViajes, filtros, 'zona'), 'zona', ['viajes', 'km_carga', 'km_vacios'], 'viajes'),
+    [filasViajes, filtros]
+  )
+  const gVehiculos = useMemo(
+    () => agrupar(filtrar(filasViajes, filtros, 'vehiculo'), 'vehiculo', ['viajes', 'km_carga', 'costo_total'], 'viajes'),
+    [filasViajes, filtros]
+  )
 
-const KPICard = ({ label, value, icon, color, sub }: KPI) => (
-  <Paper elevation={0} className="hover-lift" sx={{ border: '1px solid #E5E7EB', borderRadius: '14px', p: 2.5, height: '100%' }}>
-    <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-      <Box>
-        <Typography className="text-gradient" fontSize={28} fontWeight={800} color={color} lineHeight={1} sx={{ fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
-        <Typography fontSize={12} color="text.secondary" mt={0.5}>{label}</Typography>
-        {sub && <Typography fontSize={11} color="text.secondary" mt={0.25}>{sub}</Typography>}
-      </Box>
-      <Box sx={{ width: 40, height: 40, borderRadius: '10px', bgcolor: alpha(color, 0.1), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {React.cloneElement(icon as React.ReactElement, { sx: { fontSize: 20, color } })}
-      </Box>
-    </Stack>
-  </Paper>
-)
+  // Lista filtrada para el panel lateral al hacer clic en cualquier KPI
+  const viajesFiltradosLista = useMemo(() => {
+    const base: ViajeResumenDashTMS[] = data?.viajes_lista ?? []
+    const pasados = filtrar(base as unknown as Record<string, unknown>[], filtros) as unknown as ViajeResumenDashTMS[]
+    if (!listaAbierta) return pasados
+    if (listaAbierta.modo === 'retrasados') return pasados.filter((v) => v.retraso_min > 0)
+    if (listaAbierta.modo === 'otif_fallido') return pasados.filter((v) => v.otif_ok === false)
+    if (listaAbierta.modo === 'desvios') return pasados.filter((v) => v.desvios > 0)
+    if (listaAbierta.modo === 'en_transito') return pasados.filter((v) => v.estado === 'EN_TRANSITO')
+    return pasados
+  }, [data?.viajes_lista, filtros, listaAbierta])
 
-const estadoChip = (estado: 'EN_TRANSITO' | 'DEMORADO' | 'EN_RIESGO') => {
-  const map = {
-    EN_TRANSITO: { label: 'En Tránsito', color: '#0369A1', bg: '#E0F2FE' },
-    DEMORADO: { label: 'Demorado', color: '#B45309', bg: '#FEF3C7' },
-    EN_RIESGO: { label: 'En Riesgo', color: '#B91C1C', bg: '#FEE2E2' },
+  const kpiCardSx = {
+    p: 2,
+    borderRadius: 2.5,
+    cursor: 'pointer',
+    transition: 'border-color 0.15s, background-color 0.15s',
+    '&:hover': { borderColor: COLOR_MODULO, bgcolor: alpha(COLOR_MODULO, 0.04) },
   }
-  const s = map[estado]
-  return <Chip label={s.label} size="small" sx={{ bgcolor: s.bg, color: s.color, fontWeight: 700, fontSize: 11 }} />
-}
 
-const nivelColor = (nivel: Alerta['nivel']) => {
-  if (nivel === 'CRITICA') return { icon: '#DC2626', bg: '#FEF2F2', border: '#FECACA' }
-  if (nivel === 'ALTA') return { icon: '#D97706', bg: '#FFFBEB', border: '#FDE68A' }
-  return { icon: '#2563EB', bg: '#EFF6FF', border: '#BFDBFE' }
-}
+  return (
+    <Box sx={{ p: 3, maxWidth: 1600, mx: 'auto' }}>
+      {/* Encabezado + selector de periodo */}
+      <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={2} mb={2}>
+        <Box>
+          <Typography variant="h5" fontWeight={800}>Tablero Operativo TMS</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Filtro cruzado en tiempo real · haz clic en cualquier indicador o barra para explorar el detalle 360
+          </Typography>
+        </Box>
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          <ToggleButtonGroup size="small" exclusive value={periodo} onChange={(_, v) => v && setPeriodo(v)}>
+            <ToggleButton value="7d">7 días</ToggleButton>
+            <ToggleButton value="30d">30 días</ToggleButton>
+            <ToggleButton value="90d">90 días</ToggleButton>
+            <ToggleButton value="12m">12 meses</ToggleButton>
+            <ToggleButton value="todo">Todo</ToggleButton>
+          </ToggleButtonGroup>
+          <Button size="small" variant="outlined" startIcon={<NotificationsActive />} onClick={() => nav('/tms/alertas')}>
+            Alertas
+          </Button>
+          <Button size="small" variant="outlined" startIcon={<TravelExplore />} onClick={() => nav('/tms/torre-control')}>
+            Torre
+          </Button>
+          <IconButton size="small" onClick={() => refetch()} disabled={isFetching} aria-label="Actualizar tablero">
+            <Refresh fontSize="small" />
+          </IconButton>
+        </Stack>
+      </Stack>
 
-const otifChip = (viaje: Viaje) => {
-  // Tarde manda sobre incompleta: si llegó tarde Y sin todo, lo primero que hay
-  // que resolver es el atraso.
-  const s = viaje.otif_on_time === false
-    ? { label: 'TARDE', color: '#B91C1C', bg: '#FEE2E2' }
-    : viaje.otif_in_full === false
-    ? { label: 'INCOMPLETA', color: '#C2410C', bg: '#FFEDD5' }
-    : { label: 'ON TIME', color: '#15803D', bg: '#DCFCE7' }
-  return <Chip label={s.label} size="small" sx={{ bgcolor: s.bg, color: s.color, fontWeight: 700, fontSize: 10 }} />
-}
+      {/* Barra de filtros cruzados activos */}
+      <Box mb={2}>
+        <BarraFiltros />
+      </Box>
 
-// ─── Main Component ───────────────────────────────────────────────────────────
+      {isLoading ? (
+        <Box textAlign="center" py={8}><CircularProgress /></Box>
+      ) : (
+        <>
+          {/* 8 Indicadores clicables */}
+          <Grid container spacing={1.5} mb={2.5}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <Paper variant="outlined" sx={kpiCardSx} onClick={() => setListaAbierta({ titulo: 'Viajes del periodo', modo: 'todos' })}>
+                <Indicador
+                  titulo="Viajes"
+                  valor={fmtNum(totalViajes)}
+                  pie={dViajes.texto}
+                  alerta={dViajes.alerta}
+                  color={COLOR_MODULO}
+                  que="Cantidad de viajes en el periodo y filtros activos."
+                  como="Conteo de viajes no eliminados agrupados por dimensiones."
+                  lectura="Clic para abrir la lista filtrada y entrar a la vista 360."
+                />
+              </Paper>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <Paper variant="outlined" sx={kpiCardSx} onClick={() => setListaAbierta({ titulo: 'Viajes con incumplimiento OTIF', modo: 'otif_fallido' })}>
+                <Indicador
+                  titulo="OTIF"
+                  valor={otifPct != null ? `${otifPct}%` : '—'}
+                  pie={dOtif.texto}
+                  alerta={dOtif.alerta}
+                  color={otifPct != null && otifPct < 90 ? ESTADO.alerta : ESTADO.exito}
+                  que="Entregas a tiempo y completas sobre viajes evaluados."
+                  como={`${otifOk} cumplidos de ${otifEval} evaluados.`}
+                  lectura="Meta operativa recomendada ≥ 95%."
+                />
+              </Paper>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <Paper variant="outlined" sx={kpiCardSx} onClick={() => setListaAbierta({ titulo: 'Viajes con retraso', modo: 'retrasados' })}>
+                <Indicador
+                  titulo="Retrasos"
+                  valor={`${fmtNum(retrasados)} (${fmtNum(minRetraso)} min)`}
+                  pie={dRetrasos.texto}
+                  alerta={dRetrasos.alerta}
+                  color={retrasados > 0 ? ESTADO.peligro : ESTADO.exito}
+                  que="Viajes entregados o en curso fuera de su ventana comprometida."
+                  como="Suma de minutos de retraso acumulados frente a la ETA."
+                />
+              </Paper>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <Paper variant="outlined" sx={kpiCardSx} onClick={() => setListaAbierta({ titulo: 'Viajes con costo por km', modo: 'todos' })}>
+                <Indicador
+                  titulo="Costo por km"
+                  valor={costoPorKm != null ? fmtCop(costoPorKm) : '—'}
+                  pie={dCostoKm.texto}
+                  alerta={dCostoKm.alerta}
+                  que="Costo operativo promedio por kilómetro recorrido."
+                  como={`Costo total ${fmtCop(costoTotal)} / ${fmtNum(kmTotales)} km.`}
+                />
+              </Paper>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <Paper variant="outlined" sx={kpiCardSx} onClick={() => setListaAbierta({ titulo: 'Kilómetros recorridos', modo: 'todos' })}>
+                <Indicador
+                  titulo="Km carga / vacíos"
+                  valor={`${fmtNum(kmCarga)} / ${fmtNum(kmVacios)} km`}
+                  pie={kmTotales > 0 ? `${Math.round((100 * kmCarga) / kmTotales)}% con carga` : 'Sin distancia'}
+                  que="Relación entre kilómetros productivos con carga y recorridos vacíos."
+                />
+              </Paper>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <Paper variant="outlined" sx={kpiCardSx} onClick={() => nav('/tms/alertas')}>
+                <Indicador
+                  titulo="Alertas (Rec. / Cierre)"
+                  valor={fmtNum(totalAlertas)}
+                  pie={`Rec: ${tMedRec != null ? `${tMedRec}m` : '—'} · Cierre: ${tMedCer != null ? `${tMedCer}m` : '—'} · ${dAlertas.texto}`}
+                  alerta={dAlertas.alerta}
+                  color={totalAlertas > 0 ? ESTADO.alerta : ESTADO.exito}
+                  que="Alertas operativas del periodo con tiempos medios de reconocimiento y cierre."
+                  noAfectan={filtrosQueNoAplican(filasAlertas, filtros)}
+                />
+              </Paper>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <Paper variant="outlined" sx={kpiCardSx} onClick={() => nav('/tms/vehiculos')}>
+                <Indicador
+                  titulo="Utilización de flota"
+                  valor={`${data?.flota?.utilizacion_pct ?? 0}%`}
+                  pie={`${data?.flota?.vehiculos_usados ?? 0} de ${data?.flota?.vehiculos_totales ?? 0} vehículos`}
+                  color={COLOR_MODULO}
+                  que="Porcentaje de vehículos activos de la flota con al menos un viaje en el periodo."
+                />
+              </Paper>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <Paper variant="outlined" sx={kpiCardSx} onClick={() => setListaAbierta({ titulo: 'Viajes con desvíos de ruta', modo: 'desvios' })}>
+                <Indicador
+                  titulo="Desvíos de ruta"
+                  valor={fmtNum(totalDesvios)}
+                  pie={dDesvios.texto}
+                  alerta={dDesvios.alerta}
+                  color={totalDesvios > 0 ? ESTADO.peligro : ESTADO.exito}
+                  que="Alertas de desvío fuera de corredor aprobadas en el periodo."
+                />
+              </Paper>
+            </Grid>
+          </Grid>
+
+          {/* Fila 1 de gráficos: Evolución temporal (arrastrable) + Viajes por estado */}
+          <Grid container spacing={2} mb={2}>
+            <Grid size={{ xs: 12, lg: 8 }}>
+              <Box position="relative">
+                <Box sx={{ position: 'absolute', top: 14, right: 16, zIndex: 2 }}>
+                  <ToggleButtonGroup size="small" exclusive value={granularidad} onChange={(_, v) => v && setGranularidad(v)}>
+                    <ToggleButton value="dia">Día</ToggleButton>
+                    <ToggleButton value="semana">Semana</ToggleButton>
+                    <ToggleButton value="mes">Mes</ToggleButton>
+                  </ToggleButtonGroup>
+                </Box>
+                <GraficoBarras
+                  dimension={granularidad}
+                  titulo="Evolución de viajes"
+                  subtitulo="Arrastra para elegir un tramo de fechas"
+                  grupos={gTiempo}
+                  nombreMedida="Viajes"
+                  formato={fmtNum}
+                  orientacion="vertical"
+                  color={COLOR_MODULO}
+                  detalle={(g) => [
+                    { etiqueta: 'Con retraso', valor: fmtNum(g.sumas.retrasados ?? 0), tono: (g.sumas.retrasados ?? 0) > 0 ? 'alerta' : 'bien' },
+                    { etiqueta: 'Km con carga', valor: `${fmtNum(g.sumas.km_carga ?? 0)} km` },
+                  ]}
+                />
+              </Box>
+            </Grid>
+            <Grid size={{ xs: 12, lg: 4 }}>
+              <GraficoBarras
+                dimension="estado"
+                titulo="Viajes por estado"
+                grupos={gEstado}
+                nombreMedida="Viajes"
+                formato={fmtNum}
+                color={COLOR_MODULO}
+                detalle={(g) => [{ etiqueta: 'Retrasados', valor: fmtNum(g.sumas.retrasados ?? 0) }]}
+              />
+            </Grid>
+          </Grid>
+
+          {/* Fila 2: Causas OTIF + Desvíos por ruta + Alertas por tipo */}
+          <Grid container spacing={2} mb={2}>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <GraficoBarras
+                dimension="causa"
+                titulo="Causas de incumplimiento OTIF"
+                grupos={gCausas}
+                nombreMedida="Casos"
+                formato={fmtNum}
+                color={ESTADO.alerta}
+                menosEsMejor
+                vacio="Sin incumplimientos OTIF en este periodo"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <GraficoBarras
+                dimension="ruta"
+                titulo="Desvíos por ruta"
+                grupos={gDesviosRuta}
+                nombreMedida="Desvíos"
+                formato={fmtNum}
+                color={ESTADO.peligro}
+                menosEsMejor
+                vacio="Sin desvíos registrados"
+                detalle={(g) => [{ etiqueta: 'Viajes en la ruta', valor: fmtNum(g.sumas.viajes ?? 0) }]}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <GraficoBarras
+                dimension="tipo_alerta"
+                titulo="Alertas por tipo"
+                grupos={gAlertasTipo}
+                nombreMedida="Alertas"
+                formato={fmtNum}
+                color={ESTADO.alerta}
+                menosEsMejor
+                vacio="Sin alertas en este periodo"
+                detalle={(g) => [
+                  {
+                    etiqueta: 'T. medio reconocer',
+                    valor: g.sumas.reconocidas_cnt > 0 ? `${Math.round(g.sumas.min_reconocer_sum / g.sumas.reconocidas_cnt)} min` : '—',
+                  },
+                  {
+                    etiqueta: 'T. medio cierre',
+                    valor: g.sumas.cerradas_cnt > 0 ? `${Math.round(g.sumas.min_cerrar_sum / g.sumas.cerradas_cnt)} min` : '—',
+                  },
+                ]}
+              />
+            </Grid>
+          </Grid>
+
+          {/* Fila 3: Clientes + Zonas + Vehículos */}
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <GraficoBarras
+                dimension="cliente"
+                titulo="Viajes por cliente / generador"
+                grupos={gClientes}
+                nombreMedida="Viajes"
+                formato={fmtNum}
+                color={COLOR_MODULO}
+                detalle={(g) => [
+                  {
+                    etiqueta: 'OTIF',
+                    valor: g.sumas.otif_eval > 0 ? `${Math.round((100 * g.sumas.otif_ok) / g.sumas.otif_eval)}%` : '—',
+                  },
+                  { etiqueta: 'Costo total', valor: fmtCop(g.sumas.costo_total ?? 0) },
+                ]}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <GraficoBarras
+                dimension="zona"
+                titulo="Viajes por zona"
+                grupos={gZonas}
+                nombreMedida="Viajes"
+                formato={fmtNum}
+                color={COLOR_MODULO}
+                detalle={(g) => [
+                  { etiqueta: 'Km carga', valor: `${fmtNum(g.sumas.km_carga ?? 0)} km` },
+                  { etiqueta: 'Km vacíos', valor: `${fmtNum(g.sumas.km_vacios ?? 0)} km` },
+                ]}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <GraficoBarras
+                dimension="vehiculo"
+                titulo="Actividad por vehículo"
+                grupos={gVehiculos}
+                nombreMedida="Viajes"
+                formato={fmtNum}
+                color={COLOR_MODULO}
+                detalle={(g) => [{ etiqueta: 'Km carga', valor: `${fmtNum(g.sumas.km_carga ?? 0)} km` }]}
+              />
+            </Grid>
+          </Grid>
+        </>
+      )}
+
+      {/* Drawer de lista filtrada (drill-down desde cualquier indicador -> Vista 360) */}
+      <Drawer
+        anchor="right"
+        open={Boolean(listaAbierta)}
+        onClose={() => setListaAbierta(null)}
+        PaperProps={{ sx: { width: { xs: '100%', sm: 640 }, p: 2.5, bgcolor: VAR.superficie, color: VAR.textoPrincipal } }}
+      >
+        {listaAbierta && (
+          <Stack spacing={2}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center">
+              <Box>
+                <Typography variant="h6" fontWeight={800}>{listaAbierta.titulo}</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {viajesFiltradosLista.length} viaje(s) · haz clic en un viaje, vehículo o conductor para abrir su vista 360
+                </Typography>
+              </Box>
+              <IconButton size="small" onClick={() => setListaAbierta(null)} aria-label="Cerrar lista filtrada">
+                <Close fontSize="small" />
+              </IconButton>
+            </Stack>
+            <TableContainer component={Paper} variant="outlined">
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Viaje</TableCell>
+                    <TableCell>Ruta</TableCell>
+                    <TableCell>Vehículo / Conductor</TableCell>
+                    <TableCell>Estado</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {viajesFiltradosLista.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} align="center" sx={{ py: 4 }}>
+                        <Typography variant="body2" color="text.secondary">Sin viajes que coincidan con los filtros activos.</Typography>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    viajesFiltradosLista.map((v) => (
+                      <TableRow key={v.id} hover>
+                        <TableCell>
+                          <EnlaceEntidad tipo="viaje" id={v.id} etiqueta={v.codigo} />
+                          {v.retraso_min > 0 && (
+                            <Typography variant="caption" color="error" display="block">+{v.retraso_min} min</Typography>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="caption" display="block">{v.origen} → {v.destino}</Typography>
+                          <Typography variant="caption" color="text.secondary">{v.cliente}</Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="caption" display="block">
+                            {v.vehiculo_id ? <EnlaceEntidad tipo="vehiculo" id={v.vehiculo_id} etiqueta={v.vehiculo} negrita={false} /> : v.vehiculo}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {v.conductor_id ? <EnlaceEntidad tipo="conductor" id={v.conductor_id} etiqueta={v.conductor} negrita={false} /> : v.conductor}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Chip size="small" label={v.estado} />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Stack>
+        )}
+      </Drawer>
+    </Box>
+  )
+}
 
 export default function TMSDashboard() {
-  const navegar = useNavigate()
-  const qc = useQueryClient()
-
-  // Atender una alerta es dos cosas a la vez: ir a ver de qué se trata y dejar
-  // de verla en la lista. Antes el botón guardaba el id en un estado que nadie
-  // leía —`const [, setSelectedAlerta]`—, así que no hacía absolutamente nada.
-  const marcarLeida = useMutation({
-    mutationFn: (id: number) => api.put(`/tms/alertas/${id}/leer`),
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: ['tms-alertas'] })
-      qc.invalidateQueries({ queryKey: ['tms-kpis'] })
-    },
-  })
-
-  const atender = (alerta: Alerta) => {
-    marcarLeida.mutate(alerta.id)
-    if (alerta.viaje_codigo) {
-      navegar(`/tms/viajes?q=${encodeURIComponent(alerta.viaje_codigo)}`)
-    } else if (alerta.conductor_id) {
-      navegar('/tms/conductores')
-    } else if (alerta.vehiculo_placa) {
-      navegar(`/tms/vehiculos?q=${encodeURIComponent(alerta.vehiculo_placa)}`)
-    }
-  }
-
-  // Se refresca solo: esto es una torre de control y el rótulo dice «en vivo».
-  const { data: kpi } = useQuery<KPIs>({
-    queryKey: ['tms-kpis'],
-    queryFn: () => api.get('/tms/dashboard/kpis').then((r: { data: KPIs }) => r.data),
-    refetchInterval: 60_000,
-  })
-
-  const { data: enTransito } = useQuery<Viaje[]>({
-    queryKey: ['tms-viajes-transito'],
-    queryFn: () => api.get('/tms/viajes',
-      { params: { estado: 'EN_TRANSITO', per_page: 20 } })
-      .then((r: { data: unknown }) => listaDe<Viaje>(r.data)),
-    refetchInterval: 60_000,
-  })
-
-  const { data: alertas } = useQuery<Alerta[]>({
-    queryKey: ['tms-alertas'],
-    queryFn: () => api.get('/tms/alertas', { params: { leida: false } })
-      .then((r: { data: unknown }) => listaDe<Alerta>(r.data)),
-    refetchInterval: 60_000,
-  })
-
-  const { data: entregados } = useQuery<Viaje[]>({
-    queryKey: ['tms-entregados'],
-    queryFn: () => api.get('/tms/viajes',
-      { params: { estado: 'ENTREGADO', per_page: 20 } })
-      .then((r: { data: unknown }) => listaDe<Viaje>(r.data)),
-  })
-
-  const viajes = enTransito ?? []
-  // Las alertas que importan primero. El API ya devuelve solo las no leídas.
-  const avisos = (alertas ?? [])
-    .filter(a => a.nivel === 'CRITICA' || a.nivel === 'ALTA' || a.nivel === 'MEDIA')
-    .slice(0, 8)
-  const criticalCount = kpi?.alertas_criticas ?? 0
-
-  // Las entregas de hoy. Si hoy todavía no hay ninguna, se muestran las últimas
-  // que hubo: una torre de control a las siete de la mañana no puede quedarse en
-  // blanco hasta que llegue el primer camión.
-  const hoy = new Date().toDateString()
-  const deHoy = (entregados ?? []).filter(
-    v => v.fecha_real_entrega && new Date(v.fecha_real_entrega).toDateString() === hoy)
-  const entregas = (deHoy.length ? deHoy : (entregados ?? [])).slice(0, 8)
-  const tituloEntregas = deHoy.length ? 'Entregas Completadas Hoy' : 'Últimas Entregas'
-
-  const kpis: KPI[] = [
-    { label: 'Viajes en Tránsito', value: kpi?.viajes_en_transito ?? 0, icon: <LocalShipping />, color: TMS_COLOR },
-    { label: 'Viajes Programados Hoy', value: kpi?.viajes_hoy ?? 0, icon: <EventNote />, color: '#7C3AED' },
-    { label: 'Vehículos Activos', value: kpi?.vehiculos_activos ?? 0, icon: <DirectionsBus />, color: '#0891B2' },
-    { label: 'Conductores en Ruta', value: kpi?.conductores_activos ?? 0, icon: <PersonPin />, color: '#059669' },
-    { label: 'OTIF Rate', value: `${(kpi?.otif_rate ?? 0).toFixed(1)}%`, icon: <CheckCircle />, color: (kpi?.otif_rate ?? 0) >= 95 ? '#16A34A' : '#D97706', sub: 'Meta: ≥95%' },
-    { label: 'On Time Rate', value: `${(kpi?.on_time_rate ?? 0).toFixed(1)}%`, icon: <Schedule />, color: '#0369A1', sub: 'Este mes' },
-    { label: 'Costo/Km Promedio', value: pesos(kpi?.costo_promedio_km ?? 0), icon: <AttachMoney />, color: '#92400E', sub: 'COP/km' },
-    { label: 'Alertas Críticas', value: criticalCount, icon: <Warning />, color: criticalCount > 0 ? '#DC2626' : '#16A34A', sub: criticalCount > 0 ? 'Requieren atención' : 'Sin alertas' },
-  ]
+  const [periodo, setPeriodo] = useState('30d')
+  const [granularidad, setGranularidad] = useState<'mes' | 'semana' | 'dia'>('mes')
 
   return (
     <Layout>
-      <Box sx={{ p: 3, maxWidth: 1600, mx: 'auto' }}>
-        {/* Header */}
-        <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
-          <Box>
-            <Typography variant="h5" fontWeight={800} color={TMS_COLOR}>Torre de Control TMS</Typography>
-            <Typography variant="body2" color="text.secondary">
-              Monitoreo en tiempo real del transporte — {new Date().toLocaleDateString('es-CO', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-            </Typography>
-          </Box>
-          <Chip
-            icon={<Circle sx={{ fontSize: '10px !important', color: '#16A34A !important' }} />}
-            label="EN VIVO"
-            size="small"
-            sx={{ bgcolor: VAR.exitoSuave, color: VAR.exito, fontWeight: 700, fontSize: 11 }}
-          />
-        </Stack>
-
-        {/* KPIs */}
-        <Grid container spacing={2} mb={3} className="anim-stagger">
-          {kpis.map((kpi, i) => (
-            <Grid key={i} size={{ xs: 12, sm: 6, md: 3 }}>
-              <KPICard {...kpi} />
-            </Grid>
-          ))}
-        </Grid>
-
-        {/* Main content: Viajes Activos + Alertas */}
-        <Grid container spacing={2} mb={2}>
-          {/* Tabla de Viajes Activos */}
-          <Grid size={{ xs: 12, md: 7 }}>
-            <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '14px', overflow: 'hidden' }}>
-              <Box sx={{ px: 2.5, py: 2, borderBottom: '1px solid #F3F4F6' }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography fontWeight={700} fontSize={15}>Viajes Activos</Typography>
-                  <Chip label={`${viajes.length} viajes`} size="small" sx={{ bgcolor: alpha(TMS_COLOR, 0.1), color: TMS_COLOR, fontWeight: 600 }} />
-                </Stack>
-              </Box>
-              <TableContainer>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
-                      <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Código</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Ruta</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Conductor</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Placa</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Estado</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>ETA</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>% Comp.</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {viajes.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary', fontSize: 13 }}>
-                          Ningún viaje en tránsito en este momento
-                        </TableCell>
-                      </TableRow>
-                    )}
-                    {viajes.map((v) => {
-                      const estado = situacion(v)
-                      const pct = avance(v)
-                      return (
-                      <TableRow key={v.id} hover>
-                        <TableCell><Typography fontSize={12} fontWeight={600} color={TMS_COLOR}>{v.codigo}</Typography></TableCell>
-                        <TableCell>
-                          <Typography fontSize={12}>{v.origen_ciudad ?? '—'}</Typography>
-                          <Typography fontSize={11} color="text.secondary">→ {v.destino_ciudad ?? '—'}</Typography>
-                        </TableCell>
-                        <TableCell><Typography fontSize={12}>{v.conductor_nombre ?? '—'}</Typography></TableCell>
-                        <TableCell><Chip label={v.vehiculo_placa ?? '—'} size="small" sx={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 11 }} /></TableCell>
-                        <TableCell>{estadoChip(estado)}</TableCell>
-                        <TableCell><Typography fontSize={12} fontWeight={600}>{hora(v.fecha_programada_entrega)}</Typography></TableCell>
-                        <TableCell>
-                          <Stack direction="row" alignItems="center" spacing={1}>
-                            <Box sx={{ flex: 1, height: 6, bgcolor: '#E5E7EB', borderRadius: 3, overflow: 'hidden' }}>
-                              <Box sx={{ height: '100%', width: `${pct}%`, bgcolor: estado === 'EN_RIESGO' ? '#DC2626' : estado === 'DEMORADO' ? '#D97706' : TMS_COLOR, borderRadius: 3 }} />
-                            </Box>
-                            <Typography fontSize={11} fontWeight={600}>{pct}%</Typography>
-                          </Stack>
-                        </TableCell>
-                      </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </Paper>
-          </Grid>
-
-          {/* Panel de Alertas */}
-          <Grid size={{ xs: 12, md: 5 }}>
-            <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '14px', overflow: 'hidden', height: '100%' }}>
-              <Box sx={{ px: 2.5, py: 2, borderBottom: '1px solid #F3F4F6' }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography fontWeight={700} fontSize={15}>Alertas Activas</Typography>
-                  <Chip label={`${criticalCount} críticas`} size="small" sx={{ bgcolor: VAR.peligroSuave, color: VAR.peligro, fontWeight: 700 }} />
-                </Stack>
-              </Box>
-              <Stack spacing={0} divider={<Divider />}>
-                {avisos.length === 0 && (
-                  <Box sx={{ px: 2, py: 4, textAlign: 'center', color: 'text.secondary', fontSize: 13 }}>
-                    Sin alertas sin leer
-                  </Box>
-                )}
-                {avisos.map((alerta) => {
-                  const c = nivelColor(alerta.nivel as 'CRITICA' | 'ALTA' | 'MEDIA')
-                  return (
-                    <Box key={alerta.id} sx={{ px: 2, py: 1.5, bgcolor: c.bg, borderLeft: `3px solid ${c.icon}` }}>
-                      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
-                        <Box flex={1}>
-                          <Stack direction="row" alignItems="center" spacing={0.5} mb={0.25}>
-                            <Warning sx={{ fontSize: 14, color: c.icon }} />
-                            <Chip label={alerta.nivel} size="small" sx={{ bgcolor: 'transparent', color: c.icon, fontWeight: 800, fontSize: 10, border: `1px solid ${c.icon}`, height: 18 }} />
-                            {alerta.viaje_codigo && <Typography fontSize={11} color="text.secondary">{alerta.viaje_codigo}</Typography>}
-                          </Stack>
-                          <Typography fontSize={12}>{alerta.mensaje}</Typography>
-                        </Box>
-                        <Button size="small" variant="outlined" sx={{ fontSize: 11, py: 0.25, px: 1, minWidth: 'auto', borderColor: c.icon, color: c.icon, '&:hover': { borderColor: c.icon, bgcolor: alpha(c.icon, 0.08) } }} onClick={() => atender(alerta)}>
-                          Ver
-                        </Button>
-                      </Stack>
-                    </Box>
-                  )
-                })}
-              </Stack>
-            </Paper>
-          </Grid>
-        </Grid>
-
-        {/* Últimas Entregas */}
-        <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '14px', overflow: 'hidden' }}>
-          <Box sx={{ px: 2.5, py: 2, borderBottom: '1px solid #F3F4F6' }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Typography fontWeight={700} fontSize={15}>{tituloEntregas}</Typography>
-              <Stack direction="row" spacing={1}>
-                <Chip label={`${entregas.filter(e => e.otif_on_time !== false).length} On Time`} size="small" sx={{ bgcolor: VAR.exitoSuave, color: VAR.exitoTexto, fontWeight: 700, fontSize: 11 }} />
-                <Chip label={`${entregas.filter(e => e.otif_on_time === false).length} Tarde`} size="small" sx={{ bgcolor: VAR.peligroSuave, color: VAR.peligroTexto, fontWeight: 700, fontSize: 11 }} />
-              </Stack>
-            </Stack>
-          </Box>
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Viaje</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Carga</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Destino</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Hora Entrega</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>OTIF</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {entregas.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5} align="center" sx={{ py: 4, color: 'text.secondary', fontSize: 13 }}>
-                      Todavía no hay entregas registradas
-                    </TableCell>
-                  </TableRow>
-                )}
-                {entregas.map((e) => (
-                  <TableRow key={e.id} hover>
-                    <TableCell><Typography fontSize={12} fontWeight={600} color={TMS_COLOR}>{e.codigo}</Typography></TableCell>
-                    <TableCell><Typography fontSize={12}>{e.descripcion_carga ?? '—'}</Typography></TableCell>
-                    <TableCell><Typography fontSize={12}>{e.destino_ciudad ?? '—'}</Typography></TableCell>
-                    <TableCell><Typography fontSize={12} fontWeight={600}>{hora(e.fecha_real_entrega)}</Typography></TableCell>
-                    <TableCell>{otifChip(e)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Paper>
-      </Box>
+      <ProveedorFiltros nombres={NOMBRES_DIM}>
+        <ContenidoTablero
+          periodo={periodo}
+          setPeriodo={setPeriodo}
+          granularidad={granularidad}
+          setGranularidad={setGranularidad}
+        />
+      </ProveedorFiltros>
     </Layout>
   )
 }
