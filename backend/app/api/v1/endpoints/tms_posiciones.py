@@ -247,3 +247,188 @@ async def recibir_posiciones_gps(
         return resumen
     except ValueError as exc:
         raise HTTPException(422, str(exc))
+
+
+# ─── Lectura de cumplimiento para Tracking, Torre de Control y Detalle (Fase 6) ─
+
+@router.get("/viajes/{viaje_id}/cumplimiento")
+async def obtener_cumplimiento_viaje(
+    viaje_id: int,
+    db: AsyncSession = Depends(get_db),
+    _=Depends(get_current_user),
+):
+    """Devuelve estado de cumplimiento, geometría del corredor, últimas posiciones y eventos."""
+    if not postgis_disponible():
+        return {"viaje_id": viaje_id, "tiene_geocerca": False, "estado": "SIN_GEOCERCA"}
+
+    import json
+
+    viaje = (await db.execute(
+        text("SELECT id, codigo, ruta_id, ruta_trazado_id FROM tms_viaje WHERE id = :vid AND deleted_at IS NULL"),
+        {"vid": viaje_id},
+    )).first()
+    if not viaje:
+        raise HTTPException(404, "Viaje no encontrado")
+
+    trazado_id = viaje[3]
+    if not trazado_id:
+        return {
+            "viaje_id": viaje_id,
+            "codigo": viaje[1],
+            "ruta_id": viaje[2],
+            "tiene_geocerca": False,
+            "estado": "SIN_GEOCERCA",
+            "eventos": [],
+            "posiciones": [],
+        }
+
+    tr_row = (await db.execute(
+        text("""
+            SELECT t.id, t.version, t.distancia_m, t.duracion_s,
+                   ST_AsGeoJSON(t.geom, 6),
+                   c.id, c.ancho_defecto_m, ST_AsGeoJSON(c.poligono_simplificado, 6)
+            FROM tms_ruta_trazado t
+            LEFT JOIN tms_geocerca_corredor c ON c.trazado_id = t.id
+            WHERE t.id = :tid
+        """),
+        {"tid": int(trazado_id)},
+    )).first()
+
+    zonas = []
+    if tr_row and tr_row[5]:
+        z_rows = (await db.execute(
+            text("SELECT id, nombre, tipo, ST_AsGeoJSON(geom, 6), radio_m FROM tms_zona_ruta WHERE corredor_id = :cid"),
+            {"cid": int(tr_row[5])},
+        )).all()
+        zonas = [
+            {"id": int(z[0]), "nombre": z[1], "tipo": z[2], "geojson": json.loads(z[3]), "radio_m": z[4]}
+            for z in z_rows
+        ]
+
+    est = (await db.execute(
+        text("""
+            SELECT estado, fraccion_avance, max_fraccion_avance, distancia_corredor_m,
+                   ultima_lat, ultima_lng, ultimo_gps_en, conteo_puntos_fuera, actualizado_en
+            FROM tms_estado_cumplimiento
+            WHERE viaje_id = :vid
+        """),
+        {"vid": viaje_id},
+    )).first()
+
+    pos_rows = (await db.execute(
+        text("""
+            SELECT id, lat, lng, velocidad_kmh, precision_m, timestamp_dispositivo, calidad
+            FROM tms_posicion_gps
+            WHERE viaje_id = :vid AND calidad = 'VALIDO'
+            ORDER BY timestamp_dispositivo DESC
+            LIMIT 200
+        """),
+        {"vid": viaje_id},
+    )).all()
+
+    ev_rows = (await db.execute(
+        text("""
+            SELECT id, tipo, lat, lng, distancia_corredor_m, alerta_id, detalle, timestamp
+            FROM tms_evento_cumplimiento
+            WHERE viaje_id = :vid
+            ORDER BY timestamp DESC
+            LIMIT 50
+        """),
+        {"vid": viaje_id},
+    )).all()
+
+    return {
+        "viaje_id": viaje_id,
+        "codigo": viaje[1],
+        "ruta_id": viaje[2],
+        "ruta_trazado_id": int(trazado_id),
+        "tiene_geocerca": True,
+        "estado": est[0] if est else "EN_RUTA",
+        "fraccion_avance": float(est[1]) if est else 0.0,
+        "max_fraccion_avance": float(est[2]) if est else 0.0,
+        "distancia_corredor_m": float(est[3]) if est else 0.0,
+        "ultima_lat": float(est[4]) if est and est[4] is not None else None,
+        "ultima_lng": float(est[5]) if est and est[5] is not None else None,
+        "ultimo_gps_en": est[6].isoformat() if est and est[6] else None,
+        "conteo_puntos_fuera": int(est[7]) if est else 0,
+        "trazado_geojson": json.loads(tr_row[4]) if tr_row and tr_row[4] else None,
+        "corredor_geojson": json.loads(tr_row[7]) if tr_row and tr_row[7] else None,
+        "ancho_defecto_m": float(tr_row[6]) if tr_row and tr_row[6] else None,
+        "zonas": zonas,
+        "posiciones": [
+            {
+                "id": int(p[0]),
+                "lat": float(p[1]),
+                "lng": float(p[2]),
+                "velocidad_kmh": p[3],
+                "precision_m": p[4],
+                "timestamp": p[5].isoformat() if p[5] else None,
+            }
+            for p in reversed(pos_rows)
+        ],
+        "eventos": [
+            {
+                "id": int(e[0]),
+                "tipo": e[1],
+                "lat": e[2],
+                "lng": e[3],
+                "distancia_corredor_m": e[4],
+                "alerta_id": e[5],
+                "detalle": e[6] or {},
+                "timestamp": e[7].isoformat() if e[7] else None,
+            }
+            for e in ev_rows
+        ],
+    }
+
+
+@router.get("/torre-control/cumplimiento")
+async def resumen_cumplimiento_torre_control(
+    db: AsyncSession = Depends(get_db),
+    _=Depends(get_current_user),
+):
+    """Resumen de cumplimiento de todos los viajes EN_TRANSITO para Torre de Control."""
+    if not postgis_disponible():
+        return {"resumen": {}, "viajes": []}
+
+    rows = (await db.execute(text("""
+        SELECT v.id, v.codigo, v.origen_ciudad, v.destino_ciudad,
+               v.ruta_id, v.ruta_trazado_id, veh.placa,
+               COALESCE(e.estado, CASE WHEN v.ruta_trazado_id IS NULL THEN 'SIN_GEOCERCA' ELSE 'EN_RUTA' END) AS estado_cump,
+               COALESCE(e.fraccion_avance, 0) AS avance,
+               COALESCE(e.distancia_corredor_m, 0) AS dist_m,
+               e.ultimo_gps_en
+        FROM tms_viaje v
+        LEFT JOIN tms_vehiculo veh ON veh.id = v.vehiculo_id
+        LEFT JOIN tms_estado_cumplimiento e ON e.viaje_id = v.id
+        WHERE v.estado = 'EN_TRANSITO' AND v.deleted_at IS NULL
+        ORDER BY
+            CASE COALESCE(e.estado, 'EN_RUTA')
+                WHEN 'EN_ZONA_PROHIBIDA' THEN 1
+                WHEN 'DESVIO_CONFIRMADO' THEN 2
+                WHEN 'SOSPECHA_DESVIO' THEN 3
+                WHEN 'SIN_COMUNICACION' THEN 4
+                ELSE 5
+            END,
+            v.id DESC
+    """))).all()
+
+    resumen: dict[str, int] = {}
+    viajes = []
+    for r in rows:
+        est = str(r[7])
+        resumen[est] = resumen.get(est, 0) + 1
+        viajes.append({
+            "viaje_id": int(r[0]),
+            "codigo": r[1],
+            "origen": r[2],
+            "destino": r[3],
+            "ruta_id": r[4],
+            "ruta_trazado_id": r[5],
+            "placa": r[6],
+            "estado": est,
+            "avance_pct": round(float(r[8] or 0) * 100, 1),
+            "distancia_corredor_m": round(float(r[9] or 0), 1),
+            "ultimo_gps_en": r[10].isoformat() if r[10] else None,
+        })
+    return {"resumen": resumen, "viajes": viajes}

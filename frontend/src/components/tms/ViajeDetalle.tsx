@@ -74,6 +74,9 @@ const TIPOS_DOC = ['REMESA', 'MANIFIESTO', 'CUMPLIDO', 'POD', 'FACTURA', 'SEGURO
 const ESTADOS_DOC = ['PENDIENTE', 'GENERADO', 'FIRMADO', 'RECHAZADO', 'ANULADO']
 const TIPOS_ALERTA = [
   ['RETRASO_VIAJE', 'Retraso del viaje'], ['DESVIO_RUTA', 'Desvío de ruta'], ['SIN_GPS', 'Sin señal GPS'],
+  ['SOSPECHA_DESVIO', 'Sospecha de desvío'], ['DESVIO_CONFIRMADO', 'Desvío confirmado'],
+  ['REINCORPORACION', 'Reincorporación al corredor'], ['RETROCESO', 'Retroceso sobre ruta'],
+  ['GPS_SIN_COMUNICACION', 'GPS sin comunicación'],
   ['VELOCIDAD_EXCESIVA', 'Velocidad excesiva'], ['CONDUCTOR_SIN_DESCANSO', 'Conductor sin descanso'],
   ['VEHICULO_FUERA_SERVICIO', 'Vehículo fuera de servicio'], ['VENCIMIENTO_DOCUMENTO', 'Vencimiento de documento'],
 ]

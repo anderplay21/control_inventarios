@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { Box, Typography } from '@mui/material'
 import { cargarLeaflet, TESELAS, ATRIBUCION } from './leaflet'
-import { VAR } from '@/config/marca'
+import { ACENTO, ESTADO, VAR } from '@/config/marca'
 
 export interface PuntoMapa {
   lat: number
@@ -20,29 +20,16 @@ interface Props {
   recorrido?: PuntoMapa[]
   /** Dónde está ahora. Es el punto que se resalta. */
   actual?: PuntoMapa | null
+  /** Capas opcionales de geocerca en corredor (TMS · Fase 6). */
+  trazadoGeoJSON?: Record<string, unknown> | null
+  corredorGeoJSON?: Record<string, unknown> | null
+  zonasGeoJSON?: { nombre: string; tipo: string; geojson: Record<string, unknown> }[]
+  /** Clave estable (ej. viaje_id) para ajustar zoom solo al cambiar de viaje y no robar pan/zoom. */
+  claveAjuste?: string | number
   altura?: number | string
   color?: string
 }
 
-/**
- * El mapa de un viaje: de dónde salió, por dónde va y a dónde llega.
- *
- * QUÉ DIBUJA Y QUÉ NO
- * La línea es el rastro de posiciones que reportó el vehículo, no la ruta
- * calculada por carretera. Son cosas distintas y conviene no confundirlas: unir
- * dos reportes de GPS con una recta no dice por dónde pasó el camión entre uno y
- * otro. Se dibuja lo que se sabe —los puntos reportados— y nada más; pintar una
- * ruta trazada sobre la malla vial sugeriría una precisión que este dato no
- * tiene.
- *
- * CUANDO NO HAY COORDENADAS
- * No se dibuja un mapa vacío del mundo: se dice que no hay posición. Un mapa
- * centrado en el océano es peor que ningún mapa, porque parece que el vehículo
- * está ahí.
- */
-// El camión que marca dónde va el vehículo. Va como SVG en línea y no como
-// imagen porque tiene que heredar el color del viaje y verse nítido en
-// cualquier pantalla; una imagen de mapa de bits se ve borrosa al acercarse.
 const CAMION = (color: string) => `
 <div style="position:relative;width:42px;height:42px">
   <div style="position:absolute;inset:0;border-radius:50%;
@@ -61,12 +48,14 @@ const CAMION = (color: string) => `
 
 export function MapaSeguimiento({
   origen, destino, recorrido = [], actual,
-  altura = 340, color = '#2563EB',
+  trazadoGeoJSON, corredorGeoJSON, zonasGeoJSON = [], claveAjuste,
+  altura = 340, color = ACENTO.base,
   marcaActual = 'punto', avancePct,
 }: Props) {
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<any>(null)
   const capa = useRef<any>(null)
+  const claveAjustada = useRef<string | number | null>(null)
   const [error, setError] = React.useState(false)
 
   const puntos = [
@@ -75,17 +64,18 @@ export function MapaSeguimiento({
     ...(actual ? [actual] : []),
     ...(destino ? [destino] : []),
   ].filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng))
+  const tieneAlgo = puntos.length > 0 || Boolean(trazadoGeoJSON) || Boolean(corredorGeoJSON)
 
   useEffect(() => {
     let cancelado = false
-    if (!puntos.length) return
+    if (!tieneAlgo) return
 
     cargarLeaflet().then((L) => {
       if (cancelado || !contenedor.current) return
 
       if (!mapa.current) {
         mapa.current = L.map(contenedor.current, {
-          scrollWheelZoom: false,   // la rueda es para desplazar la página
+          scrollWheelZoom: false,
           zoomControl: true,
         }).setView([4.6, -74.08], 5)
         L.tileLayer(TESELAS, { attribution: ATRIBUCION, maxZoom: 19 })
@@ -95,6 +85,34 @@ export function MapaSeguimiento({
       if (capa.current) { m.removeLayer(capa.current); capa.current = null }
 
       const grupo = L.layerGroup()
+      let boundsLayer: any = null
+
+      if (corredorGeoJSON) {
+        const poly = L.geoJSON(corredorGeoJSON, {
+          style: { color: ACENTO.base, weight: 1.5, fillColor: ACENTO.base, fillOpacity: 0.14 },
+        })
+        grupo.addLayer(poly)
+        boundsLayer = poly
+      }
+      if (trazadoGeoJSON) {
+        const line = L.geoJSON(trazadoGeoJSON, {
+          style: { color: ACENTO.claro, weight: 3, opacity: 0.85, dashArray: '6 5' },
+        })
+        grupo.addLayer(line)
+        if (!boundsLayer) boundsLayer = line
+      }
+      zonasGeoJSON.forEach((z) => {
+        const col = z.tipo === 'ZONA_PROHIBIDA'
+          ? ESTADO.peligro
+          : z.tipo === 'PARADA_AUTORIZADA'
+            ? ESTADO.exito
+            : ESTADO.alerta
+        grupo.addLayer(
+          L.geoJSON(z.geojson, {
+            style: { color: col, weight: 2, fillColor: col, fillOpacity: 0.22 },
+          }).bindPopup(`<b>${z.nombre}</b><br/>${z.tipo.replace(/_/g, ' ')}`),
+        )
+      })
 
       const trazo = [...(origen ? [origen] : []), ...recorrido,
                      ...(actual ? [actual] : [])]
@@ -105,8 +123,7 @@ export function MapaSeguimiento({
           color, weight: 4, opacity: 0.85,
         }))
       }
-      // Lo que falta por recorrer va punteado: es una estimación, no un rastro.
-      if (actual && destino) {
+      if (actual && destino && !trazadoGeoJSON) {
         grupo.addLayer(L.polyline([[actual.lat, actual.lng],
                                    [destino.lat, destino.lng]], {
           color, weight: 3, opacity: 0.35, dashArray: '6 8',
@@ -115,14 +132,14 @@ export function MapaSeguimiento({
 
       if (origen) {
         grupo.addLayer(L.circleMarker([origen.lat, origen.lng], {
-          radius: 7, color: '#fff', weight: 2,
-          fillColor: '#16A34A', fillOpacity: 1,
+          radius: 7, color: VAR.superficie, weight: 2,
+          fillColor: ESTADO.exito, fillOpacity: 1,
         }).bindPopup(`Origen: ${origen.etiqueta ?? ''}`))
       }
       if (destino) {
         grupo.addLayer(L.circleMarker([destino.lat, destino.lng], {
-          radius: 7, color: '#fff', weight: 2,
-          fillColor: '#DC2626', fillOpacity: 1,
+          radius: 7, color: VAR.superficie, weight: 2,
+          fillColor: ESTADO.peligro, fillOpacity: 1,
         }).bindPopup(`Destino: ${destino.etiqueta ?? ''}`))
       }
       if (actual) {
@@ -132,11 +149,10 @@ export function MapaSeguimiento({
                 html: CAMION(color), className: 'marca-vehiculo',
                 iconSize: [42, 42], iconAnchor: [21, 21],
               }),
-              // Por encima del trazo, o la línea le pasa por encima al camión.
               zIndexOffset: 1000,
             })
           : L.circleMarker([actual.lat, actual.lng], {
-              radius: 10, color: '#fff', weight: 3,
+              radius: 10, color: VAR.superficie, weight: 3,
               fillColor: color, fillOpacity: 1,
             })
         grupo.addLayer(marca.bindPopup(
@@ -145,28 +161,34 @@ export function MapaSeguimiento({
 
       grupo.addTo(m)
       capa.current = grupo
-      try {
-        m.fitBounds(puntos.map(p => [p.lat, p.lng]), { padding: [34, 34] })
-      } catch { /* un solo punto: se queda con la vista por omisión */ }
-      // El mapa se monta dentro de un panel que puede estar creciendo todavía;
-      // sin esto queda con el tamaño que tenía el contenedor al inicio y las
-      // teselas salen cortadas.
+
+      const claveActual = claveAjuste ?? 'default'
+      if (claveAjustada.current !== claveActual) {
+        claveAjustada.current = claveActual
+        try {
+          if (puntos.length >= 2) {
+            m.fitBounds(puntos.map(p => [p.lat, p.lng]), { padding: [34, 34] })
+          } else if (boundsLayer && typeof boundsLayer.getBounds === 'function') {
+            m.fitBounds(boundsLayer.getBounds(), { padding: [34, 34] })
+          }
+        } catch { /* un solo punto: se queda con la vista por omisión */ }
+      }
       setTimeout(() => m.invalidateSize(), 140)
     }).catch(() => { if (!cancelado) setError(true) })
 
     return () => { cancelado = true }
-  }, [JSON.stringify(puntos), color, marcaActual])
+  }, [JSON.stringify(puntos), Boolean(corredorGeoJSON), Boolean(trazadoGeoJSON), zonasGeoJSON.length, color, marcaActual, claveAjuste])
 
   useEffect(() => () => {
     if (mapa.current) { mapa.current.remove(); mapa.current = null }
   }, [])
 
-  if (!puntos.length || error) {
+  if (!tieneAlgo || error) {
     return (
       <Box sx={{
         height: altura, borderRadius: '12px', display: 'grid',
-        placeItems: 'center', bgcolor: '#0F172A', color: VAR.textoTerciario,
-        border: '1px solid rgba(148,163,184,.25)', px: 3, textAlign: 'center',
+        placeItems: 'center', bgcolor: VAR.fondoSutil, color: VAR.textoTerciario,
+        border: `1px solid ${VAR.borde}`, px: 3, textAlign: 'center',
       }}>
         <Typography sx={{ fontSize: 13 }}>
           {error
@@ -182,10 +204,8 @@ export function MapaSeguimiento({
       <Box ref={contenedor} sx={{
         height: altura, width: '100%',
         borderRadius: avancePct == null ? '12px' : '12px 12px 0 0',
-        overflow: 'hidden', border: '1px solid rgba(148,163,184,.25)',
-        bgcolor: '#EEF2F6',
-        // Leaflet pone sus controles en z-index 1000 y se montan encima de los
-        // diálogos de MUI. Bajarlos dentro del contenedor lo evita.
+        overflow: 'hidden', border: `1px solid ${VAR.borde}`,
+        bgcolor: VAR.fondoSutil,
         '& .leaflet-pane, & .leaflet-control': { zIndex: 1 },
         '& .marca-vehiculo': { background: 'none', border: 'none' },
         '@keyframes latido': {
@@ -196,13 +216,10 @@ export function MapaSeguimiento({
       }} />
 
       {avancePct != null && (
-        // La barra va pegada al mapa y no suelta más abajo: el avance y la
-        // posición son el mismo dato contado de dos formas, y separarlos obliga
-        // a mirar en dos sitios para entender uno solo.
         <Box sx={{
-          border: '1px solid rgba(148,163,184,.25)', borderTop: 'none',
+          border: `1px solid ${VAR.borde}`, borderTop: 'none',
           borderRadius: '0 0 12px 12px', px: 2, py: 1.5,
-          bgcolor: 'rgba(255,255,255,.06)',
+          bgcolor: VAR.fondoSutil,
         }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: .75 }}>
             <Typography sx={{ fontSize: 12, color: VAR.textoTerciario }}>
@@ -215,8 +232,7 @@ export function MapaSeguimiento({
               {destino?.etiqueta ?? 'Destino'}
             </Typography>
           </Box>
-          <Box sx={{ position: 'relative', height: 8, borderRadius: 4,
-                     bgcolor: 'rgba(148,163,184,.25)' }}>
+          <Box sx={{ position: 'relative', height: 8, borderRadius: 4, bgcolor: VAR.borde }}>
             <Box sx={{
               height: '100%', borderRadius: 4, bgcolor: color,
               width: `${Math.max(0, Math.min(100, avancePct))}%`,

@@ -43,6 +43,8 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { listaDe } from '@/utils/listaApi'
 import { MapaSeguimiento } from '@/components/mapa/MapaSeguimiento'
+import { tmsApi } from '@/api/tms'
+import { ESTADO } from '@/config/marca'
 import { avanceSobreRuta, retrasoMinutos, duracionLegible } from '@/utils/geo'
 
 import { COLOR_MODULO, VAR } from '@/config/marca'
@@ -355,18 +357,27 @@ function EmptyDetail() {
   )
 }
 
-function MapaDelViaje({ viaje, eventos, paradas, entregaPrevista }: {
+function MapaDelViaje({ viaje, viajeId, eventos, paradas, entregaPrevista }: {
   viaje: ViajeTracking
+  viajeId: number
   eventos: EventoAPI[]
   paradas: ParadaAPI[]
   entregaPrevista: string | null
 }) {
-  // El rastro son los puntos que reportó el vehículo, en orden.
-  const recorrido = eventos
+  const { data: cumplimiento } = useQuery({
+    queryKey: ['tms-viaje-cumplimiento', viajeId],
+    queryFn: () => tmsApi.cumplimientoViaje(viajeId),
+    refetchInterval: 20_000,
+  })
+
+  // El rastro son los puntos que reportó el vehículo, en orden (combina posiciones GPS de alta frecuencia si existen).
+  const recorridoEventos = eventos
     .filter(e => e.lat != null && e.lng != null)
     .slice()
     .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
     .map(e => ({ lat: e.lat as number, lng: e.lng as number }))
+  const recorridoGps = (cumplimiento?.posiciones ?? []).map(p => ({ lat: p.lat, lng: p.lng }))
+  const recorrido = recorridoGps.length >= recorridoEventos.length ? recorridoGps : recorridoEventos
 
   const origen = paradas.find(p => p.secuencia === 1)
   const destino = paradas.length
@@ -374,15 +385,20 @@ function MapaDelViaje({ viaje, eventos, paradas, entregaPrevista }: {
     : undefined
   const ultimo = recorrido.length ? recorrido[recorrido.length - 1] : null
 
-  // El avance se mide por DISTANCIA desde la última posición reportada, no por
-  // reloj. Medido por reloj, un viaje demorado marcaba 100% mientras el camión
-  // aparecía a mitad de camino en el mismo panel: la barra y el mapa decían
-  // cosas distintas del mismo viaje.
   const puntoOrigen = origen && origen.lat != null && origen.lng != null
     ? { lat: origen.lat, lng: origen.lng } : null
   const puntoDestino = destino && destino.lat != null && destino.lng != null
     ? { lat: destino.lat, lng: destino.lng } : null
-  const avanceReal = avanceSobreRuta(puntoOrigen, ultimo, puntoDestino)
+  const avanceReal = cumplimiento?.tiene_geocerca && cumplimiento.fraccion_avance != null && cumplimiento.fraccion_avance > 0
+    ? Math.round(cumplimiento.fraccion_avance * 100)
+    : avanceSobreRuta(puntoOrigen, ultimo, puntoDestino)
+
+  const estadoCump = cumplimiento?.tiene_geocerca ? cumplimiento.estado : null
+  const colorCump = estadoCump === 'DESVIO_CONFIRMADO' || estadoCump === 'EN_ZONA_PROHIBIDA'
+    ? ESTADO.peligro
+    : estadoCump === 'SOSPECHA_DESVIO' || estadoCump === 'SIN_COMUNICACION'
+      ? ESTADO.alerta
+      : ESTADO.exito
 
   // El retraso es un dato aparte, y se dice aparte: un viaje puede ir al 40% del
   // camino y con tres horas de retraso, y hay que poder leer las dos cosas.
@@ -419,6 +435,21 @@ function MapaDelViaje({ viaje, eventos, paradas, entregaPrevista }: {
         ))}
       </Stack>
 
+      {estadoCump && (
+        <Stack direction="row" alignItems="center" spacing={1} mb={1.5} flexWrap="wrap" useFlexGap>
+          <Chip
+            size="small"
+            label={`Geocerca: ${estadoCump.replace(/_/g, ' ')}`}
+            sx={{ fontWeight: 700, color: colorCump, bgcolor: alpha(colorCump, 0.16) }}
+          />
+          {cumplimiento?.distancia_corredor_m != null && cumplimiento.distancia_corredor_m > 0 && (
+            <Typography sx={{ fontSize: 12, color: colorCump, fontWeight: 600 }}>
+              {Math.round(cumplimiento.distancia_corredor_m)} m fuera del corredor
+            </Typography>
+          )}
+        </Stack>
+      )}
+
       <MapaSeguimiento
         origen={origen && origen.lat != null && origen.lng != null
           ? { lat: origen.lat, lng: origen.lng, etiqueta: origen.ciudad } : null}
@@ -427,6 +458,10 @@ function MapaDelViaje({ viaje, eventos, paradas, entregaPrevista }: {
         recorrido={recorrido}
         actual={ultimo
           ? { ...ultimo, etiqueta: `${viaje.codigo} · ${viaje.placa}` } : null}
+        trazadoGeoJSON={cumplimiento?.trazado_geojson as Record<string, unknown> | null}
+        corredorGeoJSON={cumplimiento?.corredor_geojson ?? null}
+        zonasGeoJSON={cumplimiento?.zonas ?? []}
+        claveAjuste={viajeId}
         altura={330}
         color="#60A5FA"
         marcaActual="camion"
@@ -676,7 +711,7 @@ function TripDetail({ viaje, viajeId, entregaPrevista }: {
         </Stack>
       </Box>
 
-      <MapaDelViaje viaje={conDatos} eventos={eventos} paradas={paradas}
+      <MapaDelViaje viaje={conDatos} viajeId={viajeId} eventos={eventos} paradas={paradas}
                     entregaPrevista={entregaPrevista} />
       <EventTimeline eventos={linea} />
       <Divider sx={{ borderColor: VAR.divisor }} />

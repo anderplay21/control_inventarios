@@ -184,6 +184,49 @@ export const tmsApi = {
       params: { formato },
       responseType: 'blob',
     }).then(r => r.data),
+  cumplimientoViaje: (viaje_id: number) =>
+    get<CumplimientoViajeTMS>(`/tms/viajes/${viaje_id}/cumplimiento`),
+  torreControlCumplimiento: () =>
+    get<TorreControlCumplimientoTMS>('/tms/torre-control/cumplimiento'),
+}
+
+export interface CumplimientoViajeTMS {
+  viaje_id: number
+  codigo?: string
+  ruta_id?: number | null
+  ruta_trazado_id?: number | null
+  tiene_geocerca: boolean
+  estado: string
+  fraccion_avance?: number
+  max_fraccion_avance?: number
+  distancia_corredor_m?: number
+  ultima_lat?: number | null
+  ultima_lng?: number | null
+  ultimo_gps_en?: string | null
+  conteo_puntos_fuera?: number
+  trazado_geojson?: GeoJSONLineString | null
+  corredor_geojson?: Record<string, unknown> | null
+  ancho_defecto_m?: number | null
+  zonas?: (ZonaRutaInputTMS & { id: number; geojson: Record<string, unknown> })[]
+  posiciones?: { id: number; lat: number; lng: number; velocidad_kmh?: number | null; precision_m?: number | null; timestamp?: string | null }[]
+  eventos?: { id: number; tipo: string; lat?: number | null; lng?: number | null; distancia_corredor_m?: number | null; alerta_id?: number | null; detalle?: Record<string, unknown>; timestamp?: string | null }[]
+}
+
+export interface TorreControlCumplimientoTMS {
+  resumen: Record<string, number>
+  viajes: {
+    viaje_id: number
+    codigo: string
+    origen?: string | null
+    destino?: string | null
+    ruta_id?: number | null
+    ruta_trazado_id?: number | null
+    placa?: string | null
+    estado: string
+    avance_pct: number
+    distancia_corredor_m: number
+    ultimo_gps_en?: string | null
+  }[]
 }
 
 export interface MunicipioDivipola {
