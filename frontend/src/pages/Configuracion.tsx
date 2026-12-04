@@ -8,7 +8,7 @@ import { Layout } from '@/components/layout/Layout'
 import { LanguageSelector } from '@/components/LanguageSelector'
 import { SUPPORTED_LANGUAGES } from '@/i18n'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import { LogoEmpresa } from '@/components/LogoEmpresa'
 import { DestinatariosInformes } from '@/components/mensajeria/Mensajeria'
@@ -27,7 +27,7 @@ export default function Configuracion() {
 
   return (
     <Layout title={t('config.title')}>
-      <Typography variant="body2" sx={{ color: '#64748B', mb: 3 }}>
+      <Typography variant="body2" sx={{ color: VAR.textoSecundario, mb: 3 }}>
         {t('config.subtitle')}
       </Typography>
 
@@ -55,10 +55,10 @@ export default function Configuracion() {
               <LanguageIcon sx={{ color: ACCENT, fontSize: 20 }} />
             </Box>
             <Box>
-              <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#1E293B' }}>
+              <Typography sx={{ fontWeight: 700, fontSize: 15, color: VAR.textoPrincipal }}>
                 {t('config.languageSection')}
               </Typography>
-              <Typography sx={{ fontSize: 12, color: '#64748B' }}>
+              <Typography sx={{ fontSize: 12, color: VAR.textoSecundario }}>
                 {t('config.languageDesc')}
               </Typography>
             </Box>
@@ -109,7 +109,7 @@ export default function Configuracion() {
             }}>
               <Typography sx={{ fontSize: 24, lineHeight: 1 }}>{current.flag}</Typography>
               <Box>
-                <Typography sx={{ fontSize: 12, color: '#64748B', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <Typography sx={{ fontSize: 12, color: VAR.textoSecundario, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   {t('config.currentLanguage')}
                 </Typography>
                 <Typography sx={{ fontSize: 14, fontWeight: 700, color: ACCENT }}>

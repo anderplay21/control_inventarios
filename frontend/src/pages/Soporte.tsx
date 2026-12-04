@@ -17,7 +17,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
-import { PALETA, ESTADO, COLOR_MODULO } from '@/config/marca'
+import { PALETA, ESTADO, COLOR_MODULO, VAR } from '@/config/marca'
 
 interface Adjunto { id: number; nombre: string; tamano?: number | null }
 interface Mensaje {
@@ -294,7 +294,7 @@ function Conversacion({ ticketId, onVolver }: { ticketId: number; onVolver: () =
                       onClick={() => descargar(a)}
                       deleteIcon={<Download sx={{ fontSize: 15 }} />}
                       onDelete={() => descargar(a)}
-                      sx={{ cursor: 'pointer', bgcolor: '#FFF' }}
+                      sx={{ cursor: 'pointer', bgcolor: VAR.superficie }}
                     />
                   ))}
                 </Stack>

@@ -22,7 +22,7 @@ import toast from 'react-hot-toast'
 import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 import { useConfigTributaria } from './erp/impuestos'
 
@@ -182,7 +182,7 @@ export default function ERPFacturaVenta() {
         </Box>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>Factura de venta</Typography>
-          <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>
             ERP · Ingresos · Facturas y tickets de venta
           </Typography>
         </Box>
@@ -238,7 +238,7 @@ export default function ERPFacturaVenta() {
                 </TableRow>
               ))}
               {lista.data && lista.data.filas.length === 0 && (
-                <TableRow><TableCell colSpan={7} align="center" sx={{ color: '#64748B', py: 4 }}>
+                <TableRow><TableCell colSpan={7} align="center" sx={{ color: VAR.textoSecundario, py: 4 }}>
                   No hay facturas con este filtro.
                 </TableCell></TableRow>
               )}
@@ -317,7 +317,7 @@ function LienzoFirma({ onListo }: { onListo: (b: Blob | null) => void }) {
   const exportar = () => ref.current?.toBlob(b => onListo(b), 'image/png')
   return (
     <Box>
-      <canvas ref={ref} width={360} height={120} style={{ border: '1px dashed #94A3B8', borderRadius: 8, touchAction: 'none', background: '#fff' }}
+      <canvas ref={ref} width={360} height={120} style={{ border: '1px dashed #94A3B8', borderRadius: 8, touchAction: 'none', background: VAR.superficie }}
         onPointerDown={e => { dibujando.current = true; const c = ref.current!.getContext('2d')!; const [x, y] = punto(e); c.beginPath(); c.moveTo(x, y) }}
         onPointerMove={e => { if (!dibujando.current) return; const c = ref.current!.getContext('2d')!; const [x, y] = punto(e); c.lineWidth = 2; c.lineTo(x, y); c.stroke() }}
         onPointerUp={() => { dibujando.current = false; exportar() }} />
@@ -599,7 +599,7 @@ function FormularioFactura({ editar, onClose, onGuardada }: {
             {!editar && <TextField fullWidth size="small" multiline label="Comentario interno" value={f.comentario} onChange={e => set('comentario', e.target.value)} />}
           </Grid>
           <Grid item xs={12} sm={6}>
-            <Box sx={{ p: 2, bgcolor: '#F8FAFC', borderRadius: 2 }} data-prueba="totales">
+            <Box sx={{ p: 2, bgcolor: VAR.fondoSutil, borderRadius: 2 }} data-prueba="totales">
               {([['Subtotal', tot.bruto], ['Descuentos', -tot.descuento],
                  // Un renglón por impuesto; sin impuestos, el total en cero.
                  ...(desglose.size ? [...desglose].map(([id, v]) => [nombreImpuesto(id), v] as const)
@@ -713,7 +713,7 @@ function DetalleFactura({ id, onClose, onAbrir }: { id: number; onClose: () => v
 
   return (
     <Drawer anchor="right" open onClose={onClose}
-      PaperProps={{ sx: { width: { xs: '100%', md: 720 }, bgcolor: '#fff', color: 'text.primary', backgroundImage: 'none' } }}>
+      PaperProps={{ sx: { width: { xs: '100%', md: 720 }, bgcolor: VAR.superficie, color: 'text.primary', backgroundImage: 'none' } }}>
       {!d ? <LinearProgress /> : (
         <Box sx={{ p: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
@@ -723,7 +723,7 @@ function DetalleFactura({ id, onClose, onAbrir }: { id: number; onClose: () => v
             <Chip size="small" label={d.vencida ? 'Vencida' : d.estado_visible} data-prueba="estado-detalle" />
             <IconButton sx={{ ml: 'auto' }} onClick={onClose}><Close /></IconButton>
           </Box>
-          <Typography variant="body2" sx={{ color: '#64748B' }}>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
             {d.cliente_nombre}{d.cliente_nit ? ` · ${d.cliente_nit}` : ''} · {d.fecha} → vence {d.fecha_vencimiento}
           </Typography>
           {d.cerrada_motivo && <Alert severity="warning" sx={{ mt: 1 }}>Cerrada sin pago: {d.cerrada_motivo}</Alert>}
@@ -799,7 +799,7 @@ function DetalleFactura({ id, onClose, onAbrir }: { id: number; onClose: () => v
               <Typography key={i} variant="body2">
                 {NOMBRE_RETENCION[r.tipo] ?? r.tipo}{r.concepto ? ` (${r.concepto})` : ''} · {plata(r.valor, d.moneda ?? 'COP')} · anticipo {r.recibo_numero}
               </Typography>))}
-            <Typography variant="caption" sx={{ color: '#64748B' }}>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>
               Se contabilizaron al recibir el anticipo: no vuelven a restar del saldo.
             </Typography>
           </Seccion>}
@@ -983,7 +983,7 @@ function AnticipoDialog({ factura, onClose, onAplicado }: { factura: FacturaDeta
       <DialogContent>
         {lista.isLoading ? <LinearProgress /> : (
           <Stack spacing={2} sx={{ mt: 1 }}>
-            <Typography variant="body2" sx={{ color: '#64748B' }}>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
               Saldo de la factura: {plata(factura.saldo, moneda)}. El valor aplicado sale de la cuenta de anticipos
               y baja la cartera; el banco no se mueve.
             </Typography>

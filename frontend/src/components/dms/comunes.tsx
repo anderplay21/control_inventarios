@@ -10,6 +10,7 @@ import {
   Description, PictureAsPdf, TableChart, Image as ImagenIcono, Article,
 } from '@mui/icons-material'
 import { ACENTO, legible } from '@/components/datos/vista'
+import { VAR } from '@/config/marca'
 
 export {
   ACENTO as DMS_COLOR, BORDE, num, pesos, fecha, fechaHora, legible,
@@ -46,14 +47,14 @@ export function IconoArchivo({ mime, nombre, size = 18 }: {
 }) {
   const t = `${mime || ''} ${nombre || ''}`.toLowerCase()
   const sx = { fontSize: size }
-  if (t.includes('pdf')) return <PictureAsPdf sx={{ ...sx, color: '#DC2626' }} />
+  if (t.includes('pdf')) return <PictureAsPdf sx={{ ...sx, color: VAR.peligro }} />
   if (t.includes('sheet') || t.includes('xls') || t.includes('csv'))
-    return <TableChart sx={{ ...sx, color: '#059669' }} />
+    return <TableChart sx={{ ...sx, color: VAR.exito }} />
   if (t.includes('image') || /\.(png|jpe?g|gif|webp)$/.test(t))
-    return <ImagenIcono sx={{ ...sx, color: '#7C3AED' }} />
+    return <ImagenIcono sx={{ ...sx, color: VAR.cat[3] }} />
   if (t.includes('word') || t.includes('doc'))
-    return <Article sx={{ ...sx, color: '#2563EB' }} />
-  return <Description sx={{ ...sx, color: '#6B7280' }} />
+    return <Article sx={{ ...sx, color: VAR.informacion }} />
+  return <Description sx={{ ...sx, color: VAR.textoSecundario }} />
 }
 
 /**

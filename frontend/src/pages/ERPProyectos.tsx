@@ -12,7 +12,7 @@ import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const ERP_COLOR = COLOR_MODULO
 
@@ -107,8 +107,8 @@ export default function ERPProyectos() {
             <Work sx={{ color: '#fff', fontSize: 18 }} />
           </Box>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: '#1E293B' }}>Proyectos Financieros</Typography>
-            <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>ERP · Portafolio de proyectos y análisis de rentabilidad</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: VAR.textoPrincipal }}>Proyectos Financieros</Typography>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>ERP · Portafolio de proyectos y análisis de rentabilidad</Typography>
           </Box>
           <Chip label="PROYECTOS" size="small" sx={{ ml: 'auto', bgcolor: alpha(ERP_COLOR, 0.1), color: ERP_COLOR, fontWeight: 700, fontSize: 11, height: 24, letterSpacing: '0.05em' }} />
         </Box>
@@ -123,7 +123,7 @@ export default function ERPProyectos() {
         ].map(kpi => (
           <Grid item xs={6} sm={3} key={kpi.label}>
             <Card sx={{ p: 2, borderRadius: '14px', border: `1px solid ${alpha(kpi.color, 0.15)}`, background: `linear-gradient(135deg, ${alpha(kpi.color, 0.04)} 0%, #fff 100%)` }}>
-              <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#94A3B8', mb: 0.5 }}>{kpi.label}</Typography>
+              <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: VAR.textoTerciario, mb: 0.5 }}>{kpi.label}</Typography>
               {isLoading ? <Skeleton width={80} height={28} /> : <Typography sx={{ fontSize: '1.1rem', fontWeight: 800, color: kpi.color }}>{kpi.value}</Typography>}
             </Card>
           </Grid>
@@ -132,7 +132,7 @@ export default function ERPProyectos() {
 
       <Card sx={{ borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid #F1F5F9', px: 2, pt: 1 }}>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ flex: 1, '& .MuiTab-root': { fontSize: '0.8rem', fontWeight: 600, textTransform: 'none', color: '#64748B', minHeight: 44, px: 2 }, '& .Mui-selected': { color: ERP_COLOR }, '& .MuiTabs-indicator': { bgcolor: ERP_COLOR, height: 2 } }}>
+          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ flex: 1, '& .MuiTab-root': { fontSize: '0.8rem', fontWeight: 600, textTransform: 'none', color: VAR.textoSecundario, minHeight: 44, px: 2 }, '& .Mui-selected': { color: ERP_COLOR }, '& .MuiTabs-indicator': { bgcolor: ERP_COLOR, height: 2 } }}>
             <Tab label="Portafolio de Proyectos" />
             <Tab label="Análisis de Rentabilidad" />
           </Tabs>
@@ -165,7 +165,7 @@ export default function ERPProyectos() {
                 )) : proyectos.length === 0 ? (
                   <TableRow><TableCell colSpan={9} align="center" sx={{ py: 6 }}>
                     <Work sx={{ fontSize: 40, color: '#CBD5E1', mb: 1, display: 'block', mx: 'auto' }} />
-                    <Typography sx={{ color: '#94A3B8' }}>No hay proyectos registrados</Typography>
+                    <Typography sx={{ color: VAR.textoTerciario }}>No hay proyectos registrados</Typography>
                   </TableCell></TableRow>
                 ) : proyectos.map(p => {
                   const avance = p.presupuesto > 0 ? (p.costo_ejecutado / p.presupuesto) * 100 : 0
@@ -174,8 +174,8 @@ export default function ERPProyectos() {
                     <TableRow key={p.id}>
                       <TableCell><Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: ERP_COLOR, fontFamily: 'monospace' }}>{p.codigo}</Typography></TableCell>
                       <TableCell><Typography sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{p.nombre}</Typography></TableCell>
-                      <TableCell sx={{ fontSize: '0.8rem', color: '#64748B' }}>{p.cliente_nombre ?? '—'}</TableCell>
-                      <TableCell sx={{ fontSize: '0.75rem', color: '#64748B' }}>
+                      <TableCell sx={{ fontSize: '0.8rem', color: VAR.textoSecundario }}>{p.cliente_nombre ?? '—'}</TableCell>
+                      <TableCell sx={{ fontSize: '0.75rem', color: VAR.textoSecundario }}>
                         {p.fecha_inicio ? new Date(p.fecha_inicio).toLocaleDateString('es-CO') : '—'} →{' '}
                         {p.fecha_fin ? new Date(p.fecha_fin).toLocaleDateString('es-CO') : '—'}
                       </TableCell>
@@ -183,11 +183,11 @@ export default function ERPProyectos() {
                       <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: avance > 100 ? '#DC2626' : 'inherit' }}>{formatCurrency(p.costo_ejecutado)}</Typography></TableCell>
                       <TableCell sx={{ minWidth: 110 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <LinearProgress variant="determinate" value={Math.min(avance, 100)} sx={{ flex: 1, height: 6, borderRadius: 3, bgcolor: '#F1F5F9', '& .MuiLinearProgress-bar': { bgcolor: avance > 100 ? '#DC2626' : avance > 80 ? '#F59E0B' : '#16A34A' } }} />
-                          <Typography sx={{ fontSize: '0.72rem', fontFamily: 'monospace', color: '#64748B', minWidth: 36 }}>{avance.toFixed(0)}%</Typography>
+                          <LinearProgress variant="determinate" value={Math.min(avance, 100)} sx={{ flex: 1, height: 6, borderRadius: 3, bgcolor: VAR.fondoSutil, '& .MuiLinearProgress-bar': { bgcolor: avance > 100 ? '#DC2626' : avance > 80 ? '#F59E0B' : '#16A34A' } }} />
+                          <Typography sx={{ fontSize: '0.72rem', fontFamily: 'monospace', color: VAR.textoSecundario, minWidth: 36 }}>{avance.toFixed(0)}%</Typography>
                         </Box>
                       </TableCell>
-                      <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem', fontWeight: 700, color: '#16A34A' }}>{formatCurrency(p.ingresos)}</Typography></TableCell>
+                      <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem', fontWeight: 700, color: VAR.exito }}>{formatCurrency(p.ingresos)}</Typography></TableCell>
                       <TableCell><Chip label={cfg.label} size="small" sx={{ bgcolor: cfg.bg, color: cfg.color, fontWeight: 600, fontSize: '0.7rem', height: 22 }} /></TableCell>
                     </TableRow>
                   )
@@ -215,16 +215,16 @@ export default function ERPProyectos() {
                 {loadingRent ? Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>{Array.from({ length: 7 }).map((__, j) => <TableCell key={j}><Skeleton height={20} /></TableCell>)}</TableRow>
                 )) : rentabilidades.length === 0 ? (
-                  <TableRow><TableCell colSpan={7} align="center" sx={{ py: 6 }}><Typography sx={{ color: '#94A3B8' }}>No hay datos de rentabilidad</Typography></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} align="center" sx={{ py: 6 }}><Typography sx={{ color: VAR.textoTerciario }}>No hay datos de rentabilidad</Typography></TableCell></TableRow>
                 ) : rentabilidades.map(r => (
                   <TableRow key={r.proyecto_id}>
                     <TableCell><Typography sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{r.nombre}</Typography></TableCell>
-                    <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: '#16A34A' }}>{formatCurrency(r.ingresos)}</Typography></TableCell>
-                    <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: '#DC2626' }}>{formatCurrency(r.costos)}</Typography></TableCell>
+                    <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: VAR.exito }}>{formatCurrency(r.ingresos)}</Typography></TableCell>
+                    <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: VAR.peligro }}>{formatCurrency(r.costos)}</Typography></TableCell>
                     <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem', fontWeight: 700, color: r.margen_bruto >= 0 ? '#16A34A' : '#DC2626' }}>{formatCurrency(r.margen_bruto)}</Typography></TableCell>
                     <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: r.margen_pct >= 0 ? '#16A34A' : '#DC2626' }}>{fmtPct(r.margen_pct)}</Typography></TableCell>
                     <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: r.roi >= 0 ? '#16A34A' : '#DC2626' }}>{fmtPct(r.roi)}</Typography></TableCell>
-                    <TableCell>{r.margen_bruto >= 0 ? <TrendingUp sx={{ color: '#16A34A', fontSize: 18 }} /> : <TrendingDown sx={{ color: '#DC2626', fontSize: 18 }} />}</TableCell>
+                    <TableCell>{r.margen_bruto >= 0 ? <TrendingUp sx={{ color: VAR.exito, fontSize: 18 }} /> : <TrendingDown sx={{ color: VAR.peligro, fontSize: 18 }} />}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -234,7 +234,7 @@ export default function ERPProyectos() {
       </Card>
 
       <Dialog open={openNew} onClose={() => { setOpenNew(false); setForm({ ...EMPTY_PROYECTO }) }} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontSize: '1rem', fontWeight: 700, color: '#1E293B', pb: 1, borderBottom: '1px solid #F1F5F9' }}>
+        <DialogTitle sx={{ fontSize: '1rem', fontWeight: 700, color: VAR.textoPrincipal, pb: 1, borderBottom: '1px solid #F1F5F9' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Box sx={{ width: 28, height: 28, borderRadius: '8px', bgcolor: alpha(ERP_COLOR, 0.1), color: ERP_COLOR, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Work sx={{ fontSize: 15 }} /></Box>
             Nuevo Proyecto Financiero

@@ -25,7 +25,7 @@ import {
   PRIORIDAD_COLOR, EFECTIVIDAD_COLOR, HALLAZGO_COLOR, INCIDENTE_COLOR, CUMPLIMIENTO_COLOR,
   SEVERIDAD_COLOR, POLITICA_COLOR, AUDITORIA_COLOR, KRI_COLOR, ESTADO_PLAN, CAT,
 } from './etiquetas'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 export const GRC_COLOR = COLOR_MODULO
 
@@ -246,7 +246,7 @@ export function FichaGRC({ tipo, id, onCerrar, resumen, acciones, children, ocul
     // El tema pinta oscuro el papel de los Drawer (lo usa el menú lateral): la
     // ficha es contenido, así que va clara y con el color de texto normal.
     <Drawer anchor="right" open={id != null} onClose={onCerrar}
-      PaperProps={{ sx: { bgcolor: '#fff', color: 'text.primary', backgroundImage: 'none' } }}>
+      PaperProps={{ sx: { bgcolor: VAR.superficie, color: 'text.primary', backgroundImage: 'none' } }}>
       <Box sx={{ width: { xs: '100vw', sm: 620 }, p: 3 }}>
         {q.isLoading && <LinearProgress />}
         {r && <>

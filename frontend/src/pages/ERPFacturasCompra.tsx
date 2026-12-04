@@ -8,6 +8,7 @@ import { Add, ReceiptLong, UploadFile } from '@mui/icons-material'
 import { useSearchParams } from 'react-router-dom'
 import { Layout } from '@/components/layout/Layout'
 import { ERP_COLOR, FormularioCompra, ImportarXML, ListadoCompras, usePermisos } from '@/pages/erp/compras'
+import { VAR } from '@/config/marca'
 
 export default function ERPFacturasCompra() {
   const permisos = usePermisos()
@@ -23,7 +24,7 @@ export default function ERPFacturasCompra() {
         </Box>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>Facturas de compra</Typography>
-          <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>ERP · Gastos · Facturas de proveedor con líneas, notas y retenciones</Typography>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>ERP · Gastos · Facturas de proveedor con líneas, notas y retenciones</Typography>
         </Box>
       </Box>
       <ListadoCompras tipo="FACTURA" onNuevo={permisos.registrar && (

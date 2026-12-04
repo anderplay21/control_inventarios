@@ -25,7 +25,7 @@ import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { SelectorEmpresa, useEmpresaERP } from './erp/nucleo'
 import {
   PanelParametros, PanelReglasImpuesto, PanelSimulador,
@@ -118,7 +118,7 @@ function KpiCard({ label, value, icon, accent, loading, sub }: KpiCardProps) {
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.07em',
-              color: '#94A3B8',
+              color: VAR.textoTerciario,
               mb: 0.5,
             }}
           >
@@ -140,7 +140,7 @@ function KpiCard({ label, value, icon, accent, loading, sub }: KpiCardProps) {
             </Typography>
           )}
           {sub && !loading && (
-            <Typography sx={{ fontSize: '0.72rem', color: '#94A3B8', mt: 0.5 }}>
+            <Typography sx={{ fontSize: '0.72rem', color: VAR.textoTerciario, mt: 0.5 }}>
               {sub}
             </Typography>
           )}
@@ -168,13 +168,13 @@ function BalanceBeam({ generado, descontable }: BalanceBeamProps) {
   return (
     <Box sx={{ mt: 3, mb: 1 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: '#DC2626', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: VAR.peligro, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
           IVA Generado
         </Typography>
-        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: VAR.textoSecundario, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
           Equilibrio fiscal
         </Typography>
-        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: '#16A34A', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: VAR.exito, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
           IVA Descontable
         </Typography>
       </Box>
@@ -185,7 +185,7 @@ function BalanceBeam({ generado, descontable }: BalanceBeamProps) {
           position: 'relative',
           height: 28,
           borderRadius: '14px',
-          bgcolor: '#F1F5F9',
+          bgcolor: VAR.fondoSutil,
           overflow: 'hidden',
           display: 'flex',
         }}
@@ -247,20 +247,20 @@ function BalanceBeam({ generado, descontable }: BalanceBeamProps) {
       </Box>
 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-        <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#DC2626' }}>
+        <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: VAR.peligro }}>
           {formatCurrency(generado)}
         </Typography>
         {generado > descontable && (
-          <Typography sx={{ fontSize: '0.72rem', color: '#DC2626', fontWeight: 600 }}>
+          <Typography sx={{ fontSize: '0.72rem', color: VAR.peligro, fontWeight: 600 }}>
             Neto a pagar: {formatCurrency(generado - descontable)}
           </Typography>
         )}
         {descontable >= generado && generado > 0 && (
-          <Typography sx={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: 600 }}>
+          <Typography sx={{ fontSize: '0.72rem', color: VAR.exito, fontWeight: 600 }}>
             Saldo a favor: {formatCurrency(descontable - generado)}
           </Typography>
         )}
-        <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#16A34A' }}>
+        <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: VAR.exito }}>
           {formatCurrency(descontable)}
         </Typography>
       </Box>
@@ -309,10 +309,10 @@ export default function ERPTributacion() {
             <Gavel sx={{ color: '#fff', fontSize: 18 }} />
           </Box>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: '#1E293B' }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: VAR.textoPrincipal }}>
               Motor Tributario
             </Typography>
-            <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>
               ERP · Impuestos, IVA y retenciones — Colombia
             </Typography>
           </Box>
@@ -364,7 +364,7 @@ export default function ERPTributacion() {
                 fontSize: '0.8rem',
                 fontWeight: 600,
                 textTransform: 'none',
-                color: '#64748B',
+                color: VAR.textoSecundario,
                 minHeight: 44,
                 px: 2,
               },
@@ -408,7 +408,7 @@ export default function ERPTributacion() {
             >
               <ReceiptLong sx={{ color: ERP_COLOR, fontSize: 20 }} />
               <Box>
-                <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#94A3B8' }}>
+                <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: VAR.textoTerciario }}>
                   Declaración de IVA
                 </Typography>
                 <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, color: ERP_COLOR, textTransform: 'capitalize' }}>
@@ -468,7 +468,7 @@ export default function ERPTributacion() {
                     fontWeight: 700,
                     textTransform: 'uppercase',
                     letterSpacing: '0.07em',
-                    color: '#94A3B8',
+                    color: VAR.textoTerciario,
                     mb: 0.5,
                   }}
                 >
@@ -483,12 +483,12 @@ export default function ERPTributacion() {
               sx={{
                 p: 2,
                 borderRadius: '12px',
-                bgcolor: '#F8FAFC',
+                bgcolor: VAR.fondoSutil,
                 border: '1px solid #E2E8F0',
                 mb: 3,
               }}
             >
-              <Typography sx={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.7 }}>
+              <Typography sx={{ fontSize: '0.75rem', color: VAR.textoSecundario, lineHeight: 1.7 }}>
                 El <strong>IVA generado</strong> proviene de las facturas emitidas a clientes.
                 El <strong>IVA descontable</strong> proviene de las facturas de proveedores con IVA
                 soportado. La diferencia entre ambos es el <strong>IVA neto a declarar</strong> ante
@@ -505,7 +505,7 @@ export default function ERPTributacion() {
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.07em',
-                color: '#94A3B8',
+                color: VAR.textoTerciario,
                 mb: 1.5,
               }}
             >
@@ -537,7 +537,7 @@ export default function ERPTributacion() {
                     ? (
                         <TableRow>
                           <TableCell colSpan={7} align="center" sx={{ py: 5 }}>
-                            <Typography sx={{ color: '#94A3B8', fontSize: '0.875rem' }}>
+                            <Typography sx={{ color: VAR.textoTerciario, fontSize: '0.875rem' }}>
                               No hay facturas en el período
                             </Typography>
                           </TableCell>
@@ -558,16 +558,16 @@ export default function ERPTributacion() {
                                 {f.cliente_nombre}
                               </Typography>
                             </TableCell>
-                            <TableCell sx={{ color: '#64748B', fontSize: '0.8rem' }}>
+                            <TableCell sx={{ color: VAR.textoSecundario, fontSize: '0.8rem' }}>
                               {f.fecha ? new Date(f.fecha).toLocaleDateString('es-CO') : '—'}
                             </TableCell>
                             <TableCell align="right">
-                              <Typography sx={{ fontSize: '0.875rem', color: '#64748B' }}>
+                              <Typography sx={{ fontSize: '0.875rem', color: VAR.textoSecundario }}>
                                 {formatCurrency(subtotal)}
                               </Typography>
                             </TableCell>
                             <TableCell align="right">
-                              <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, color: '#DC2626' }}>
+                              <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, color: VAR.peligro }}>
                                 {formatCurrency(ivaFact)}
                               </Typography>
                             </TableCell>

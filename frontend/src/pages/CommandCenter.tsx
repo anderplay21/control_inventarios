@@ -6,7 +6,7 @@ import { Layout } from '@/components/layout/Layout'
 import { COMMAND_CENTER_DASHBOARDS } from '@/config/commandCenter'
 import { CommandCenterPortada } from '@/components/commandCenter/CommandCenterPortada'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const CC_COLOR = COLOR_MODULO
 
 export default function CommandCenter() {
@@ -57,10 +57,10 @@ export default function CommandCenter() {
             <Schedule sx={{ fontSize: 36, color: dashboard.color }} />
           </Box>
 
-          <Typography sx={{ fontWeight: 800, fontSize: '1.4rem', color: '#1E293B', letterSpacing: '-0.02em' }}>
+          <Typography sx={{ fontWeight: 800, fontSize: '1.4rem', color: VAR.textoPrincipal, letterSpacing: '-0.02em' }}>
             Próximamente
           </Typography>
-          <Typography sx={{ fontSize: 14, color: '#64748B', textAlign: 'center', maxWidth: 380, lineHeight: 1.7 }}>
+          <Typography sx={{ fontSize: 14, color: VAR.textoSecundario, textAlign: 'center', maxWidth: 380, lineHeight: 1.7 }}>
             El dashboard de <strong>{dashboard.label}</strong> está en construcción.
             Será publicado en cuanto esté disponible.
           </Typography>
@@ -96,7 +96,7 @@ export default function CommandCenter() {
             justifyContent: 'space-between',
             px: 2.5,
             py: 1,
-            bgcolor: '#FFFFFF',
+            bgcolor: VAR.superficie,
             borderBottom: '1px solid #E2E8F0',
             flexShrink: 0,
           }}
@@ -111,7 +111,7 @@ export default function CommandCenter() {
                 boxShadow: `0 0 6px ${alpha(dashboard.color, 0.7)}`,
               }}
             />
-            <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>
+            <Typography sx={{ fontSize: 13, fontWeight: 600, color: VAR.textoSecundario }}>
               {dashboard.label}
             </Typography>
           </Box>
@@ -125,7 +125,7 @@ export default function CommandCenter() {
               alignItems: 'center',
               gap: 0.5,
               fontSize: 12,
-              color: '#94A3B8',
+              color: VAR.textoTerciario,
               textDecoration: 'none',
               px: 1.5,
               py: 0.5,

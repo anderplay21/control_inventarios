@@ -10,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
+import { VAR } from '@/config/marca'
 
 const PRIMARY = '#1A1A1A'
 
@@ -196,10 +197,10 @@ export default function Ubicaciones() {
           <Divider sx={{ my: 0.5 }} />
         </Grid>
         <Grid item xs={12}>
-          <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em', mb: 0.5 }}>
+          <Typography sx={{ fontSize: 12, fontWeight: 700, color: VAR.textoSecundario, textTransform: 'uppercase', letterSpacing: '0.05em', mb: 0.5 }}>
             Alertas de stock mínimo
           </Typography>
-          <Typography sx={{ fontSize: 11.5, color: '#94A3B8', mb: 1.5 }}>
+          <Typography sx={{ fontSize: 11.5, color: VAR.textoTerciario, mb: 1.5 }}>
             El sistema alertará cuando el stock EN_INVENTARIO de un tipo caiga por debajo del mínimo. Deja vacío para no monitorear ese tipo.
           </Typography>
           <Grid container spacing={1}>
@@ -238,7 +239,7 @@ export default function Ubicaciones() {
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <Search sx={{ fontSize: 18, color: '#94A3B8' }} />
+                <Search sx={{ fontSize: 18, color: VAR.textoTerciario }} />
               </InputAdornment>
             ),
           }}
@@ -250,7 +251,7 @@ export default function Ubicaciones() {
           </Button>
         )}
         <Box sx={{ flex: 1 }} />
-        <Typography variant="body2" sx={{ color: '#94A3B8' }}>
+        <Typography variant="body2" sx={{ color: VAR.textoTerciario }}>
           {ubicaciones?.length ?? 0} ubicaciones
         </Typography>
         <Button variant="contained" startIcon={<Add />} onClick={() => setOpenCreate(true)}>
@@ -288,7 +289,7 @@ export default function Ubicaciones() {
                         <IconButton
                           size="small"
                           onClick={() => openEdit(u)}
-                          sx={{ bgcolor: '#FFF', width: 28, height: 28, boxShadow: '0 1px 4px rgba(0,0,0,0.12)', '&:hover': { bgcolor: alpha(PRIMARY, 0.08), color: PRIMARY } }}
+                          sx={{ bgcolor: VAR.superficie, width: 28, height: 28, boxShadow: '0 1px 4px rgba(0,0,0,0.12)', '&:hover': { bgcolor: alpha(PRIMARY, 0.08), color: PRIMARY } }}
                         >
                           <Edit sx={{ fontSize: 15 }} />
                         </IconButton>
@@ -297,7 +298,7 @@ export default function Ubicaciones() {
                         <IconButton
                           size="small"
                           onClick={() => setDeleteTarget(u)}
-                          sx={{ bgcolor: '#FFF', width: 28, height: 28, boxShadow: '0 1px 4px rgba(0,0,0,0.12)', '&:hover': { bgcolor: '#FEF2F2', color: '#DC2626' } }}
+                          sx={{ bgcolor: VAR.superficie, width: 28, height: 28, boxShadow: '0 1px 4px rgba(0,0,0,0.12)', '&:hover': { bgcolor: VAR.peligroSuave, color: VAR.peligro } }}
                         >
                           <DeleteOutline sx={{ fontSize: 15 }} />
                         </IconButton>
@@ -318,7 +319,7 @@ export default function Ubicaciones() {
                           <Typography sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.3, pr: 6 }} noWrap>
                             {u.nombre}
                           </Typography>
-                          <Typography sx={{ fontSize: 11, color: '#94A3B8', fontFamily: 'monospace', mt: 0.25 }}>
+                          <Typography sx={{ fontSize: 11, color: VAR.textoTerciario, fontFamily: 'monospace', mt: 0.25 }}>
                             {u.codigo}
                           </Typography>
                         </Box>
@@ -332,14 +333,14 @@ export default function Ubicaciones() {
                         />
                         {u.ciudad && (
                           <Chip label={u.ciudad} size="small" variant="outlined"
-                            sx={{ fontSize: 10.5, height: 20, color: '#64748B', borderColor: '#E2E8F0' }} />
+                            sx={{ fontSize: 10.5, height: 20, color: VAR.textoSecundario, borderColor: VAR.borde }} />
                         )}
                       </Box>
 
                       {u.capacidad_estibas && (
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                          <LocationOn sx={{ fontSize: 13, color: '#94A3B8' }} />
-                          <Typography sx={{ fontSize: 12, color: '#64748B' }}>
+                          <LocationOn sx={{ fontSize: 13, color: VAR.textoTerciario }} />
+                          <Typography sx={{ fontSize: 12, color: VAR.textoSecundario }}>
                             Cap. {u.capacidad_estibas.toLocaleString('es-CO')} estibas
                           </Typography>
                         </Box>
@@ -502,9 +503,9 @@ export default function Ubicaciones() {
       <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Eliminar ubicación</DialogTitle>
         <DialogContent>
-          <Typography sx={{ color: '#64748B', fontSize: 14 }}>
+          <Typography sx={{ color: VAR.textoSecundario, fontSize: 14 }}>
             ¿Estás seguro de que quieres eliminar{' '}
-            <strong style={{ color: '#1E293B' }}>{deleteTarget?.nombre}</strong>?
+            <strong style={{ color: VAR.textoPrincipal }}>{deleteTarget?.nombre}</strong>?
             <br /><br />
             Esta acción la desactivará del sistema. Las estibas que tengan
             esta ubicación asignada no se verán afectadas.

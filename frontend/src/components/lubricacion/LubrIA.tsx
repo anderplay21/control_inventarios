@@ -16,7 +16,7 @@ import {
   AddCommentOutlined, AttachFileRounded, ScienceOutlined, SendRounded,
 } from '@mui/icons-material'
 import { create } from 'zustand'
-import { ACENTO, PALETA } from '@/config/marca'
+import { ACENTO, PALETA, VAR } from '@/config/marca'
 import { tittanbotApi } from '@/api/tittanbot'
 import { Burbuja, type Mensaje } from '@/components/tittanbot/TittanBot'
 import { mensajeDeError } from '@/utils/errorApi'
@@ -145,7 +145,7 @@ export function LubrIA() {
           placeholder="Escriba o pegue los resultados del laboratorio…"
           onChange={e => setTexto(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar() } }}
-          sx={{ px: 1.5, py: 1, borderRadius: 2, bgcolor: '#F3F4F6', fontSize: 14 }} />
+          sx={{ px: 1.5, py: 1, borderRadius: 2, bgcolor: VAR.fondoSutil, fontSize: 14 }} />
         <IconButton color="primary" onClick={() => enviar()} disabled={!texto.trim() || ocupado} aria-label="Enviar">
           <SendRounded />
         </IconButton>

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { apiClient as api } from '@/api/client'
 import { mensajeDeError } from '@/utils/errorApi'
 import type { MarcaNeu, DimensionNeu, ReferenciaNeu, ReferenciaDimension } from './CatalogoLlantas'
+import { VAR } from '@/config/marca'
 
 export interface SeleccionCatalogo {
   marca_id: string
@@ -187,7 +188,7 @@ export function SelectorCatalogoLlanta({
             </Typography>
             <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
               <TextField size="small" type="number" label="Profundidad inicial (mm) *" value={profNueva}
-                onChange={e => setProfNueva(e.target.value)} sx={{ width: 230, bgcolor: '#FFFFFF' }}
+                onChange={e => setProfNueva(e.target.value)} sx={{ width: 230, bgcolor: VAR.superficie }}
                 inputProps={{ min: 0, step: 0.1 }} />
               <Button variant="contained" size="small" disabled={!(Number(profNueva) > 0) || configurar.isPending}
                 onClick={() => configurar.mutate()} sx={{ bgcolor: color, textTransform: 'none', whiteSpace: 'nowrap' }}>

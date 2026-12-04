@@ -8,6 +8,7 @@ import { Add as AddIcon, DeleteForever, Straighten } from '@mui/icons-material'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { apiClient as api } from '@/api/client'
+import { VAR } from '@/config/marca'
 
 export interface MarcaNeu { id: number; nombre: string; ambito: string }
 export interface DimensionNeu { id: number; nombre: string; ambito: string }
@@ -130,7 +131,7 @@ export function CatalogoLlantas({ ambito, color, colorDark }: { ambito: 'LLANTA'
 
       {/* Marcas */}
       <Grid size={{ xs: 12, md: 6 }}>
-        <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+        <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
           <CardContent>
             <Typography fontWeight={700} mb={1.5}>Marcas ({marcas.length})</Typography>
             <Stack direction="row" gap={1} mb={1.5}>
@@ -150,7 +151,7 @@ export function CatalogoLlantas({ ambito, color, colorDark }: { ambito: 'LLANTA'
 
       {/* Dimensiones */}
       <Grid size={{ xs: 12, md: 6 }}>
-        <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+        <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
           <CardContent>
             <Typography fontWeight={700} mb={1.5}>Dimensiones ({dimensiones.length})</Typography>
             <Stack direction="row" gap={1} mb={1.5}>
@@ -170,7 +171,7 @@ export function CatalogoLlantas({ ambito, color, colorDark }: { ambito: 'LLANTA'
 
       {/* Referencias por marca */}
       <Grid size={{ xs: 12, md: 5 }}>
-        <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+        <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
           <CardContent>
             <Typography fontWeight={700} mb={0.5}>Referencias ({referencias.length})</Typography>
             <Typography fontSize={11.5} color="text.secondary" mb={1.5}>Cada referencia pertenece a una marca</Typography>
@@ -195,7 +196,7 @@ export function CatalogoLlantas({ ambito, color, colorDark }: { ambito: 'LLANTA'
                   {referencias.map(r => (
                     <TableRow key={r.id} hover selected={refSel?.id === r.id} sx={{ cursor: 'pointer' }} onClick={() => setRefSel(r)}>
                       <TableCell sx={{ fontWeight: 600, fontSize: 12.5 }}>{r.nombre}</TableCell>
-                      <TableCell sx={{ fontSize: 11.5, color: '#64748B' }}>{r.marca_nombre}</TableCell>
+                      <TableCell sx={{ fontSize: 11.5, color: VAR.textoSecundario }}>{r.marca_nombre}</TableCell>
                       <TableCell sx={{ fontSize: 11 }}>{r.tipo_uso ?? '—'}</TableCell>
                       <TableCell align="right">
                         <IconButton size="small" color="error" onClick={e => { e.stopPropagation(); mutRefDel.mutate(r.id) }}>
@@ -218,7 +219,7 @@ export function CatalogoLlantas({ ambito, color, colorDark }: { ambito: 'LLANTA'
 
       {/* Profundidad por dimensión de la referencia elegida */}
       <Grid size={{ xs: 12, md: 7 }}>
-        <Card sx={{ bgcolor: '#FFFFFF', height: '100%' }}>
+        <Card sx={{ bgcolor: VAR.superficie, height: '100%' }}>
           <CardContent>
             <Stack direction="row" alignItems="center" gap={1} mb={0.5}>
               <Straighten sx={{ color: colorDark, fontSize: 20 }} />

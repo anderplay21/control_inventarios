@@ -17,7 +17,7 @@ import { useQuery } from '@tanstack/react-query'
 import QRCode from 'qrcode'
 import { apiClient } from '@/api/client'
 import { useAuthStore } from '@/store/authStore'
-import { ACENTO } from '@/config/marca'
+import { ACENTO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 
 interface VersionApp {
@@ -128,7 +128,7 @@ export function PanelAppMovil({ app = 'cmms' }: { app?: AppMovilId }) {
               startIcon={descargando || isLoading ? <CircularProgress size={20} color="inherit" /> : <Download />}
               sx={{
                 minHeight: 56, borderRadius: 3, fontSize: '1.05rem', fontWeight: 700, textTransform: 'none',
-                bgcolor: '#fff', color: ACENTO.profundo, boxShadow: '0 6px 20px rgba(0,0,0,.18)',
+                bgcolor: VAR.superficie, color: ACENTO.profundo, boxShadow: '0 6px 20px rgba(0,0,0,.18)',
                 '&:hover': { bgcolor: '#F1F5FF' },
                 '&.Mui-disabled': { bgcolor: 'rgba(255,255,255,.22)', color: 'rgba(255,255,255,.9)' },
               }}>
@@ -155,7 +155,7 @@ export function PanelAppMovil({ app = 'cmms' }: { app?: AppMovilId }) {
           {qr && (
             <Stack alignItems="center" spacing={1} sx={{ flexShrink: 0 }}>
               <Box component="img" src={qr} alt="Código QR para abrir la descarga en el teléfono"
-                sx={{ width: 168, height: 168, borderRadius: 3, p: 1, bgcolor: '#fff' }} />
+                sx={{ width: 168, height: 168, borderRadius: 3, p: 1, bgcolor: VAR.superficie }} />
               <Typography variant="caption" sx={{ opacity: .9, textAlign: 'center', maxWidth: 180 }}>
                 Escanéelo con el teléfono para descargar ahí
               </Typography>

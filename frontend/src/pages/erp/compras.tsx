@@ -19,7 +19,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { apiClient } from '@/api/client'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 
 export const ERP_COLOR = COLOR_MODULO
@@ -213,9 +213,9 @@ export function ListadoCompras({ tipo, onNuevo }: { tipo: TipoDoc; onNuevo?: Rea
               {(lista.data?.filas ?? []).map(f => (
                 <TableRow key={f.id} hover sx={{ cursor: 'pointer' }} onClick={() => abrir(f.id)} data-prueba="fila-compra">
                   <TableCell sx={{ fontWeight: 600 }}>{f.numero_proveedor}
-                    {f.numero_interno && tipo === 'FACTURA' && <Typography variant="caption" sx={{ display: 'block', color: '#64748B' }}>{f.numero_interno}{f.origen === 'XML' ? ' · XML' : ''}</Typography>}
+                    {f.numero_interno && tipo === 'FACTURA' && <Typography variant="caption" sx={{ display: 'block', color: VAR.textoSecundario }}>{f.numero_interno}{f.origen === 'XML' ? ' · XML' : ''}</Typography>}
                   </TableCell>
-                  <TableCell>{f.proveedor_nombre}{f.proveedor_nit && <Typography variant="caption" sx={{ display: 'block', color: '#64748B' }}>{f.proveedor_nit}</Typography>}</TableCell>
+                  <TableCell>{f.proveedor_nombre}{f.proveedor_nit && <Typography variant="caption" sx={{ display: 'block', color: VAR.textoSecundario }}>{f.proveedor_nit}</Typography>}</TableCell>
                   <TableCell>{f.fecha}</TableCell>
                   <TableCell sx={{ color: f.vencida ? '#DC2626' : undefined }}>{f.fecha_vencimiento}</TableCell>
                   <TableCell><ChipEstado estado={f.estado} vencida={f.vencida} /></TableCell>
@@ -224,7 +224,7 @@ export function ListadoCompras({ tipo, onNuevo }: { tipo: TipoDoc; onNuevo?: Rea
                 </TableRow>
               ))}
               {lista.data && lista.data.filas.length === 0 && (
-                <TableRow><TableCell colSpan={7} align="center" sx={{ color: '#64748B', py: 4 }}>
+                <TableRow><TableCell colSpan={7} align="center" sx={{ color: VAR.textoSecundario, py: 4 }}>
                   {hayFiltros ? (<Stack alignItems="center" spacing={1}><span>No hay documentos con esos criterios.</span>
                     <Button size="small" startIcon={<FilterAltOff />} onClick={limpiar}>Limpiar filtros</Button></Stack>)
                     : (tipo === 'FACTURA' ? 'Todavía no hay facturas de compra.' : 'Todavía no hay documentos soporte.')}
@@ -268,7 +268,7 @@ export function DetalleCompra({ id, tipo, onClose }: { id: number; tipo: TipoDoc
   const vigente = d && d.estado !== 'ANULADA'
   const conMovimientos = !!d && (d.pagos.some(p => p.estado === 'PROCESADO') || d.notas_compra.some(n => n.estado === 'VIGENTE'))
   return (
-    <Drawer anchor="right" open onClose={onClose} PaperProps={{ sx: { width: { xs: '100%', md: 720 }, bgcolor: '#fff', color: 'text.primary', backgroundImage: 'none' } }}>
+    <Drawer anchor="right" open onClose={onClose} PaperProps={{ sx: { width: { xs: '100%', md: 720 }, bgcolor: VAR.superficie, color: 'text.primary', backgroundImage: 'none' } }}>
       {det.isError && <Alert severity="error" sx={{ m: 2 }}>{textoError(det.error, 'No se pudo cargar el documento')}</Alert>}
       {!d ? (!det.isError && <LinearProgress />) : (
         <Box sx={{ p: 3 }}>
@@ -278,7 +278,7 @@ export function DetalleCompra({ id, tipo, onClose }: { id: number; tipo: TipoDoc
             {soporte && <Chip size="small" label="Por transmitir" variant="outlined" />}
             <IconButton sx={{ ml: 'auto' }} onClick={onClose} aria-label="Cerrar"><Close /></IconButton>
           </Box>
-          <Typography variant="body2" sx={{ color: '#64748B' }}>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
             {d.proveedor_nombre}{d.proveedor_nit ? ` · ${d.proveedor_nit}` : ''} · {d.fecha} · vence {d.fecha_vencimiento}
             {d.numero_interno ? ` · ${d.numero_interno}` : ''}{d.origen === 'XML' ? ' · importada de XML' : ''}
           </Typography>
@@ -305,7 +305,7 @@ export function DetalleCompra({ id, tipo, onClose }: { id: number; tipo: TipoDoc
               ['Comprobante contable', d.comprobante_numero], ['Resolución', d.resolucion],
               [soporte ? 'CUDS' : 'CUFE', d.cufe], ['Concepto', d.concepto]] as const).filter(([, v]) => v).map(([t, v]) => (
               <Grid item xs={t === 'CUDS' || t === 'CUFE' || t === 'Resolución' ? 12 : 6} key={t}>
-                <Typography variant="caption" sx={{ color: '#64748B' }}>{t}</Typography>
+                <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>{t}</Typography>
                 <Typography variant="body2" sx={{ wordBreak: 'break-all' }}>{v}</Typography>
               </Grid>
             ))}
@@ -317,9 +317,9 @@ export function DetalleCompra({ id, tipo, onClose }: { id: number; tipo: TipoDoc
                 <TableCell align="right">Subtotal</TableCell><TableCell align="right">Impuesto</TableCell></TableRow></TableHead>
               <TableBody>{d.lineas.map(l => (
                 <TableRow key={l.id}>
-                  <TableCell>{l.descripcion}<Typography variant="caption" sx={{ display: 'block', color: '#64748B' }}>{TIPOS_LINEA[l.tipo_linea]}{l.concepto_retencion ? ` · ${l.concepto_retencion}` : ''}</Typography></TableCell>
+                  <TableCell>{l.descripcion}<Typography variant="caption" sx={{ display: 'block', color: VAR.textoSecundario }}>{TIPOS_LINEA[l.tipo_linea]}{l.concepto_retencion ? ` · ${l.concepto_retencion}` : ''}</Typography></TableCell>
                   <TableCell>{l.cuenta ?? '—'}</TableCell>
-                  <TableCell align="right">{Number(l.cantidad)}{Number(l.devuelto) ? <Typography variant="caption" sx={{ display: 'block', color: '#B45309' }}>devuelto {Number(l.devuelto)}</Typography> : null}</TableCell>
+                  <TableCell align="right">{Number(l.cantidad)}{Number(l.devuelto) ? <Typography variant="caption" sx={{ display: 'block', color: VAR.alertaTexto }}>devuelto {Number(l.devuelto)}</Typography> : null}</TableCell>
                   <TableCell align="right">{plata(l.subtotal, mon)}</TableCell>
                   <TableCell align="right">{Number(l.valor_impuesto) ? plata(l.valor_impuesto, mon) : '—'}</TableCell>
                 </TableRow>))}</TableBody>
@@ -341,9 +341,9 @@ export function DetalleCompra({ id, tipo, onClose }: { id: number; tipo: TipoDoc
           {d.notas_compra.length > 0 && <Seccion titulo="Notas">
             <Table size="small"><TableBody>{d.notas_compra.map(n => (
               <TableRow key={n.id} sx={{ textDecoration: n.estado === 'ANULADA' ? 'line-through' : undefined }}>
-                <TableCell>{NOMBRE_NOTA[n.tipo]} {n.numero_proveedor}<Typography variant="caption" sx={{ display: 'block', color: '#64748B' }}>{n.fecha} · {n.comprobante_numero}{n.motivo ? ` · ${n.motivo}` : ''}</Typography></TableCell>
+                <TableCell>{NOMBRE_NOTA[n.tipo]} {n.numero_proveedor}<Typography variant="caption" sx={{ display: 'block', color: VAR.textoSecundario }}>{n.fecha} · {n.comprobante_numero}{n.motivo ? ` · ${n.motivo}` : ''}</Typography></TableCell>
                 <TableCell align="right">{n.tipo === 'DEBITO' ? '+' : '−'}{plata(n.valor_neto, mon)}
-                  {n.saldo_a_favor_egreso_id && <Typography variant="caption" sx={{ display: 'block', color: '#B45309' }}>saldo a favor {plata(Number(n.valor_neto) - Number(n.valor_aplicado), mon)}</Typography>}</TableCell>
+                  {n.saldo_a_favor_egreso_id && <Typography variant="caption" sx={{ display: 'block', color: VAR.alertaTexto }}>saldo a favor {plata(Number(n.valor_neto) - Number(n.valor_aplicado), mon)}</Typography>}</TableCell>
                 <TableCell>
                   {soporte && n.tipo === 'AJUSTE_DS' && <IconButton size="small" aria-label="PDF de la nota" onClick={() => abrirPdf(`${API}/${id}/pdf?nota_id=${n.id}`, n.numero_proveedor ?? 'nota', 'descargar')}><PictureAsPdf fontSize="small" /></IconButton>}
                   {permisos.registrar && n.estado === 'VIGENTE' && <Button size="small" color="warning" onClick={() => setAnularNota(n)}>Anular</Button>}
@@ -351,7 +351,7 @@ export function DetalleCompra({ id, tipo, onClose }: { id: number; tipo: TipoDoc
               </TableRow>))}</TableBody></Table>
           </Seccion>}
           <Seccion titulo="Pagos">
-            {d.pagos.length === 0 ? <Typography variant="body2" sx={{ color: '#64748B' }}>Sin pagos. Se pagan desde Gastos · Pagos.</Typography> : (
+            {d.pagos.length === 0 ? <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>Sin pagos. Se pagan desde Gastos · Pagos.</Typography> : (
               <Table size="small"><TableBody>{d.pagos.map(p => (
                 <TableRow key={p.pago_id} sx={{ textDecoration: p.estado === 'ANULADO' ? 'line-through' : undefined }}>
                   <TableCell>{p.fecha}</TableCell>
@@ -481,7 +481,7 @@ function DialogoNota({ detalle, tipo, api, onClose, onGuardado }: {
             </Grid>
           </Grid>
         )}
-        {credito && <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mt: 1 }}>
+        {credito && <Typography variant="caption" sx={{ color: VAR.textoSecundario, display: 'block', mt: 1 }}>
           Las retenciones de la factura se reversan en proporción. Si la factura ya está pagada, lo que exceda su saldo queda a favor del proveedor.</Typography>}
       </DialogContent>
       <DialogActions>
@@ -666,9 +666,9 @@ export function FormularioCompra({ tipo, onClose, onGuardado }: { tipo: TipoDoc;
 
           <Seccion titulo="Retenciones" accion={<Button size="small" startIcon={<Calculate />} disabled={!proveedor || subtotal <= 0} onClick={sugerir}>Calcular sugeridas</Button>}>
             {retenciones === null
-              ? <Typography variant="body2" sx={{ color: '#64748B' }}>Se calculan al guardar con las reglas vigentes (por concepto de cada línea). Use «Calcular sugeridas» para verlas y editarlas.</Typography>
+              ? <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>Se calculan al guardar con las reglas vigentes (por concepto de cada línea). Use «Calcular sugeridas» para verlas y editarlas.</Typography>
               : <>
-                {retenciones.length === 0 && <Typography variant="body2" sx={{ color: '#64748B' }}>Sin retenciones.</Typography>}
+                {retenciones.length === 0 && <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>Sin retenciones.</Typography>}
                 {retenciones.map((r, i) => (
                   <Grid container spacing={1} key={i} sx={{ mb: 1 }} alignItems="center">
                     <Grid item xs={12} md={2.5}>
@@ -686,7 +686,7 @@ export function FormularioCompra({ tipo, onClose, onGuardado }: { tipo: TipoDoc;
                     <Grid item xs={4} md={1.5}><Typography variant="body2" sx={{ textAlign: 'right' }}>{plata(valorRet(r), moneda)}</Typography></Grid>
                     <Grid item xs={8} md={1.5}>{permisos.asumidas && <FormControlLabel label="Asumida" control={<Checkbox size="small" checked={r.asumida} onChange={e => setRetenciones(p => p!.map((x, j) => j === i ? { ...x, asumida: e.target.checked } : x))} />} />}</Grid>
                     <Grid item xs={4} md={1}><IconButton aria-label="Quitar retención" onClick={() => setRetenciones(p => p!.filter((_, j) => j !== i))}><Delete /></IconButton></Grid>
-                    {r.motivo && <Grid item xs={12}><Typography variant="caption" sx={{ color: '#64748B' }}>{r.motivo}</Typography></Grid>}
+                    {r.motivo && <Grid item xs={12}><Typography variant="caption" sx={{ color: VAR.textoSecundario }}>{r.motivo}</Typography></Grid>}
                   </Grid>
                 ))}
                 <Button size="small" startIcon={<Add />} onClick={() => setRetenciones(p => [...(p ?? []), { tipo: 'RETEFUENTE', concepto: '', base: String(subtotal), porcentaje: '', asumida: false }])}>Agregar retención</Button>
@@ -696,7 +696,7 @@ export function FormularioCompra({ tipo, onClose, onGuardado }: { tipo: TipoDoc;
           <Box sx={{ mt: 3, ml: 'auto', maxWidth: 360 }}>
             {([['Subtotal', subtotal], ['Impuestos', impuesto], ...(retenciones !== null ? [['Retenciones', -totalRet]] : []), ['Neto a pagar', neto]] as [string, number][]).map(([t, v]) => (
               <Box key={t} sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: t === 'Neto a pagar' ? 700 : 400 }}><span>{t}</span><span>{plata(v, moneda)}</span></Box>))}
-            {retenciones === null && <Typography variant="caption" sx={{ color: '#64748B' }}>Sin contar las retenciones sugeridas.</Typography>}
+            {retenciones === null && <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>Sin contar las retenciones sugeridas.</Typography>}
           </Box>
           <TextField fullWidth multiline minRows={2} label="Notas internas" value={notas} onChange={e => setNotas(e.target.value)} sx={{ mt: 2 }} />
         </Box>
@@ -779,7 +779,7 @@ export function ImportarXML({ onClose, onGuardado }: { onClose: () => void; onGu
           {previa ? 'Cargar otro archivo' : 'Elegir XML o ZIP del proveedor'}
           <input hidden type="file" accept=".xml,.zip" data-prueba="archivo-xml" onChange={e => { const f = e.target.files?.[0]; if (f) cargar(f); e.target.value = '' }} />
         </Button>
-        <Typography variant="caption" sx={{ ml: 1, color: '#64748B' }}>Hasta 5 MB. No se guarda nada hasta confirmar.</Typography>
+        <Typography variant="caption" sx={{ ml: 1, color: VAR.textoSecundario }}>Hasta 5 MB. No se guarda nada hasta confirmar.</Typography>
         {cargando && <LinearProgress sx={{ mt: 2 }} />}
         {previa && (
           <Box sx={{ mt: 2 }}>
@@ -788,7 +788,7 @@ export function ImportarXML({ onClose, onGuardado }: { onClose: () => void; onGu
               {([['Proveedor', `${previa.proveedor.razon_social} · ${previa.proveedor.numero_identificacion}`], ['Número', previa.numero],
                 ['Fecha', previa.fecha], ['Vence', previa.fecha_vencimiento], ['Moneda', previa.moneda], ['CUFE', previa.cufe]] as const).map(([t, v]) => (
                 <Grid item xs={t === 'CUFE' ? 12 : 6} md={t === 'CUFE' ? 12 : 4} key={t}>
-                  <Typography variant="caption" sx={{ color: '#64748B' }}>{t}</Typography>
+                  <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>{t}</Typography>
                   <Typography variant="body2" sx={{ wordBreak: 'break-all' }}>{v ?? '—'}</Typography>
                 </Grid>))}
             </Grid>
@@ -820,7 +820,7 @@ export function ImportarXML({ onClose, onGuardado }: { onClose: () => void; onGu
             <Box sx={{ mt: 2, ml: 'auto', maxWidth: 340 }}>
               {([['Subtotal', previa.subtotal], ['Impuestos', previa.impuestos], ['Total', previa.total]] as const).map(([t, v]) => (
                 <Box key={t} sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: t === 'Total' ? 700 : 400 }}><span>{t}</span><span>{plata(v, previa.moneda)}</span></Box>))}
-              {previa.retenciones.length > 0 && <Typography variant="caption" sx={{ color: '#64748B' }}>
+              {previa.retenciones.length > 0 && <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>
                 El XML trae {previa.retenciones.length} retención(es); se registran tal cual.</Typography>}
             </Box>
           </Box>

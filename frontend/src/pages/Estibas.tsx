@@ -23,6 +23,7 @@ import { es } from 'date-fns/locale'
 import toast from 'react-hot-toast'
 
 import { mensajeDeError } from '@/utils/errorApi'
+import { VAR } from '@/config/marca'
 const ESTADOS = [
   'DISPONIBLE', 'EN_INVENTARIO', 'EN_TRANSITO', 'CARGADA',
   'EN_CLIENTE', 'PENDIENTE_RETORNO', 'EN_REPARACION', 'DANADA', 'FALTANTE', 'BAJA',
@@ -181,7 +182,7 @@ function StockMinimoTab() {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 700 }}>Configuración de Stock Mínimo</Typography>
-          <Typography variant="body2" sx={{ color: '#64748B' }}>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
             El sistema genera una alerta cuando el stock EN_INVENTARIO de un tipo en una bodega cae por debajo del mínimo configurado.
           </Typography>
         </Box>
@@ -214,7 +215,7 @@ function StockMinimoTab() {
                 ))
               ) : (configs as any[]).length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ py: 5, color: '#94A3B8' }}>
+                  <TableCell colSpan={6} align="center" sx={{ py: 5, color: VAR.textoTerciario }}>
                     <Tune sx={{ fontSize: 32, mb: 1, opacity: 0.3, display: 'block', mx: 'auto' }} />
                     Sin configuraciones — agrega una regla para empezar a monitorear
                   </TableCell>
@@ -243,13 +244,13 @@ function StockMinimoTab() {
                       </TableCell>
                       <TableCell align="center">
                         {!c.activo ? (
-                          <Chip label="Inactivo" size="small" sx={{ bgcolor: '#F1F5F9', color: '#64748B', fontSize: 11 }} />
+                          <Chip label="Inactivo" size="small" sx={{ bgcolor: VAR.fondoSutil, color: VAR.textoSecundario, fontSize: 11 }} />
                         ) : bajo ? (
                           <Chip icon={<WarningAmber sx={{ fontSize: 14 }} />} label="Bajo mínimo" size="small"
                             sx={{ bgcolor: '#FFF7ED', color: '#C2410C', border: '1px solid #FED7AA', fontSize: 11 }} />
                         ) : (
                           <Chip icon={<CheckCircle sx={{ fontSize: 14 }} />} label="OK" size="small"
-                            sx={{ bgcolor: '#F0FDF4', color: '#16A34A', border: '1px solid #BBF7D0', fontSize: 11 }} />
+                            sx={{ bgcolor: VAR.exitoSuave, color: VAR.exito, border: '1px solid #BBF7D0', fontSize: 11 }} />
                         )}
                       </TableCell>
                       <TableCell align="right">
@@ -262,7 +263,7 @@ function StockMinimoTab() {
                           <IconButton
                             size="small"
                             onClick={() => deleteMut.mutate(c.id)}
-                            sx={{ color: '#EF4444' }}
+                            sx={{ color: VAR.peligro }}
                           >
                             <Delete fontSize="small" />
                           </IconButton>
@@ -550,7 +551,7 @@ export default function Estibas() {
           onKeyDown={e => e.key === 'Enter' && handleSearch()}
           sx={{ width: { xs: '100%', sm: 340 } }}
           InputProps={{
-            startAdornment: <InputAdornment position="start"><Search sx={{ color: '#94A3B8', fontSize: 18 }} /></InputAdornment>,
+            startAdornment: <InputAdornment position="start"><Search sx={{ color: VAR.textoTerciario, fontSize: 18 }} /></InputAdornment>,
           }}
         />
         <Button variant="contained" onClick={handleSearch} sx={{ minWidth: 90 }}>
@@ -600,7 +601,7 @@ export default function Estibas() {
               <Typography sx={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.2 }}>
                 Cargue Masivo
               </Typography>
-              <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>
+              <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>
                 Importar desde Excel (.xlsx)
               </Typography>
             </Box>
@@ -617,7 +618,7 @@ export default function Estibas() {
               <Typography sx={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.2 }}>
                 Creación Masiva
               </Typography>
-              <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>
+              <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>
                 Rango de códigos consecutivos
               </Typography>
             </Box>
@@ -689,7 +690,7 @@ export default function Estibas() {
                     ))
                   ) : (data?.items ?? []).length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} align="center" sx={{ py: 6, color: '#94A3B8' }}>
+                      <TableCell colSpan={8} align="center" sx={{ py: 6, color: VAR.textoTerciario }}>
                         <ViewModule sx={{ fontSize: 36, mb: 1, opacity: 0.3, display: 'block', mx: 'auto' }} />
                         No se encontraron estibas
                       </TableCell>
@@ -741,7 +742,7 @@ export default function Estibas() {
                               <IconButton
                                 size="small"
                                 onClick={() => setDeleteTarget({ id: estiba.id, codigo: estiba.codigo_interno })}
-                                sx={{ color: '#EF4444', '&:hover': { bgcolor: 'rgba(239,68,68,0.08)' } }}
+                                sx={{ color: VAR.peligro, '&:hover': { bgcolor: 'rgba(239,68,68,0.08)' } }}
                               >
                                 <Delete fontSize="small" />
                               </IconButton>
@@ -899,7 +900,7 @@ export default function Estibas() {
       <Dialog open={openMasivo} onClose={() => { if (!masivaMutation.isPending) { setOpenMasivo(false); resetMasivo() } }} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>
           Creación Masiva de Estibas
-          <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 400, mt: 0.25 }}>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontWeight: 400, mt: 0.25 }}>
             Define el rango de códigos y la bodega de ingreso
           </Typography>
         </DialogTitle>
@@ -908,7 +909,7 @@ export default function Estibas() {
 
             {/* Rango de códigos */}
             <Grid item xs={12}>
-              <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#475569', mb: 1, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <Typography sx={{ fontSize: 12, fontWeight: 700, color: VAR.textoSecundario, mb: 1, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Rango de códigos
               </Typography>
             </Grid>
@@ -947,7 +948,7 @@ export default function Estibas() {
                   <Typography sx={{ fontSize: 12, fontWeight: 700, color: PRIMARY, mb: 0.5 }}>
                     {masivoPreview.length} estibas a crear
                   </Typography>
-                  <Typography sx={{ fontSize: 11.5, color: '#475569', fontFamily: 'monospace' }}>
+                  <Typography sx={{ fontSize: 11.5, color: VAR.textoSecundario, fontFamily: 'monospace' }}>
                     {masivoPreview[0]} … {masivoPreview[masivoPreview.length - 1]}
                   </Typography>
                 </Box>
@@ -958,7 +959,7 @@ export default function Estibas() {
 
             {/* Configuración de la bodega */}
             <Grid item xs={12}>
-              <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#475569', mb: 0, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <Typography sx={{ fontSize: 12, fontWeight: 700, color: VAR.textoSecundario, mb: 0, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Bodega y configuración
               </Typography>
             </Grid>
@@ -1089,7 +1090,7 @@ export default function Estibas() {
 
       {/* ── Diálogo: Confirmar eliminación ───────────────────────────────── */}
       <Dialog open={Boolean(deleteTarget)} onClose={() => !deleteMutation.isPending && setDeleteTarget(null)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700, color: '#EF4444' }}>
+        <DialogTitle sx={{ fontWeight: 700, color: VAR.peligro }}>
           Eliminar estiba
         </DialogTitle>
         <DialogContent>
@@ -1097,7 +1098,7 @@ export default function Estibas() {
             ¿Estás seguro que deseas eliminar la estiba{' '}
             <strong>{deleteTarget?.codigo}</strong>?
           </Typography>
-          <Typography sx={{ mt: 1, fontSize: 13, color: '#64748B' }}>
+          <Typography sx={{ mt: 1, fontSize: 13, color: VAR.textoSecundario }}>
             Esta acción no se puede deshacer.
           </Typography>
         </DialogContent>
@@ -1131,12 +1132,12 @@ export default function Estibas() {
                 alt={`QR ${qrTarget.codigo}`}
                 sx={{ width: 220, height: 220, display: 'block' }}
               />
-              <Typography sx={{ mt: 1.5, fontSize: 13, color: '#64748B', fontFamily: 'monospace', fontWeight: 700 }}>
+              <Typography sx={{ mt: 1.5, fontSize: 13, color: VAR.textoSecundario, fontFamily: 'monospace', fontWeight: 700 }}>
                 {qrTarget.codigo}
               </Typography>
             </>
           ) : (
-            <Typography sx={{ color: '#94A3B8', my: 3 }}>Sin QR generado</Typography>
+            <Typography sx={{ color: VAR.textoTerciario, my: 3 }}>Sin QR generado</Typography>
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2, justifyContent: 'center', gap: 1 }}>

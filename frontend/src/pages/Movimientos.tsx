@@ -23,6 +23,7 @@ import { StatusChip } from '@/components/common/StatusChip'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import toast from 'react-hot-toast'
+import { VAR } from '@/config/marca'
 
 const PRIMARY = '#1A1A1A'
 const PURPLE  = '#8B5CF6'
@@ -510,7 +511,7 @@ export default function Movimientos() {
 
       {/* Toolbar */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2.5, alignItems: 'center' }}>
-        <Typography variant="body2" sx={{ color: '#64748B' }}>
+        <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
           Registro de todos los movimientos de estibas
         </Typography>
         <ButtonGroup variant="contained" disableElevation>
@@ -528,7 +529,7 @@ export default function Movimientos() {
             <UploadFile sx={{ fontSize: 18, mr: 1.5, color: PRIMARY }} />
             <Box>
               <Typography sx={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.2 }}>Cargue Masivo</Typography>
-              <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>Importar desde Excel</Typography>
+              <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>Importar desde Excel</Typography>
             </Box>
           </MenuItem>
           <Divider sx={{ my: 0.5 }} />
@@ -536,7 +537,7 @@ export default function Movimientos() {
             <QrCodeScanner sx={{ fontSize: 18, mr: 1.5, color: PURPLE }} />
             <Box>
               <Typography sx={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.2 }}>Movimientos Masivos</Typography>
-              <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>Cámara · escáner · manual</Typography>
+              <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>Cámara · escáner · manual</Typography>
             </Box>
           </MenuItem>
         </Menu>
@@ -634,9 +635,9 @@ export default function Movimientos() {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                     <Chip label={manifiestoFormSel.estado} size="small" sx={{ height: 20, fontSize: 10, bgcolor: alpha(ESTADO_MAN_COLOR[manifiestoFormSel.estado] ?? '#64748B', 0.15), color: ESTADO_MAN_COLOR[manifiestoFormSel.estado] ?? '#64748B', fontWeight: 700 }} />
                     <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#1E40AF' }}>{manifiestoFormSel.numero}</Typography>
-                    {manifiestoFormSel.cliente_nombre && <Typography sx={{ fontSize: 12, color: '#64748B' }}>· {manifiestoFormSel.cliente_nombre}</Typography>}
+                    {manifiestoFormSel.cliente_nombre && <Typography sx={{ fontSize: 12, color: VAR.textoSecundario }}>· {manifiestoFormSel.cliente_nombre}</Typography>}
                   </Box>
-                  <Typography sx={{ fontSize: 11.5, color: '#475569' }}>
+                  <Typography sx={{ fontSize: 11.5, color: VAR.textoSecundario }}>
                     {form.tipo === 'CARGA'
                       ? 'Las estibas quedarán EN TRÁNSITO vinculadas a este manifiesto y al vehículo asignado.'
                       : form.tipo === 'DESCARGA'
@@ -657,7 +658,7 @@ export default function Movimientos() {
                     <Typography sx={{ fontSize:12.5, fontWeight:700, color:'#1E40AF' }}>
                       Ubicación temporal: vehículo del manifiesto
                     </Typography>
-                    <Typography sx={{ fontSize:11.5, color:'#475569' }}>
+                    <Typography sx={{ fontSize:11.5, color:VAR.textoSecundario }}>
                       La estiba no tiene bodega asignada mientras viaja. La ubicación se actualizará al registrar la DESCARGA en destino.
                     </Typography>
                   </Box>
@@ -693,13 +694,13 @@ export default function Movimientos() {
                 <Box sx={{ borderTop: '1.5px solid', borderColor: alpha('#EF4444', 0.25), pt: 2, mt: 0.5 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Warning sx={{ fontSize: 17, color: '#EF4444' }} />
-                      <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: '#EF4444' }}>
+                      <Warning sx={{ fontSize: 17, color: VAR.peligro }} />
+                      <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: VAR.peligro }}>
                         Daños de la estiba
                       </Typography>
                       {(eventosDano as any[]).length > 0 && (
                         <Chip label={(eventosDano as any[]).length} size="small"
-                          sx={{ height: 18, fontSize: 11, bgcolor: alpha('#EF4444', 0.12), color: '#EF4444', fontWeight: 700 }} />
+                          sx={{ height: 18, fontSize: 11, bgcolor: alpha('#EF4444', 0.12), color: VAR.peligro, fontWeight: 700 }} />
                       )}
                     </Box>
                     {!showDanoForm && (
@@ -718,7 +719,7 @@ export default function Movimientos() {
                       borderRadius: 1.5,
                     }}>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#1E293B' }}>
+                        <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: VAR.textoPrincipal }}>
                           {ev.codigo_dano?.codigo} — {ev.codigo_dano?.descripcion}
                         </Typography>
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.4 }}>
@@ -732,10 +733,10 @@ export default function Movimientos() {
                           )}
                         </Box>
                         {ev.descripcion_detalle && (
-                          <Typography sx={{ fontSize: 11, color: '#64748B', mt: 0.4 }}>{ev.descripcion_detalle}</Typography>
+                          <Typography sx={{ fontSize: 11, color: VAR.textoSecundario, mt: 0.4 }}>{ev.descripcion_detalle}</Typography>
                         )}
                         {ev.costo_reparacion && (
-                          <Typography sx={{ fontSize: 11, color: '#64748B', mt: 0.25 }}>
+                          <Typography sx={{ fontSize: 11, color: VAR.textoSecundario, mt: 0.25 }}>
                             Costo: ${ev.costo_reparacion.toLocaleString('es-CO')}
                           </Typography>
                         )}
@@ -761,7 +762,7 @@ export default function Movimientos() {
                           <IconButton size="small"
                             onClick={() => deleteDanoMutation.mutate(ev.id)}
                             disabled={deleteDanoMutation.isPending}
-                            sx={{ color: '#EF4444' }}>
+                            sx={{ color: VAR.peligro }}>
                             <DeleteOutline fontSize="small" />
                           </IconButton>
                         </Tooltip>
@@ -770,7 +771,7 @@ export default function Movimientos() {
                   ))}
 
                   {(eventosDano as any[]).length === 0 && !showDanoForm && (
-                    <Typography sx={{ fontSize: 12, color: '#94A3B8', textAlign: 'center', py: 1.5 }}>
+                    <Typography sx={{ fontSize: 12, color: VAR.textoTerciario, textAlign: 'center', py: 1.5 }}>
                       Sin daños registrados. Agrega los daños antes de dar de baja la estiba.
                     </Typography>
                   )}
@@ -778,7 +779,7 @@ export default function Movimientos() {
                   {/* Formulario agregar / editar daño */}
                   {showDanoForm && (
                     <Box sx={{ p: 2, bgcolor: '#FAFAFA', border: '1px solid #E2E8F0', borderRadius: 1.5, mt: 0.5 }}>
-                      <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#475569', mb: 1.5, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      <Typography sx={{ fontSize: 12, fontWeight: 700, color: VAR.textoSecundario, mb: 1.5, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                         {editingDanoId ? 'Editar daño' : 'Nuevo daño'}
                       </Typography>
                       <Grid container spacing={1.5}>
@@ -887,7 +888,7 @@ export default function Movimientos() {
             <Typography sx={{ fontWeight: 800, fontSize: 17, letterSpacing: '-0.02em' }}>
               Movimientos Masivos
             </Typography>
-            <Typography sx={{ fontSize: 12.5, color: '#64748B', mt: 0.25 }}>
+            <Typography sx={{ fontSize: 12.5, color: VAR.textoSecundario, mt: 0.25 }}>
               {masivoStep === 0
                 ? 'Paso 1 de 2 — Selecciona el dispositivo y escanea las estibas'
                 : 'Paso 2 de 2 — Configura el tipo de movimiento y bodega destino'}
@@ -901,7 +902,7 @@ export default function Movimientos() {
                 transition: 'all 0.25s ease',
               }} />
             ))}
-            <IconButton size="small" onClick={resetMasivo} disabled={masivoMutation.isPending} sx={{ ml: 0.5, color: '#94A3B8' }}>
+            <IconButton size="small" onClick={resetMasivo} disabled={masivoMutation.isPending} sx={{ ml: 0.5, color: VAR.textoTerciario }}>
               <Close fontSize="small" />
             </IconButton>
           </Box>
@@ -917,7 +918,7 @@ export default function Movimientos() {
 
               {/* ── Selector de tipo de dispositivo ── */}
               <Box sx={{ px: 3, pt: 2, pb: 1.5, borderBottom: '1px solid #F1F5F9', bgcolor: '#FAFAFA' }}>
-                <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#94A3B8',
+                <Typography sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoTerciario,
                   textTransform: 'uppercase', letterSpacing: '0.08em', mb: 1.25 }}>
                   Dispositivo de lectura
                 </Typography>
@@ -937,7 +938,7 @@ export default function Movimientos() {
                       <Typography sx={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, color: deviceMode === 'scanner' ? PURPLE : '#475569' }}>
                         Escáner / Manual
                       </Typography>
-                      <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>USB · Bluetooth HID · teclado</Typography>
+                      <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>USB · Bluetooth HID · teclado</Typography>
                     </Box>
                     {deviceMode === 'scanner' && <CheckCircle sx={{ fontSize: 16, color: PURPLE }} />}
                   </Box>
@@ -956,7 +957,7 @@ export default function Movimientos() {
                       <Typography sx={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, color: deviceMode === 'camera' ? CYAN : '#475569' }}>
                         Cámara
                       </Typography>
-                      <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>QR · código de barras · DataMatrix</Typography>
+                      <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>QR · código de barras · DataMatrix</Typography>
                     </Box>
                     {deviceMode === 'camera' && <CheckCircle sx={{ fontSize: 16, color: CYAN }} />}
                   </Box>
@@ -982,7 +983,7 @@ export default function Movimientos() {
                       <Typography sx={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, color: deviceMode === 'mobile' ? '#D97706' : '#475569' }}>
                         Celular vía código QR
                       </Typography>
-                      <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>
+                      <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>
                         Escanea con la cámara del celular conectado por red local
                       </Typography>
                     </Box>
@@ -990,7 +991,7 @@ export default function Movimientos() {
                       <Chip label="Activo" size="small"
                         sx={{ height: 18, fontSize: 10, bgcolor: alpha(PRIMARY, 0.15), color: PRIMARY, fontWeight: 700 }} />
                     )}
-                    {deviceMode === 'mobile' && !mobileActive && <CheckCircle sx={{ fontSize: 16, color: '#F59E0B' }} />}
+                    {deviceMode === 'mobile' && !mobileActive && <CheckCircle sx={{ fontSize: 16, color: VAR.alerta }} />}
                   </Box>
                 </Box>
               </Box>
@@ -1048,11 +1049,11 @@ export default function Movimientos() {
                             <InputAdornment position="start">
                               {scanLoading
                                 ? <CircularProgress size={16} sx={{ color: PURPLE }} />
-                                : <QrCodeScanner sx={{ color: '#94A3B8', fontSize: 20 }} />}
+                                : <QrCodeScanner sx={{ color: VAR.textoTerciario, fontSize: 20 }} />}
                             </InputAdornment>
                           ),
                           sx: {
-                            fontFamily: 'monospace', fontSize: 14, bgcolor: '#FFF',
+                            fontFamily: 'monospace', fontSize: 14, bgcolor: VAR.superficie,
                             '& fieldset': { borderColor: scanError ? '#EF4444' : lastOk ? PRIMARY : '#E2E8F0' },
                             '&:hover fieldset': { borderColor: scanError ? '#EF4444' : PURPLE },
                             '&.Mui-focused fieldset': { borderColor: PURPLE },
@@ -1069,7 +1070,7 @@ export default function Movimientos() {
                     {scanError && (
                       <Box sx={{ mt: 0.75, display: 'flex', alignItems: 'center', gap: 0.75 }}>
                         <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#EF4444', flexShrink: 0 }} />
-                        <Typography sx={{ fontSize: 12, color: '#DC2626', fontFamily: 'monospace' }}>{scanError}</Typography>
+                        <Typography sx={{ fontSize: 12, color: VAR.peligro, fontFamily: 'monospace' }}>{scanError}</Typography>
                       </Box>
                     )}
                     {lastOk && !scanError && (
@@ -1141,7 +1142,7 @@ export default function Movimientos() {
                           )}
                           <Tooltip title="Detener y volver a selección">
                             <IconButton size="small" onClick={stopCamera}
-                              sx={{ bgcolor:'rgba(0,0,0,0.55)',color:'#EF4444','&:hover':{bgcolor:'rgba(0,0,0,0.8)'} }}>
+                              sx={{ bgcolor:'rgba(0,0,0,0.55)',color:VAR.peligro,'&:hover':{bgcolor:'rgba(0,0,0,0.8)'} }}>
                               <VideocamOff fontSize="small" />
                             </IconButton>
                           </Tooltip>
@@ -1189,16 +1190,16 @@ export default function Movimientos() {
 
                       {cameras.length === 0 && (
                         <Box sx={{ display:'flex',flexDirection:'column',alignItems:'center',
-                          justifyContent:'center',py:3.5,px:3,bgcolor:'#F8FAFC',gap:2 }}>
+                          justifyContent:'center',py:3.5,px:3,bgcolor:VAR.fondoSutil,gap:2 }}>
                           {detectingCameras ? (
                             <>
                               <CircularProgress size={36} sx={{ color: CYAN }} />
-                              <Typography sx={{ fontSize:13,color:'#64748B' }}>Detectando cámaras...</Typography>
+                              <Typography sx={{ fontSize:13,color:VAR.textoSecundario }}>Detectando cámaras...</Typography>
                             </>
                           ) : (
                             <>
                               <Videocam sx={{ fontSize:40,color:'#CBD5E1' }} />
-                              <Typography sx={{ fontSize:13,color:'#94A3B8',textAlign:'center' }}>
+                              <Typography sx={{ fontSize:13,color:VAR.textoTerciario,textAlign:'center' }}>
                                 Detecta las cámaras disponibles en este dispositivo
                               </Typography>
                               <Button variant="contained" startIcon={<Refresh />} onClick={enumerateCameras}
@@ -1212,19 +1213,19 @@ export default function Movimientos() {
 
                       {cameras.length > 0 && (
                         <>
-                          <Box sx={{ px:3,py:1.25,bgcolor:'#F8FAFC',borderBottom:'1px solid #F1F5F9',
+                          <Box sx={{ px:3,py:1.25,bgcolor:VAR.fondoSutil,borderBottom:'1px solid #F1F5F9',
                             display:'flex',alignItems:'center',justifyContent:'space-between' }}>
-                            <Typography sx={{ fontSize:11,fontWeight:700,color:'#475569',
+                            <Typography sx={{ fontSize:11,fontWeight:700,color:VAR.textoSecundario,
                               textTransform:'uppercase',letterSpacing:'0.06em' }}>
                               Cámaras disponibles
-                              <Box component="span" sx={{ ml:1,bgcolor:'#E2E8F0',color:'#64748B',
+                              <Box component="span" sx={{ ml:1,bgcolor:'#E2E8F0',color:VAR.textoSecundario,
                                 px:0.75,py:0.15,borderRadius:1,fontSize:10.5 }}>
                                 {cameras.length}
                               </Box>
                             </Typography>
                             <Tooltip title="Volver a detectar">
                               <IconButton size="small" onClick={enumerateCameras} disabled={detectingCameras}
-                                sx={{ color:'#94A3B8' }}>
+                                sx={{ color:VAR.textoTerciario }}>
                                 <Refresh fontSize="small" />
                               </IconButton>
                             </Tooltip>
@@ -1263,7 +1264,7 @@ export default function Movimientos() {
                                       sx={{ height:18,fontSize:10,bgcolor:alpha(PRIMARY,0.1),color:PRIMARY,
                                         border:`1px solid ${alpha(PRIMARY,0.25)}` }} />}
                                     {!isExternal && !isBack && (
-                                      <Typography sx={{ fontSize:11,color:'#94A3B8' }}>Integrada</Typography>
+                                      <Typography sx={{ fontSize:11,color:VAR.textoTerciario }}>Integrada</Typography>
                                     )}
                                   </Box>
                                 </Box>
@@ -1274,7 +1275,7 @@ export default function Movimientos() {
                             )
                           })}
 
-                          <Box sx={{ px:3,py:2,bgcolor:'#F8FAFC' }}>
+                          <Box sx={{ px:3,py:2,bgcolor:VAR.fondoSutil }}>
                             <Button variant="contained" fullWidth startIcon={<Videocam />}
                               onClick={() => startCamera(selectedCameraId || undefined)}
                               disabled={!selectedCameraId}
@@ -1302,7 +1303,7 @@ export default function Movimientos() {
                   {/* Toggle WiFi / USB */}
                   <Box sx={{ px: 3, pt: 1.75, pb: 1.5, bgcolor: '#FAFAFA',
                     borderBottom: '1px solid #F1F5F9', display: 'flex', gap: 1, alignItems: 'center' }}>
-                    <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#94A3B8',
+                    <Typography sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoTerciario,
                       textTransform: 'uppercase', letterSpacing: '0.06em', mr: 1 }}>
                       Tipo de conexión:
                     </Typography>
@@ -1321,7 +1322,7 @@ export default function Movimientos() {
                           textTransform: 'none',
                           ...(mobileSubMode === sub
                             ? { bgcolor: '#F59E0B', color: '#FFF', '&:hover': { bgcolor: '#D97706' }, border: 'none' }
-                            : { borderColor: '#E2E8F0', color: '#64748B' }),
+                            : { borderColor: VAR.borde, color: VAR.textoSecundario }),
                         }}>
                         {sub === 'wifi' ? 'Wi-Fi (red local)' : 'USB / Cable'}
                       </Button>
@@ -1329,7 +1330,7 @@ export default function Movimientos() {
                     {sessionId && (
                       <Tooltip title="Crear nueva sesión">
                         <IconButton size="small" onClick={() => startMobileSession()} disabled={creatingSession}
-                          sx={{ ml: 'auto', color: '#94A3B8' }}>
+                          sx={{ ml: 'auto', color: VAR.textoTerciario }}>
                           <Refresh fontSize="small" />
                         </IconButton>
                       </Tooltip>
@@ -1365,9 +1366,9 @@ export default function Movimientos() {
                     <Box sx={{ flexShrink: 0, mr: 2.5 }}>
                       {creatingSession ? (
                         <Box sx={{ width: 126, height: 126, display: 'flex', alignItems: 'center',
-                          justifyContent: 'center', bgcolor: '#F8FAFC', borderRadius: 2,
+                          justifyContent: 'center', bgcolor: VAR.fondoSutil, borderRadius: 2,
                           border: '1px solid #E2E8F0' }}>
-                          <CircularProgress size={26} sx={{ color: '#F59E0B' }} />
+                          <CircularProgress size={26} sx={{ color: VAR.alerta }} />
                         </Box>
                       ) : qrDataUrl ? (
                         <Box sx={{ position: 'relative' }}>
@@ -1385,7 +1386,7 @@ export default function Movimientos() {
                         </Box>
                       ) : (
                         <Box sx={{ width: 126, height: 126, display: 'flex', alignItems: 'center',
-                          justifyContent: 'center', bgcolor: '#F8FAFC', borderRadius: 2,
+                          justifyContent: 'center', bgcolor: VAR.fondoSutil, borderRadius: 2,
                           border: '1px dashed #CBD5E1' }}>
                           <QrCode2 sx={{ fontSize: 38, color: '#CBD5E1' }} />
                         </Box>
@@ -1410,16 +1411,16 @@ export default function Movimientos() {
                             <Box key={i} sx={{ display: 'flex', gap: 1, mb: 0.6, alignItems: 'flex-start' }}>
                               <Box sx={{ width: 17, height: 17, borderRadius: '50%', flexShrink: 0,
                                 bgcolor: '#E2E8F0', display: 'flex', alignItems: 'center',
-                                justifyContent: 'center', fontSize: 9.5, fontWeight: 800, color: '#475569', mt: 0.15 }}>
+                                justifyContent: 'center', fontSize: 9.5, fontWeight: 800, color: VAR.textoSecundario, mt: 0.15 }}>
                                 {i + 1}
                               </Box>
-                              <Typography sx={{ fontSize: 11.5, color: '#64748B', lineHeight: 1.4 }}>{t}</Typography>
+                              <Typography sx={{ fontSize: 11.5, color: VAR.textoSecundario, lineHeight: 1.4 }}>{t}</Typography>
                             </Box>
                           ))}
 
                           {/* IP editable */}
                           <Box sx={{ mt: 1.5 }}>
-                            <Typography sx={{ fontSize: 10.5, color: '#94A3B8', mb: 0.5 }}>
+                            <Typography sx={{ fontSize: 10.5, color: VAR.textoTerciario, mb: 0.5 }}>
                               IP del computador (editable si WebRTC no la detectó correctamente):
                             </Typography>
                             <TextField
@@ -1428,7 +1429,7 @@ export default function Movimientos() {
                               placeholder="Ej: 192.168.1.100"
                               size="small" fullWidth
                               InputProps={{
-                                sx: { fontFamily: 'monospace', fontSize: 13, bgcolor: '#FFF' },
+                                sx: { fontFamily: 'monospace', fontSize: 13, bgcolor: VAR.superficie },
                                 startAdornment: (
                                   <InputAdornment position="start">
                                     <WifiTethering sx={{ fontSize: 16, color: localIP ? '#F59E0B' : '#94A3B8' }} />
@@ -1455,16 +1456,16 @@ export default function Movimientos() {
                             <Box key={i} sx={{ display: 'flex', gap: 1, mb: 0.6, alignItems: 'flex-start' }}>
                               <Box sx={{ width: 17, height: 17, borderRadius: '50%', flexShrink: 0,
                                 bgcolor: '#E2E8F0', display: 'flex', alignItems: 'center',
-                                justifyContent: 'center', fontSize: 9.5, fontWeight: 800, color: '#475569', mt: 0.15 }}>
+                                justifyContent: 'center', fontSize: 9.5, fontWeight: 800, color: VAR.textoSecundario, mt: 0.15 }}>
                                 {i + 1}
                               </Box>
-                              <Typography sx={{ fontSize: 11.5, color: '#64748B', lineHeight: 1.4 }}>{t}</Typography>
+                              <Typography sx={{ fontSize: 11.5, color: VAR.textoSecundario, lineHeight: 1.4 }}>{t}</Typography>
                             </Box>
                           ))}
 
                           {/* IP editable */}
                           <Box sx={{ mt: 1.5 }}>
-                            <Typography sx={{ fontSize: 10.5, color: '#94A3B8', mb: 0.5 }}>
+                            <Typography sx={{ fontSize: 10.5, color: VAR.textoTerciario, mb: 0.5 }}>
                               IP del computador — se detecta automáticamente (edítala si el QR no carga):
                             </Typography>
                             <TextField
@@ -1473,7 +1474,7 @@ export default function Movimientos() {
                               placeholder="Ej: 192.168.42.xx — busca con ipconfig"
                               size="small" fullWidth
                               InputProps={{
-                                sx: { fontFamily: 'monospace', fontSize: 13, bgcolor: '#FFF' },
+                                sx: { fontFamily: 'monospace', fontSize: 13, bgcolor: VAR.superficie },
                                 startAdornment: (
                                   <InputAdornment position="start">
                                     <Usb sx={{ fontSize: 16, color: localIP ? '#F59E0B' : '#94A3B8' }} />
@@ -1502,10 +1503,10 @@ export default function Movimientos() {
               {scannedItems.length === 0 ? (
                 <Box sx={{ px:3,py:4,textAlign:'center',flex:1 }}>
                   <DocumentScanner sx={{ fontSize:42,color:'#E2E8F0',mb:1 }} />
-                  <Typography sx={{ fontSize:14,color:'#94A3B8',fontWeight:500 }}>
+                  <Typography sx={{ fontSize:14,color:VAR.textoTerciario,fontWeight:500 }}>
                     Aún no has escaneado ninguna estiba
                   </Typography>
-                  <Typography sx={{ fontSize:12,color:'#94A3B8',mt:0.5 }}>
+                  <Typography sx={{ fontSize:12,color:VAR.textoTerciario,mt:0.5 }}>
                     {deviceMode === 'camera'
                       ? 'Selecciona una cámara e iníciala para comenzar'
                       : deviceMode === 'mobile'
@@ -1515,9 +1516,9 @@ export default function Movimientos() {
                 </Box>
               ) : (
                 <Box sx={{ flex:1,overflow:'hidden',display:'flex',flexDirection:'column' }}>
-                  <Box sx={{ px:3,py:1.25,bgcolor:'#F8FAFC',borderBottom:'1px solid #F1F5F9',
+                  <Box sx={{ px:3,py:1.25,bgcolor:VAR.fondoSutil,borderBottom:'1px solid #F1F5F9',
                     display:'flex',alignItems:'center',justifyContent:'space-between' }}>
-                    <Typography sx={{ fontSize:11,fontWeight:700,color:'#475569',
+                    <Typography sx={{ fontSize:11,fontWeight:700,color:VAR.textoSecundario,
                       textTransform:'uppercase',letterSpacing:'0.06em' }}>
                       Estibas escaneadas
                     </Typography>
@@ -1528,8 +1529,8 @@ export default function Movimientos() {
                     <Table size="small">
                       <TableBody>
                         {scannedItems.map((item, idx) => (
-                          <TableRow key={item.id} sx={{ '&:hover':{ bgcolor:'#F8FAFC' } }}>
-                            <TableCell sx={{ width:40,color:'#94A3B8',fontSize:11,pl:2 }}>{idx+1}</TableCell>
+                          <TableRow key={item.id} sx={{ '&:hover':{ bgcolor:VAR.fondoSutil } }}>
+                            <TableCell sx={{ width:40,color:VAR.textoTerciario,fontSize:11,pl:2 }}>{idx+1}</TableCell>
                             <TableCell>
                               <Typography sx={{ fontFamily:'monospace',fontWeight:700,fontSize:13 }}>
                                 {item.codigo_interno}
@@ -1539,7 +1540,7 @@ export default function Movimientos() {
                             <TableCell align="right" sx={{ pr:1.5 }}>
                               <Tooltip title="Quitar">
                                 <IconButton size="small" onClick={() => removeScanned(item.id)}
-                                  sx={{ color:'#94A3B8','&:hover':{color:'#EF4444'} }}>
+                                  sx={{ color:VAR.textoTerciario,'&:hover':{color:VAR.peligro} }}>
                                   <DeleteOutline fontSize="small" />
                                 </IconButton>
                               </Tooltip>
@@ -1567,7 +1568,7 @@ export default function Movimientos() {
                   <Typography sx={{ fontSize:13.5,fontWeight:700 }}>
                     {scannedItems.length} estibas listas para mover
                   </Typography>
-                  <Typography sx={{ fontSize:11.5,color:'#64748B',fontFamily:'monospace',mt:0.25 }}>
+                  <Typography sx={{ fontSize:11.5,color:VAR.textoSecundario,fontFamily:'monospace',mt:0.25 }}>
                     {scannedItems.slice(0,5).map(i => i.codigo_interno).join(' · ')}
                     {scannedItems.length > 5 && ` · +${scannedItems.length - 5} más`}
                   </Typography>
@@ -1627,10 +1628,10 @@ export default function Movimientos() {
                         />
                         <Typography sx={{ fontSize:12.5,fontWeight:700,color:PURPLE }}>{manifiestoMasivoSel.numero}</Typography>
                         {manifiestoMasivoSel.cliente_nombre && (
-                          <Typography sx={{ fontSize:12,color:'#64748B' }}>· {manifiestoMasivoSel.cliente_nombre}</Typography>
+                          <Typography sx={{ fontSize:12,color:VAR.textoSecundario }}>· {manifiestoMasivoSel.cliente_nombre}</Typography>
                         )}
                       </Box>
-                      <Typography sx={{ fontSize:11.5,color:'#475569' }}>
+                      <Typography sx={{ fontSize:11.5,color:VAR.textoSecundario }}>
                         {masivoForm.tipo === 'CARGA'
                           ? 'Las estibas quedarán EN TRÁNSITO vinculadas a este manifiesto. La bodega origen se toma del manifiesto.'
                           : masivoForm.tipo === 'DESCARGA'
@@ -1651,7 +1652,7 @@ export default function Movimientos() {
                         <Typography sx={{ fontSize:12, fontWeight:700, color:'#1E40AF', lineHeight:1.2 }}>
                           Ubicación: vehículo en tránsito
                         </Typography>
-                        <Typography sx={{ fontSize:11, color:'#64748B', mt:0.25 }}>
+                        <Typography sx={{ fontSize:11, color:VAR.textoSecundario, mt:0.25 }}>
                           Sin bodega hasta la descarga en destino
                         </Typography>
                       </Box>
@@ -1697,7 +1698,7 @@ export default function Movimientos() {
           display:'flex',justifyContent:'space-between',alignItems:'center' }}>
           <Button startIcon={masivoStep === 1 ? <ArrowBack /> : undefined}
             onClick={() => masivoStep === 0 ? resetMasivo() : setMasivoStep(0)}
-            disabled={masivoMutation.isPending} sx={{ color:'#64748B' }}>
+            disabled={masivoMutation.isPending} sx={{ color:VAR.textoSecundario }}>
             {masivoStep === 0 ? 'Cancelar' : 'Volver al escaneo'}
           </Button>
           {masivoStep === 0 ? (

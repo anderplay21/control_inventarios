@@ -27,7 +27,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { Link as RouterLink } from 'react-router-dom'
 import { tmsApi } from '@/api/tms'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const TMS_COLOR = COLOR_MODULO
 
@@ -160,11 +160,11 @@ function ParadasTab({ viaje, editable }: { viaje: ViajeDetalleDatos; editable: b
                   <Tooltip title="Marcar llegada"><IconButton size="small" aria-label={`Llegada a ${p.ciudad}`} onClick={() => estado.mutate({ id: p.id, e: 'EN_CURSO' })}><PlayArrow fontSize="small" /></IconButton></Tooltip>
                 )}
                 {editable && ['PENDIENTE', 'EN_CURSO'].includes(p.estado) && (<>
-                  <Tooltip title="Marcar completada"><IconButton size="small" aria-label={`Completar ${p.ciudad}`} onClick={() => estado.mutate({ id: p.id, e: 'COMPLETADA' })}><DoneAll fontSize="small" sx={{ color: '#15803D' }} /></IconButton></Tooltip>
+                  <Tooltip title="Marcar completada"><IconButton size="small" aria-label={`Completar ${p.ciudad}`} onClick={() => estado.mutate({ id: p.id, e: 'COMPLETADA' })}><DoneAll fontSize="small" sx={{ color: VAR.exitoTexto }} /></IconButton></Tooltip>
                   <Tooltip title="Saltar parada"><IconButton size="small" aria-label={`Saltar ${p.ciudad}`} onClick={() => estado.mutate({ id: p.id, e: 'SALTADA' })}><Close fontSize="small" /></IconButton></Tooltip>
                 </>)}
                 {editable && p.estado === 'PENDIENTE' && (
-                  <Tooltip title="Eliminar"><IconButton size="small" aria-label={`Eliminar parada ${p.ciudad}`} onClick={() => { if (window.confirm(`¿Eliminar la parada en ${p.ciudad}?`)) borrar.mutate(p.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>
+                  <Tooltip title="Eliminar"><IconButton size="small" aria-label={`Eliminar parada ${p.ciudad}`} onClick={() => { if (window.confirm(`¿Eliminar la parada en ${p.ciudad}?`)) borrar.mutate(p.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>
                 )}
               </Stack>
             </Paper>
@@ -263,7 +263,7 @@ function TrackingTab({ viaje, editable, onCambioViaje }: { viaje: ViajeDetalleDa
                 <Box>
                   <Stack direction="row" gap={1} alignItems="center">
                     <Typography fontSize={13} fontWeight={600}>{ETIQUETA_EVENTO[ev.tipo_evento] ?? ev.tipo_evento}</Typography>
-                    {novedad && <Chip label="Novedad" size="small" sx={{ height: 18, fontSize: 10, bgcolor: alpha('#D97706', 0.12), color: '#B45309' }} />}
+                    {novedad && <Chip label="Novedad" size="small" sx={{ height: 18, fontSize: 10, bgcolor: alpha('#D97706', 0.12), color: VAR.alertaTexto }} />}
                   </Stack>
                   {ev.descripcion && <Typography fontSize={12} color="text.secondary">{ev.descripcion}</Typography>}
                   {(ev.lat != null || ev.velocidad_kmh != null) && (
@@ -368,7 +368,7 @@ export function DocumentosTab({ viaje, editable }: { viaje: ViajeDetalleDatos; e
                   {doc.archivo_url && <Button size="small" href={doc.archivo_url} target="_blank" rel="noopener">Abrir</Button>}
                   <Chip label={doc.estado} size="small" sx={{ fontWeight: 600, fontSize: 11 }} />
                   {editable && <IconButton size="small" aria-label={`Editar ${doc.tipo_documento}`} onClick={() => abrir(doc)}><Edit fontSize="small" /></IconButton>}
-                  {editable && <IconButton size="small" aria-label={`Eliminar ${doc.tipo_documento}`} onClick={() => { if (window.confirm(`¿Eliminar ${doc.tipo_documento} ${doc.numero ?? ''}?`)) borrar.mutate(doc.id) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton>}
+                  {editable && <IconButton size="small" aria-label={`Eliminar ${doc.tipo_documento}`} onClick={() => { if (window.confirm(`¿Eliminar ${doc.tipo_documento} ${doc.numero ?? ''}?`)) borrar.mutate(doc.id) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton>}
                 </Stack>
               </Stack>
             </Paper>

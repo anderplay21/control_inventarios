@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { Box, Typography } from '@mui/material'
 import { cargarLeaflet, TESELAS, ATRIBUCION } from './leaflet'
+import { VAR } from '@/config/marca'
 
 export interface PuntoMapa {
   lat: number
@@ -164,7 +165,7 @@ export function MapaSeguimiento({
     return (
       <Box sx={{
         height: altura, borderRadius: '12px', display: 'grid',
-        placeItems: 'center', bgcolor: '#0F172A', color: '#94A3B8',
+        placeItems: 'center', bgcolor: '#0F172A', color: VAR.textoTerciario,
         border: '1px solid rgba(148,163,184,.25)', px: 3, textAlign: 'center',
       }}>
         <Typography sx={{ fontSize: 13 }}>
@@ -204,13 +205,13 @@ export function MapaSeguimiento({
           bgcolor: 'rgba(255,255,255,.06)',
         }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: .75 }}>
-            <Typography sx={{ fontSize: 12, color: '#94A3B8' }}>
+            <Typography sx={{ fontSize: 12, color: VAR.textoTerciario }}>
               {origen?.etiqueta ?? 'Origen'}
             </Typography>
             <Typography sx={{ fontSize: 12.5, fontWeight: 800, color }}>
               {Math.round(avancePct)}% del trayecto
             </Typography>
-            <Typography sx={{ fontSize: 12, color: '#94A3B8' }}>
+            <Typography sx={{ fontSize: 12, color: VAR.textoTerciario }}>
               {destino?.etiqueta ?? 'Destino'}
             </Typography>
           </Box>

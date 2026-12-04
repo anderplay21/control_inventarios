@@ -11,6 +11,7 @@ import toast from 'react-hot-toast'
 import { apiClient as api } from '@/api/client'
 import { exportarPDF, exportarExcel } from '@/utils/exportar'
 import { EsquemaLlantasPreview } from '@/components/EsquemaLlantasPreview'
+import { VAR } from '@/config/marca'
 
 export interface VehiculoCombinado {
   origen: string; flota: string; id: number; activo_id?: number | null
@@ -145,7 +146,7 @@ export function VehiculosCombinados({
         <TextField
           size="small" placeholder="Buscar placa, marca, modelo…" value={search}
           onChange={e => setSearch(e.target.value)} sx={{ minWidth: 240, flex: 1 }}
-          InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: '#94A3B8' }} /></InputAdornment> }}
+          InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment> }}
         />
         <Button size="small" variant="outlined" startIcon={<Download />} onClick={() => exportar('pdf')} sx={{ textTransform: 'none' }}>PDF</Button>
         <Button size="small" variant="outlined" startIcon={<Download />} onClick={() => exportar('excel')} sx={{ textTransform: 'none' }}>Excel</Button>
@@ -162,11 +163,11 @@ export function VehiculosCombinados({
         asigna una categoría de ejes/llantas ya creada (las categorías se pre-configuran en Gestión de Activos → Configuración → Catálogos → Esquemas de vehículo).
       </Typography>
 
-      <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: `1px solid ${color}40`, borderRadius: '14px', overflowX: 'auto' }}>
+      <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: `1px solid ${color}40`, borderRadius: '14px', overflowX: 'auto' }}>
         <Table size="small">
           <TableHead>
             <TableRow>
-              {columnas.map(c => <TableCell key={c.key} sx={{ fontWeight: 700, fontSize: 11, color: '#64748B', whiteSpace: 'nowrap' }}>{c.header}</TableCell>)}
+              {columnas.map(c => <TableCell key={c.key} sx={{ fontWeight: 700, fontSize: 11, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{c.header}</TableCell>)}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -243,7 +244,7 @@ export function VehiculosCombinados({
                           tieneRepuesto={es.tiene_repuesto} cantidadRepuestos={es.cantidad_repuestos}
                           nombre={es.nombre}
                         />}
-                        componentsProps={{ tooltip: { sx: { bgcolor: '#0F172A', maxWidth: 'none' } }, arrow: { sx: { color: '#0F172A' } } }}
+                        componentsProps={{ tooltip: { sx: { bgcolor: '#0F172A', maxWidth: 'none' } }, arrow: { sx: { color: VAR.textoPrincipal } } }}
                       >
                         <Box sx={{ width: '100%' }}>
                           {es.nombre} · {es.numero_ejes} eje(s){es.tiene_repuesto ? ` + repuesto` : ''}
@@ -299,7 +300,7 @@ export function VehiculosCombinados({
                           tieneRepuesto={es.tiene_repuesto} cantidadRepuestos={es.cantidad_repuestos}
                           nombre={es.nombre}
                         />}
-                        componentsProps={{ tooltip: { sx: { bgcolor: '#0F172A', maxWidth: 'none' } }, arrow: { sx: { color: '#0F172A' } } }}
+                        componentsProps={{ tooltip: { sx: { bgcolor: '#0F172A', maxWidth: 'none' } }, arrow: { sx: { color: VAR.textoPrincipal } } }}
                       >
                         <Box sx={{ width: '100%' }}>
                           {es.nombre} · {es.numero_ejes} eje(s){es.tiene_repuesto ? ` + repuesto` : ''}

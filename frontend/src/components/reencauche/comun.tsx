@@ -12,7 +12,7 @@ import { useQuery } from '@tanstack/react-query'
 import QRCode from 'qrcode'
 import { rtm, ESTADO_CARCASA, fechaHora, pesos, num } from '@/api/reencauche'
 import { Etiqueta, errorApi } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 export const COLOR = COLOR_MODULO
 
@@ -163,8 +163,8 @@ export function HojaDeVida({ q, id }: { q?: string; id?: number }) {
                 <TableRow key={p.id} sx={{ '& td': { fontSize: 12, verticalAlign: 'top' }, opacity: p.anulado_por ? 0.55 : 1 }}>
                   <TableCell>
                     {p.etapa}
-                    {p.anulado_por && <Typography sx={{ fontSize: 10.5, color: '#DC2626' }}>Anulado por una corrección</Typography>}
-                    {p.anula_a && <Typography sx={{ fontSize: 10.5, color: '#0369A1' }}>Corrección: {p.motivo_correccion}</Typography>}
+                    {p.anulado_por && <Typography sx={{ fontSize: 10.5, color: VAR.peligro }}>Anulado por una corrección</Typography>}
+                    {p.anula_a && <Typography sx={{ fontSize: 10.5, color: VAR.informacion }}>Corrección: {p.motivo_correccion}</Typography>}
                   </TableCell>
                   <TableCell>{p.operario ?? '—'}{p.equipo ? ` · ${p.equipo}` : ''}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{rango(p.inicio, p.fin)}</TableCell>
@@ -176,7 +176,7 @@ export function HojaDeVida({ q, id }: { q?: string; id?: number }) {
                     <Mediciones meds={p.mediciones} />
                     {p.ciclo && <Typography sx={{ fontSize: 11.5 }}>Ciclo <b>{p.ciclo.codigo}</b> {p.ciclo.conforme ? 'sin desviaciones' : 'con desviación'}</Typography>}
                     {p.defectos.map((x: any, i: number) => <Typography key={i} sx={{ fontSize: 11.5 }}>Defecto: {x.defecto} ({x.zona.toLowerCase()}){x.ubicacion ? ` · ${x.ubicacion}` : ''}{x.tamano_mm ? ` · ${x.tamano_mm} mm` : ''}</Typography>)}
-                    {p.motivos.map((x: string) => <Typography key={x} sx={{ fontSize: 11.5, color: '#DC2626' }}>Motivo: {x}</Typography>)}
+                    {p.motivos.map((x: string) => <Typography key={x} sx={{ fontSize: 11.5, color: VAR.peligro }}>Motivo: {x}</Typography>)}
                     {p.reparaciones.map((x: any, i: number) => <Typography key={i} sx={{ fontSize: 11.5 }}>Reparación {x.tipo_reparacion.toLowerCase()} · {x.tipo_dano.toLowerCase()} {x.tamano_mm} mm en {x.ubicacion.toLowerCase()}{x.fuera_limite ? ' (autorizada fuera de límite)' : ''}</Typography>)}
                     {p.consumos.map((x: any, i: number) => <Typography key={i} sx={{ fontSize: 11.5 }}>{x.insumo}: {num(x.cantidad, 2)} {x.unidad?.toLowerCase()} · lote <b>{x.lote ?? '—'}</b></Typography>)}
                     {p.pruebas.map((x: any) => (

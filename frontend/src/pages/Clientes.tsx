@@ -11,6 +11,7 @@ import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
 import { mensajeDeError } from '@/utils/errorApi'
+import { VAR } from '@/config/marca'
 const PRIMARY = '#1A1A1A'
 
 export default function Clientes() {
@@ -56,7 +57,7 @@ export default function Clientes() {
   return (
     <Layout title="Clientes">
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
-        <Typography variant="body2" sx={{ color: '#64748B' }}>
+        <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
           Clientes registrados para asignar en manifiestos
         </Typography>
         <Button variant="contained" startIcon={<Add />} onClick={() => setOpenDialog(true)}
@@ -66,10 +67,10 @@ export default function Clientes() {
       </Box>
 
       <Card sx={{ mb: 2.5, p: 2, border: `1px solid ${alpha(PRIMARY, 0.2)}`, borderLeft: `4px solid ${PRIMARY}`, borderRadius: '12px' }}>
-        <Typography sx={{ fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em', mb: 0.5 }}>
+        <Typography sx={{ fontSize: 11, fontWeight: 600, color: VAR.textoSecundario, textTransform: 'uppercase', letterSpacing: '0.06em', mb: 0.5 }}>
           Total clientes
         </Typography>
-        <Typography sx={{ fontSize: 28, fontWeight: 800, color: '#1E293B' }}>
+        <Typography sx={{ fontSize: 28, fontWeight: 800, color: VAR.textoPrincipal }}>
           {isLoading ? '—' : items.length}
         </Typography>
       </Card>
@@ -93,7 +94,7 @@ export default function Clientes() {
                 ))
               ) : items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} sx={{ textAlign: 'center', py: 6, color: '#94A3B8' }}>
+                  <TableCell colSpan={5} sx={{ textAlign: 'center', py: 6, color: VAR.textoTerciario }}>
                     <People sx={{ fontSize: 40, mb: 1, opacity: 0.3, display: 'block', mx: 'auto' }} />
                     Sin clientes registrados. Cree el primero.
                   </TableCell>
@@ -101,7 +102,7 @@ export default function Clientes() {
               ) : items.map((c: any) => (
                 <TableRow key={c.id} hover>
                   <TableCell>
-                    <Typography variant="body2" sx={{ fontFamily: 'monospace', color: '#94A3B8' }}>
+                    <Typography variant="body2" sx={{ fontFamily: 'monospace', color: VAR.textoTerciario }}>
                       #{c.id}
                     </Typography>
                   </TableCell>
@@ -109,18 +110,18 @@ export default function Clientes() {
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>{c.nombre}</Typography>
                   </TableCell>
                   <TableCell>
-                    <Typography variant="body2" sx={{ fontFamily: 'monospace', color: '#64748B' }}>
+                    <Typography variant="body2" sx={{ fontFamily: 'monospace', color: VAR.textoSecundario }}>
                       {c.nit || '—'}
                     </Typography>
                   </TableCell>
                   <TableCell>
                     <Chip label="Activo" size="small"
-                      sx={{ bgcolor: '#DCFCE7', color: '#16A34A', fontWeight: 700, fontSize: 11 }} />
+                      sx={{ bgcolor: VAR.exitoSuave, color: VAR.exito, fontWeight: 700, fontSize: 11 }} />
                   </TableCell>
                   <TableCell>
                     <Tooltip title="Eliminar cliente">
                       <IconButton size="small" onClick={() => eliminarMutation.mutate(c.id)}
-                        sx={{ color: '#94A3B8', '&:hover': { color: '#EF4444', bgcolor: alpha('#EF4444', 0.06) } }}>
+                        sx={{ color: VAR.textoTerciario, '&:hover': { color: VAR.peligro, bgcolor: alpha('#EF4444', 0.06) } }}>
                         <Delete fontSize="small" />
                       </IconButton>
                     </Tooltip>

@@ -16,6 +16,7 @@ import { es } from 'date-fns/locale'
 import toast from 'react-hot-toast'
 
 import { mensajeDeError } from '@/utils/errorApi'
+import { VAR } from '@/config/marca'
 const PRIMARY = '#1A1A1A'
 
 const TIPOS_MANTENIMIENTO = [
@@ -149,7 +150,7 @@ export default function Mantenimiento() {
     <Layout title="Mantenimiento de Estibas">
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
-        <Typography variant="body2" sx={{ color: '#64748B' }}>
+        <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
           Registro de costos y mantenimientos por estiba
         </Typography>
         <Button variant="contained" startIcon={<Add />} onClick={() => setOpenDialog(true)}
@@ -166,10 +167,10 @@ export default function Mantenimiento() {
         ].map(k => (
           <Grid item xs={12} sm={6} key={k.label}>
             <Card sx={{ p: 2, border: `1px solid ${alpha(PRIMARY, 0.2)}`, borderLeft: `4px solid ${PRIMARY}`, borderRadius: '12px' }}>
-              <Typography sx={{ fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em', mb: 0.5 }}>
+              <Typography sx={{ fontSize: 11, fontWeight: 600, color: VAR.textoSecundario, textTransform: 'uppercase', letterSpacing: '0.06em', mb: 0.5 }}>
                 {k.label}
               </Typography>
-              <Typography sx={{ fontSize: 24, fontWeight: 800, color: '#1E293B' }}>
+              <Typography sx={{ fontSize: 24, fontWeight: 800, color: VAR.textoPrincipal }}>
                 {isLoading ? '—' : k.fmt(k.value)}
               </Typography>
             </Card>
@@ -180,7 +181,7 @@ export default function Mantenimiento() {
       {/* Filtros */}
       <Card sx={{ p: 2, mb: 2 }}>
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-          <FilterList sx={{ color: '#94A3B8', fontSize: 20 }} />
+          <FilterList sx={{ color: VAR.textoTerciario, fontSize: 20 }} />
           <Autocomplete
             options={estibasParaFiltro ?? []}
             getOptionLabel={(o: any) => o.codigo_interno}
@@ -206,7 +207,7 @@ export default function Mantenimiento() {
           <TextField size="small" label="Hasta" type="date" InputLabelProps={{ shrink: true }}
             value={filterHasta} onChange={e => setFilterHasta(e.target.value)} sx={{ width: 145 }} />
           <Button size="small" onClick={() => { setFilterEstiba(null); setFilterEstibaSearch(''); setFilterTipo(''); setFilterDesde(''); setFilterHasta('') }}
-            sx={{ color: '#64748B' }}>
+            sx={{ color: VAR.textoSecundario }}>
             Limpiar
           </Button>
         </Box>
@@ -235,7 +236,7 @@ export default function Mantenimiento() {
                 ))
               ) : items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} sx={{ textAlign: 'center', py: 5, color: '#94A3B8' }}>
+                  <TableCell colSpan={8} sx={{ textAlign: 'center', py: 5, color: VAR.textoTerciario }}>
                     <Build sx={{ fontSize: 40, mb: 1, opacity: 0.3, display: 'block', mx: 'auto' }} />
                     Sin registros de mantenimiento
                   </TableCell>
@@ -265,7 +266,7 @@ export default function Mantenimiento() {
                     <Typography variant="body2" sx={{ fontSize: 12 }}>{m.proveedor_nombre || '—'}</Typography>
                   </TableCell>
                   <TableCell align="right">
-                    <Typography sx={{ fontWeight: 700, fontSize: 13, color: '#1E293B' }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: 13, color: VAR.textoPrincipal }}>
                       {formatCOP(m.costo)}
                     </Typography>
                   </TableCell>
@@ -275,7 +276,7 @@ export default function Mantenimiento() {
                   <TableCell>
                     <Tooltip title="Eliminar registro">
                       <IconButton size="small" onClick={() => deleteMutation.mutate(m.id)}
-                        sx={{ color: '#94A3B8', '&:hover': { color: '#EF4444', bgcolor: alpha('#EF4444', 0.06) } }}>
+                        sx={{ color: VAR.textoTerciario, '&:hover': { color: VAR.peligro, bgcolor: alpha('#EF4444', 0.06) } }}>
                         <Delete fontSize="small" />
                       </IconButton>
                     </Tooltip>
@@ -384,14 +385,14 @@ export default function Mantenimiento() {
             </Button>
           </Box>
           {(actividades ?? []).length === 0 ? (
-            <Typography variant="body2" sx={{ color: '#94A3B8', textAlign: 'center', py: 2 }}>
+            <Typography variant="body2" sx={{ color: VAR.textoTerciario, textAlign: 'center', py: 2 }}>
               Sin actividades registradas
             </Typography>
           ) : (actividades ?? []).map((a: any) => (
             <Box key={a.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75, borderBottom: '1px solid #F1F5F9' }}>
               <Typography variant="body2">{a.nombre}</Typography>
               <IconButton size="small" onClick={() => eliminarActividadMutation.mutate(a.id)}
-                sx={{ color: '#94A3B8', '&:hover': { color: '#EF4444' } }}>
+                sx={{ color: VAR.textoTerciario, '&:hover': { color: VAR.peligro } }}>
                 <Delete fontSize="small" />
               </IconButton>
             </Box>

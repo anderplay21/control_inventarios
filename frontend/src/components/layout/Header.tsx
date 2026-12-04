@@ -253,16 +253,16 @@ export function Header({ titulo }: { titulo?: string }) {
             }}
           >
             {/* Encabezado */}
-            <Box sx={{ px: 2, py: 1.5, bgcolor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
-              <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: '#1A1A1A' }}>
+            <Box sx={{ px: 2, py: 1.5, bgcolor: VAR.fondoSutil, borderBottom: '1px solid #E2E8F0' }}>
+              <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: VAR.textoPrincipal }}>
                 Alertas pendientes
               </Typography>
               {alertCount ? (
-                <Typography sx={{ fontSize: 12, color: '#94A3B8' }}>
+                <Typography sx={{ fontSize: 12, color: VAR.textoTerciario }}>
                   {alertCount} sin resolver
                 </Typography>
               ) : (
-                <Typography sx={{ fontSize: 12, color: '#94A3B8' }}>Sin alertas activas</Typography>
+                <Typography sx={{ fontSize: 12, color: VAR.textoTerciario }}>Sin alertas activas</Typography>
               )}
             </Box>
 
@@ -270,7 +270,7 @@ export function Header({ titulo }: { titulo?: string }) {
             {(unreadAlerts as any[]).length === 0 ? (
               <Box sx={{ py: 4, textAlign: 'center' }}>
                 <NotificationsNone sx={{ fontSize: 36, color: '#CBD5E1', mb: 0.5 }} />
-                <Typography sx={{ fontSize: 13, color: '#94A3B8' }}>Todo en orden</Typography>
+                <Typography sx={{ fontSize: 13, color: VAR.textoTerciario }}>Todo en orden</Typography>
               </Box>
             ) : (
               <List disablePadding>
@@ -289,10 +289,10 @@ export function Header({ titulo }: { titulo?: string }) {
                           </Typography>
                         </Box>
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#1A1A1A', lineHeight: 1.35 }}>
+                          <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: VAR.textoPrincipal, lineHeight: 1.35 }}>
                             {a.titulo}
                           </Typography>
-                          <Typography sx={{ fontSize: 11, color: '#94A3B8', mt: 0.3 }}>
+                          <Typography sx={{ fontSize: 11, color: VAR.textoTerciario, mt: 0.3 }}>
                             {a.created_at
                               ? format(new Date(a.created_at), "d MMM HH:mm", { locale: es })
                               : ''}

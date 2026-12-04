@@ -26,6 +26,7 @@ import { AdminCatalogos } from './catalogo/AdminCatalogos'
 import type {
   MarcaActivo, LineaActivo, ModeloActivo, MotorActivo, CombustibleActivo,
 } from './SelectorCatalogoVehiculo'
+import { VAR } from '@/config/marca'
 
 interface TipoActivoCat { id: number; codigo: string; nombre: string; usa_llantas: boolean }
 
@@ -254,7 +255,7 @@ export function CatalogoVehiculos({ color = '#1A1A1A' }: { color?: string }) {
     /** Ruta del catálogo para la plantilla y el cargue masivo de este nivel. */
     rutaCargue?: string,
   ) => (
-    <Card sx={{ height: '100%', bgcolor: '#FFFFFF', border: `1px solid ${alpha(color, 0.2)}` }}>
+    <Card sx={{ height: '100%', bgcolor: VAR.superficie, border: `1px solid ${alpha(color, 0.2)}` }}>
       <CardContent>
         <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={1.5}>
           <Box sx={{ minWidth: 0 }}>

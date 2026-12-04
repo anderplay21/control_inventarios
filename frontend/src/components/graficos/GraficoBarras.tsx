@@ -18,6 +18,7 @@ import {
 } from 'recharts'
 import type { Grupo } from './cubo'
 import { useFiltros } from './FiltroCruzado'
+import { VAR } from '@/config/marca'
 
 export interface LineaDetalle {
   etiqueta: string
@@ -187,7 +188,7 @@ export function GraficoBarras({
               margin={{ top: 4, right: vertical ? 12 : 64, bottom: 0, left: 0 }} barCategoryGap={vertical ? '18%' : 6}
               onMouseDown={alPresionar} onMouseMove={alMover} onMouseUp={alSoltar}
               onMouseLeave={() => setArrastre(null)}>
-              <CartesianGrid stroke="#E5E7EB" strokeDasharray="0" vertical={!vertical} horizontal={vertical} />
+              <CartesianGrid stroke={VAR.divisor} strokeDasharray="0" vertical={!vertical} horizontal={vertical} />
               {vertical ? (
                 <>
                   <XAxis dataKey="clave" tickFormatter={etiqueta} tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />

@@ -21,7 +21,7 @@ import {
 import { useLocation } from 'react-router-dom'
 import { create } from 'zustand'
 import { useAuthStore } from '@/store/authStore'
-import { ACENTO, PALETA } from '@/config/marca'
+import { ACENTO, PALETA, VAR } from '@/config/marca'
 import { tittanbotApi, type AccionPendiente, type Descarga } from '@/api/tittanbot'
 import { mensajeDeError } from '@/utils/errorApi'
 import { iniciarTourGlobal } from '@/components/primerosPasos/TourProvider'
@@ -116,7 +116,7 @@ export function Burbuja({ m, onConfirmar, ocupado }: {
         {m.texto && <Texto texto={m.texto} />}
 
         {m.accion && (
-          <Box sx={{ mt: m.texto ? 1 : 0, p: 1.25, borderRadius: 2, bgcolor: '#fff',
+          <Box sx={{ mt: m.texto ? 1 : 0, p: 1.25, borderRadius: 2, bgcolor: VAR.superficie,
                      border: `1px solid ${alpha(ACENTO.base, 0.35)}` }}>
             <Typography sx={{ fontSize: 11, fontWeight: 800, color: ACENTO.base, letterSpacing: '0.05em', mb: 0.5 }}>
               PARA CONFIRMAR
@@ -147,7 +147,7 @@ export function Burbuja({ m, onConfirmar, ocupado }: {
         {m.descargas?.map(d => (
           <Button key={d.token} size="small" variant="outlined" startIcon={<FileDownloadOutlined />}
             onClick={() => tittanbotApi.descargar(d).catch(() => alert('El enlace venció; pídalo de nuevo.'))}
-            sx={{ mt: 1, display: 'flex', textTransform: 'none', borderRadius: 2, bgcolor: '#fff',
+            sx={{ mt: 1, display: 'flex', textTransform: 'none', borderRadius: 2, bgcolor: VAR.superficie,
                   justifyContent: 'flex-start', maxWidth: '100%' }}>
             <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {d.nombre}
@@ -319,7 +319,7 @@ export function TittanBot() {
 
           {/* Mensajes */}
           <Box ref={lista} sx={{ flex: 1, overflowY: 'auto', px: 1.75, py: 1.5, display: 'flex',
-                                 flexDirection: 'column', gap: 1.1, bgcolor: '#FCFCFD' }}>
+                                 flexDirection: 'column', gap: 1.1, bgcolor: VAR.fondoSutil }}>
             {mensajes.length === 0 && (
               <Box sx={{ my: 'auto', textAlign: 'center', px: 1 }}>
                 <Box sx={{ width: 52, height: 52, borderRadius: '16px', background: DEGRADADO, color: '#fff',
@@ -334,7 +334,7 @@ export function TittanBot() {
                   confirmación y le explico cómo usar la plataforma. Actúo con sus mismos permisos.
                 </Typography>
                 {activo === false ? (
-                  <Typography sx={{ fontSize: 12.5, color: '#B45309', fontWeight: 600 }}>
+                  <Typography sx={{ fontSize: 12.5, color: VAR.alertaTexto, fontWeight: 600 }}>
                     TittanBot todavía no está activado en este servidor.
                   </Typography>
                 ) : (
@@ -342,7 +342,7 @@ export function TittanBot() {
                     {SUGERENCIAS.map(s => (
                       <Button key={s} variant="outlined" size="small" onClick={() => enviar(s)} disabled={ocupado}
                         sx={{ textTransform: 'none', borderRadius: 99, justifyContent: 'flex-start',
-                              borderColor: PALETA.niebla, color: PALETA.tinta, bgcolor: '#fff', px: 1.75,
+                              borderColor: PALETA.niebla, color: PALETA.tinta, bgcolor: VAR.superficie, px: 1.75,
                               '&:hover': { borderColor: ACENTO.base, bgcolor: alpha(ACENTO.base, 0.04) } }}>
                         {s}
                       </Button>
@@ -364,7 +364,7 @@ export function TittanBot() {
 
           {/* Entrada */}
           <Box sx={{ p: 1.25, pb: movil ? 'calc(10px + env(safe-area-inset-bottom))' : 1.25,
-                     borderTop: `1px solid ${PALETA.niebla}`, bgcolor: '#fff' }}>
+                     borderTop: `1px solid ${PALETA.niebla}`, bgcolor: VAR.superficie }}>
             <Stack direction="row" alignItems="flex-end" spacing={1} sx={{
               px: 1.25, py: 0.75, borderRadius: 3, border: `1px solid ${PALETA.niebla}`,
               '&:focus-within': { borderColor: ACENTO.base, boxShadow: `0 0 0 3px ${alpha(ACENTO.base, 0.12)}` },

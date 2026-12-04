@@ -4,6 +4,7 @@
  */
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { BrowserMultiFormatReader } from '@zxing/browser'
+import { VAR } from '@/config/marca'
 
 const API_BASE = '/api/v1'
 const PRIMARY = '#1A1A1A'
@@ -95,7 +96,7 @@ export default function ScannerMovil() {
           <h1 style={{ color: '#F1F5F9', fontSize: 22, fontWeight: 800, margin: 0, letterSpacing: '-0.03em' }}>
             Escáner de Estibas
           </h1>
-          <p style={{ color: '#64748B', fontSize: 14, margin: '8px 0 0' }}>
+          <p style={{ color: VAR.textoSecundario, fontSize: 14, margin: '8px 0 0' }}>
             Escanea códigos con la cámara de tu celular
           </p>
         </div>
@@ -120,7 +121,7 @@ export default function ScannerMovil() {
           Iniciar cámara
         </button>
 
-        <p style={{ color: '#475569', fontSize: 12, textAlign: 'center', maxWidth: 280 }}>
+        <p style={{ color: VAR.textoSecundario, fontSize: 12, textAlign: 'center', maxWidth: 280 }}>
           Al presionar, se pedirá acceso a la cámara del celular. Cada código que escanees se enviará automáticamente.
         </p>
       </div>
@@ -180,7 +181,7 @@ export default function ScannerMovil() {
             width: 8, height: 8, borderRadius: '50%', background: '#EF4444',
             animation: 'blink 1.2s ease-in-out infinite',
           }} />
-          <span style={{ color: '#94A3B8', fontSize: 12, fontWeight: 600 }}>EN VIVO</span>
+          <span style={{ color: VAR.textoTerciario, fontSize: 12, fontWeight: 600 }}>EN VIVO</span>
         </div>
       </div>
 
@@ -230,7 +231,7 @@ export default function ScannerMovil() {
       {/* Lista de escaneados */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '4px 0' }}>
         {items.length === 0 ? (
-          <div style={{ padding: '32px 20px', textAlign: 'center', color: '#475569' }}>
+          <div style={{ padding: '32px 20px', textAlign: 'center', color: VAR.textoSecundario }}>
             <div style={{ fontSize: 36, marginBottom: 8 }}>🎯</div>
             <div style={{ fontSize: 14 }}>Apunta la cámara a un código para comenzar</div>
           </div>

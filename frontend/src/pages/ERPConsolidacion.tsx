@@ -40,7 +40,7 @@ import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 // ─── Palette ──────────────────────────────────────────────────────────────────
 
@@ -150,7 +150,7 @@ function SummaryCard({ label, value, loading, color = ERP_COLOR }: SummaryCardPr
         borderRadius: '14px',
         border: '1px solid #E2E8F0',
         borderTop: `3px solid ${color}`,
-        bgcolor: '#FFFFFF',
+        bgcolor: VAR.superficie,
         p: 2.5,
         flex: 1,
         minWidth: 140,
@@ -180,7 +180,7 @@ function SummaryCard({ label, value, loading, color = ERP_COLOR }: SummaryCardPr
               fontWeight: 600,
               textTransform: 'uppercase',
               letterSpacing: '0.07em',
-              color: '#64748B',
+              color: VAR.textoSecundario,
               mt: 0.75,
             }}
           >
@@ -544,11 +544,11 @@ function NewEmpresaDialog({ open, onClose, holdings }: NewEmpresaDialogProps) {
                 <Typography
                   component="label"
                   htmlFor="es_holding"
-                  sx={{ fontSize: 13, fontWeight: 600, color: '#0F172A', cursor: 'pointer', display: 'block' }}
+                  sx={{ fontSize: 13, fontWeight: 600, color: VAR.textoPrincipal, cursor: 'pointer', display: 'block' }}
                 >
                   Es empresa holding
                 </Typography>
-                <Typography sx={{ fontSize: 11, color: '#64748B' }}>
+                <Typography sx={{ fontSize: 11, color: VAR.textoSecundario }}>
                   Marca esta empresa como cabeza del grupo corporativo
                 </Typography>
               </Box>
@@ -811,7 +811,7 @@ export default function ERPConsolidacion() {
                 </Box>
 
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                  <Language sx={{ fontSize: 15, color: '#94A3B8' }} />
+                  <Language sx={{ fontSize: 15, color: VAR.textoTerciario }} />
                   <Typography
                     sx={{
                       fontSize: 11,
@@ -843,7 +843,7 @@ export default function ERPConsolidacion() {
                     }}
                   >
                     <Business sx={{ fontSize: 40, color: '#CBD5E1', mb: 1 }} />
-                    <Typography sx={{ fontSize: 14, color: '#94A3B8', fontWeight: 600 }}>
+                    <Typography sx={{ fontSize: 14, color: VAR.textoTerciario, fontWeight: 600 }}>
                       No hay empresas registradas
                     </Typography>
                     <Typography sx={{ fontSize: 12, color: '#CBD5E1', mt: 0.5 }}>
@@ -872,14 +872,14 @@ export default function ERPConsolidacion() {
                               }}
                             >
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                                <ExpandMore sx={{ fontSize: 14, color: '#94A3B8' }} />
+                                <ExpandMore sx={{ fontSize: 14, color: VAR.textoTerciario }} />
                                 <Typography
                                   sx={{
                                     fontSize: 10,
                                     fontWeight: 700,
                                     textTransform: 'uppercase',
                                     letterSpacing: '0.08em',
-                                    color: '#94A3B8',
+                                    color: VAR.textoTerciario,
                                   }}
                                 >
                                   {hijas.length} filial{hijas.length !== 1 ? 'es' : ''}
@@ -1025,7 +1025,7 @@ export default function ERPConsolidacion() {
                           {detalle && detalle.empresas.length > 0 && (
                             <Box sx={{ mb: 3 }}>
                               <Typography sx={{ fontSize: 12, fontWeight: 700,
-                                                color: '#64748B', mb: 1,
+                                                color: VAR.textoSecundario, mb: 1,
                                                 letterSpacing: '0.04em' }}>
                                 DE DÓNDE SALE
                               </Typography>
@@ -1033,7 +1033,7 @@ export default function ERPConsolidacion() {
                                 <Box key={e.empresa_id}
                                      sx={{ display: 'flex', justifyContent: 'space-between',
                                            py: 0.75, borderBottom: '1px solid #F1F5F9' }}>
-                                  <Typography sx={{ fontSize: 13, color: '#475569' }}>
+                                  <Typography sx={{ fontSize: 13, color: VAR.textoSecundario }}>
                                     {e.razon_social}
                                   </Typography>
                                   <Typography sx={{ fontSize: 13, fontFamily: 'monospace',
@@ -1045,7 +1045,7 @@ export default function ERPConsolidacion() {
 
                               {detalle.eliminacion_ingresos > 0 ? (
                                 <Box sx={{ mt: 1.5, p: 1.5, borderRadius: 1,
-                                           bgcolor: '#FEF3C7' }}>
+                                           bgcolor: VAR.alertaSuave }}>
                                   <Box sx={{ display: 'flex',
                                              justifyContent: 'space-between' }}>
                                     <Typography sx={{ fontSize: 13, fontWeight: 700,
@@ -1067,7 +1067,7 @@ export default function ERPConsolidacion() {
                                   ))}
                                 </Box>
                               ) : (
-                                <Typography sx={{ fontSize: 11, color: '#94A3B8', mt: 1 }}>
+                                <Typography sx={{ fontSize: 11, color: VAR.textoTerciario, mt: 1 }}>
                                   No hubo facturación entre empresas del grupo en el
                                   período, así que no hay nada que eliminar.
                                 </Typography>
@@ -1085,7 +1085,7 @@ export default function ERPConsolidacion() {
                             }}
                           >
                             <Typography
-                              sx={{ fontSize: 14, color: '#475569', fontWeight: 500 }}
+                              sx={{ fontSize: 14, color: VAR.textoSecundario, fontWeight: 500 }}
                             >
                               Ingresos Operacionales
                             </Typography>
@@ -1093,7 +1093,7 @@ export default function ERPConsolidacion() {
                               sx={{
                                 fontSize: 16,
                                 fontWeight: 700,
-                                color: '#16A34A',
+                                color: VAR.exito,
                                 fontFamily: 'monospace',
                               }}
                             >
@@ -1111,7 +1111,7 @@ export default function ERPConsolidacion() {
                             }}
                           >
                             <Typography
-                              sx={{ fontSize: 14, color: '#475569', fontWeight: 500 }}
+                              sx={{ fontSize: 14, color: VAR.textoSecundario, fontWeight: 500 }}
                             >
                               Egresos Operacionales
                             </Typography>
@@ -1119,7 +1119,7 @@ export default function ERPConsolidacion() {
                               sx={{
                                 fontSize: 16,
                                 fontWeight: 700,
-                                color: '#DC2626',
+                                color: VAR.peligro,
                                 fontFamily: 'monospace',
                               }}
                             >
@@ -1139,7 +1139,7 @@ export default function ERPConsolidacion() {
                             }}
                           >
                             <Typography
-                              sx={{ fontSize: 15, color: '#0F172A', fontWeight: 700 }}
+                              sx={{ fontSize: 15, color: VAR.textoPrincipal, fontWeight: 700 }}
                             >
                               {consolidado.utilidad_neta >= 0
                                 ? 'Utilidad Neta'
@@ -1176,7 +1176,7 @@ export default function ERPConsolidacion() {
                             }}
                           >
                             <Typography
-                              sx={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}
+                              sx={{ fontSize: 12, color: VAR.textoSecundario, fontWeight: 600 }}
                             >
                               Margen Neto
                             </Typography>
@@ -1201,7 +1201,7 @@ export default function ERPConsolidacion() {
                           <Typography
                             sx={{
                               fontSize: 11,
-                              color: '#94A3B8',
+                              color: VAR.textoTerciario,
                               mt: 2.5,
                               pt: 2,
                               borderTop: '1px dashed #E2E8F0',
@@ -1214,7 +1214,7 @@ export default function ERPConsolidacion() {
                         </>
                       ) : (
                         <Box sx={{ py: 4, textAlign: 'center' }}>
-                          <Typography sx={{ fontSize: 13, color: '#94A3B8' }}>
+                          <Typography sx={{ fontSize: 13, color: VAR.textoTerciario }}>
                             No hay datos para el período seleccionado.
                           </Typography>
                         </Box>
@@ -1233,7 +1233,7 @@ export default function ERPConsolidacion() {
                     }}
                   >
                     <Merge sx={{ fontSize: 40, color: '#CBD5E1', mb: 1 }} />
-                    <Typography sx={{ fontSize: 14, color: '#94A3B8', fontWeight: 600 }}>
+                    <Typography sx={{ fontSize: 14, color: VAR.textoTerciario, fontWeight: 600 }}>
                       Selecciona el período y genera el consolidado
                     </Typography>
                     <Typography sx={{ fontSize: 12, color: '#CBD5E1', mt: 0.5 }}>

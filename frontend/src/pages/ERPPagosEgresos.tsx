@@ -22,7 +22,7 @@ import toast from 'react-hot-toast'
 import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 
 const ERP_COLOR = COLOR_MODULO
@@ -184,7 +184,7 @@ export default function ERPPagosEgresos() {
         </Box>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>Pagos</Typography>
-          <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>
             ERP · Gastos · Comprobantes de egreso, anticipos a proveedores y pagos a cuentas
           </Typography>
         </Box>
@@ -274,7 +274,7 @@ export default function ERPPagosEgresos() {
                   <TableCell sx={{ fontWeight: 600 }}>{f.numero}</TableCell>
                   <TableCell>
                     {f.proveedor_nombre}
-                    {f.proveedor_nit && <Typography variant="caption" sx={{ display: 'block', color: '#64748B' }}>{f.proveedor_nit}</Typography>}
+                    {f.proveedor_nit && <Typography variant="caption" sx={{ display: 'block', color: VAR.textoSecundario }}>{f.proveedor_nit}</Typography>}
                   </TableCell>
                   <TableCell>{TIPOS[f.tipo_egreso]}</TableCell>
                   <TableCell sx={{ maxWidth: 240 }}>{f.detalle}</TableCell>
@@ -285,7 +285,7 @@ export default function ERPPagosEgresos() {
                 </TableRow>
               ))}
               {lista.data && lista.data.filas.length === 0 && (
-                <TableRow><TableCell colSpan={8} align="center" sx={{ color: '#64748B', py: 4 }} data-prueba="sin-resultados">
+                <TableRow><TableCell colSpan={8} align="center" sx={{ color: VAR.textoSecundario, py: 4 }} data-prueba="sin-resultados">
                   {hayFiltros ? (
                     <Stack alignItems="center" spacing={1}>
                       <span>No hay pagos con esos criterios.</span>
@@ -342,7 +342,7 @@ function DetalleEgreso({ id, puedeAnular, puedeComentar, onClose }: {
 
   return (
     <Drawer anchor="right" open onClose={onClose}
-      PaperProps={{ sx: { width: { xs: '100%', md: 660 }, bgcolor: '#fff', color: 'text.primary', backgroundImage: 'none' } }}>
+      PaperProps={{ sx: { width: { xs: '100%', md: 660 }, bgcolor: VAR.superficie, color: 'text.primary', backgroundImage: 'none' } }}>
       {det.isError && <Alert severity="error" sx={{ m: 2 }}>{textoError(det.error, 'No se pudo cargar el egreso')}</Alert>}
       {!d ? (!det.isError && <LinearProgress />) : (
         <Box sx={{ p: 3 }}>
@@ -351,7 +351,7 @@ function DetalleEgreso({ id, puedeAnular, puedeComentar, onClose }: {
             <ChipEstado estado={d.estado} />
             <IconButton sx={{ ml: 'auto' }} onClick={onClose} aria-label="Cerrar"><Close /></IconButton>
           </Box>
-          <Typography variant="body2" sx={{ color: '#64748B' }}>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
             {TIPOS[d.tipo_egreso]} · {d.proveedor_nombre}{d.proveedor_nit ? ` · ${d.proveedor_nit}` : ''} · {d.fecha}
           </Typography>
           {d.historico && <Alert severity="info" sx={{ mt: 1 }}>Pago registrado antes de los comprobantes de egreso: conserva su número original.</Alert>}
@@ -381,7 +381,7 @@ function DetalleEgreso({ id, puedeAnular, puedeComentar, onClose }: {
               ['Comprobante contable', d.comprobante_numero], ['Registrado por', d.creado_por],
             ] as const).filter(([, v]) => v).map(([t, v]) => (
               <Grid item xs={6} key={t}>
-                <Typography variant="caption" sx={{ color: '#64748B' }}>{t}</Typography>
+                <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>{t}</Typography>
                 <Typography variant="body2">{v}</Typography>
               </Grid>
             ))}
@@ -418,7 +418,7 @@ function DetalleEgreso({ id, puedeAnular, puedeComentar, onClose }: {
             </TableBody></Table>
           </Seccion>}
           {d.tipo_egreso === 'ANTICIPO' && <Seccion titulo="Aplicaciones del anticipo">
-            {d.aplicaciones.length === 0 && <Typography variant="body2" sx={{ color: '#64748B' }}>Todavía no se ha aplicado a ninguna factura.</Typography>}
+            {d.aplicaciones.length === 0 && <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>Todavía no se ha aplicado a ninguna factura.</Typography>}
             {d.aplicaciones.map(a => (
               <Typography key={a.pago_id} variant="body2" sx={{ textDecoration: a.estado === 'ANULADO' ? 'line-through' : undefined }}>
                 {a.fecha} · <Box component="a" href={`/erp/cxp?factura=${a.factura_id}`}
@@ -623,7 +623,7 @@ function FormularioEgreso({ onClose, onGuardado }: { onClose: () => void; onGuar
               <ToggleButton key={t} value={t} data-prueba={`tipo-${t}`}>{TIPOS[t]}</ToggleButton>
             ))}
           </ToggleButtonGroup>
-          <Typography variant="body2" sx={{ color: '#64748B', mb: 2 }}>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario, mb: 2 }}>
             {tipo === 'PAGO_FACTURA' && 'Reparta el dinero entre las facturas por pagar del proveedor: el saldo completo o un abono.'}
             {tipo === 'ANTICIPO' && 'Dinero entregado antes de recibir la factura. Queda como activo (anticipos a proveedores) y se aplica después desde la factura de compra.'}
             {tipo === 'CUENTAS' && 'Un gasto sin factura causada (honorarios, arriendo, servicios). Elija la cuenta contable de cada valor.'}
@@ -639,7 +639,7 @@ function FormularioEgreso({ onClose, onGuardado }: { onClose: () => void; onGuar
                 noOptionsText="Sin coincidencias. El proveedor debe estar registrado en Terceros."
                 renderInput={p => <TextField {...p} required label="Proveedor" inputProps={{ ...p.inputProps, 'data-prueba': 'proveedor' }} />} />
               {proveedor && porLegalizar.data && Object.keys(porLegalizar.data).length > 0 && (
-                <Typography variant="caption" sx={{ color: '#B45309' }}>
+                <Typography variant="caption" sx={{ color: VAR.alertaTexto }}>
                   Anticipos por legalizar: {Object.entries(porLegalizar.data).map(([m, v]) => plata(v, m)).join(' · ')}
                 </Typography>
               )}
@@ -688,9 +688,9 @@ function FormularioEgreso({ onClose, onGuardado }: { onClose: () => void; onGuar
           {/* Pago a facturas: facturas por pagar del proveedor */}
           {tipo === 'PAGO_FACTURA' && (
             <Seccion titulo="Facturas por pagar">
-              {!proveedor ? <Typography variant="body2" sx={{ color: '#64748B' }}>Elija el proveedor para cargar sus facturas pendientes.</Typography>
+              {!proveedor ? <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>Elija el proveedor para cargar sus facturas pendientes.</Typography>
                 : facturas.isLoading ? <LinearProgress />
-                  : (facturas.data ?? []).length === 0 ? <Typography variant="body2" sx={{ color: '#64748B' }}>El proveedor no tiene facturas por pagar en {moneda}.</Typography>
+                  : (facturas.data ?? []).length === 0 ? <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>El proveedor no tiene facturas por pagar en {moneda}.</Typography>
                     : (
                       <Box sx={{ overflowX: 'auto' }}>
                         <Table size="small">
@@ -724,7 +724,7 @@ function FormularioEgreso({ onClose, onGuardado }: { onClose: () => void; onGuar
                             )
                           })}</TableBody>
                         </Table>
-                        <Typography variant="caption" sx={{ color: '#64748B' }}>
+                        <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>
                           Las retenciones de cada factura se registran en la factura de compra; aquí solo se muestran.
                         </Typography>
                       </Box>
@@ -843,7 +843,7 @@ function FormularioEgreso({ onClose, onGuardado }: { onClose: () => void; onGuar
                     <Grid item xs={4} md={1}>
                       <IconButton aria-label="Quitar retención" onClick={() => setRetenciones(p => p.filter((_, j) => j !== i))}><Delete /></IconButton>
                     </Grid>
-                    {r.motivo && <Grid item xs={12}><Typography variant="caption" sx={{ color: '#64748B' }}>{r.motivo}</Typography></Grid>}
+                    {r.motivo && <Grid item xs={12}><Typography variant="caption" sx={{ color: VAR.textoSecundario }}>{r.motivo}</Typography></Grid>}
                   </Grid>
                 )
               })}

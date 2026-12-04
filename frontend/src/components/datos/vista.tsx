@@ -12,7 +12,7 @@
 import { ReactNode } from 'react'
 import { Box, CircularProgress, Typography, alpha } from '@mui/material'
 import { InboxOutlined, ErrorOutline } from '@mui/icons-material'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 export const ACENTO = COLOR_MODULO
 export const BORDE = '#E5E7EB'
@@ -110,8 +110,8 @@ export function Estado({
         border: `1px solid ${alpha('#EF4444', 0.3)}`,
         bgcolor: alpha('#EF4444', 0.05),
       }}>
-        <ErrorOutline sx={{ fontSize: 30, color: '#EF4444', mb: 1 }} />
-        <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: '#B91C1C' }}>
+        <ErrorOutline sx={{ fontSize: 30, color: VAR.peligro, mb: 1 }} />
+        <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: VAR.peligroTexto }}>
           {typeof detalle === 'string' ? detalle : 'No se pudo cargar la información'}
         </Typography>
         <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>
@@ -146,7 +146,7 @@ export function Encabezados({ columnas }: { columnas: string[] }) {
         {columnas.map(h => (
           <th key={h} style={{
             padding: '10px 14px', textAlign: 'left', fontSize: 11,
-            fontWeight: 600, color: '#6B7280',
+            fontWeight: 600, color: VAR.textoSecundario,
             borderBottom: '1px solid #F1F5F9', whiteSpace: 'nowrap',
           }}>{h}</th>
         ))}

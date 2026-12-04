@@ -1,4 +1,5 @@
 import React from 'react'
+import { VAR } from '@/config/marca'
 
 /**
  * Avisa cuando se publicó una versión nueva mientras la aplicación estaba
@@ -90,7 +91,7 @@ export function AvisoDeVersion() {
         onClick={() => setHayOtra(false)}
         aria-label="Ahora no"
         style={{
-          background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer',
+          background: 'none', border: 'none', color: VAR.textoTerciario, cursor: 'pointer',
           fontSize: 19, lineHeight: 1, padding: 2, fontFamily: 'inherit',
         }}
       >

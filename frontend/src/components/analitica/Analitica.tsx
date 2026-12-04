@@ -9,6 +9,7 @@
 import { Box, Paper, Typography, Tooltip, Alert, Table, TableHead, TableRow, TableCell, TableBody } from '@mui/material'
 import Grid from '@mui/material/Grid2'
 import { Cifra } from '@/components/comun/Registro'
+import { VAR } from '@/config/marca'
 
 export const num = (v?: number | null, d = 0) => v == null ? '—' : v.toLocaleString('es-CO', { maximumFractionDigits: d })
 export const riesgoColor = (p: number) => p >= 50 ? '#DC2626' : p >= 25 ? '#D97706' : '#16A34A'
@@ -77,7 +78,7 @@ export function CalificacionDelModelo({ m, horizonte, color, evento }: { m: Cali
 export function Probabilidad({ p, fuera }: { p: number; fuera?: string[] }) {
   if (fuera?.length) return (
     <Tooltip title={`El modelo casi no vio casos así (${fuera.join(', ')}): esta cifra no está respaldada.`}>
-      <span style={{ color: '#94A3B8', fontWeight: 700 }}>{num(p, 1)} % ⚠</span>
+      <span style={{ color: VAR.textoTerciario, fontWeight: 700 }}>{num(p, 1)} % ⚠</span>
     </Tooltip>
   )
   return <b style={{ color: riesgoColor(p) }}>{num(p, 1)} %</b>
@@ -99,7 +100,7 @@ export function CartaControl({ serie, centro, lcs, lci, unidad, color, ultimos =
   const linea = (arr: number[]) => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
   return (
     <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Carta de control">
-      {[max, centro, min].map((v, i) => <text key={i} x={2} y={y(v) + 3} fontSize={10} fill="#64748B">{num(v, 1)}{unidad}</text>)}
+      {[max, centro, min].map((v, i) => <text key={i} x={2} y={y(v) + 3} fontSize={10} fill={VAR.textoSecundario}>{num(v, 1)}{unidad}</text>)}
       <path d={linea(sup)} fill="none" stroke="#DC2626" strokeDasharray="4 3" strokeWidth={1} />
       <path d={linea(inf)} fill="none" stroke="#DC2626" strokeDasharray="4 3" strokeWidth={1} />
       <line x1={pl} x2={w - pr} y1={y(centro)} y2={y(centro)} stroke="#16A34A" strokeWidth={1} />
@@ -109,8 +110,8 @@ export function CartaControl({ serie, centro, lcs, lci, unidad, color, ultimos =
           <title>{`${p.etiqueta}: ${num(p.valor, 2)}${unidad}${p.alertas.length ? ' — ' + p.alertas.join('; ') : ''}`}</title>
         </circle>
       ))}
-      <text x={pl} y={h - 6} fontSize={10} fill="#64748B">{s[0]?.etiqueta}</text>
-      <text x={w - pr} y={h - 6} fontSize={10} fill="#64748B" textAnchor="end">{s[s.length - 1]?.etiqueta}</text>
+      <text x={pl} y={h - 6} fontSize={10} fill={VAR.textoSecundario}>{s[0]?.etiqueta}</text>
+      <text x={w - pr} y={h - 6} fontSize={10} fill={VAR.textoSecundario} textAnchor="end">{s[s.length - 1]?.etiqueta}</text>
     </svg>
   )
 }

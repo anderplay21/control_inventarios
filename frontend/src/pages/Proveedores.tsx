@@ -12,6 +12,7 @@ import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
 import { mensajeDeError } from '@/utils/errorApi'
+import { VAR } from '@/config/marca'
 const PRIMARY = '#1A1A1A'
 
 export default function Proveedores() {
@@ -97,7 +98,7 @@ export default function Proveedores() {
                 <TableRow key={i}>{Array.from({ length: 5 }).map((_, j) => <TableCell key={j}><Skeleton /></TableCell>)}</TableRow>
               )) : (proveedores || []).length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} align="center" sx={{ py: 5, color: '#94A3B8' }}>
+                  <TableCell colSpan={5} align="center" sx={{ py: 5, color: VAR.textoTerciario }}>
                     <Business sx={{ fontSize: 36, mb: 1, opacity: 0.3, display: 'block', mx: 'auto' }} />
                     Sin proveedores registrados
                   </TableCell>
@@ -108,7 +109,7 @@ export default function Proveedores() {
                   <TableCell><Typography variant="body2" sx={{ fontWeight: 600 }}>{p.razon_social}</Typography></TableCell>
                   <TableCell>
                     <Chip label={p.tipo} size="small"
-                      sx={{ bgcolor: alpha(PRIMARY, 0.12), color: '#16A34A', fontWeight: 700, fontSize: 11 }} />
+                      sx={{ bgcolor: alpha(PRIMARY, 0.12), color: VAR.exito, fontWeight: 700, fontSize: 11 }} />
                   </TableCell>
                   <TableCell><Typography variant="body2">{p.ciudad || '—'}</Typography></TableCell>
                   <TableCell><Typography variant="body2" sx={{ fontSize: 12 }}>{p.contacto_nombre || '—'}</Typography></TableCell>
@@ -199,14 +200,14 @@ export default function Proveedores() {
             </Button>
           </Box>
           {(tipos ?? []).length === 0 ? (
-            <Typography variant="body2" sx={{ color: '#94A3B8', textAlign: 'center', py: 2 }}>
+            <Typography variant="body2" sx={{ color: VAR.textoTerciario, textAlign: 'center', py: 2 }}>
               Sin tipos registrados
             </Typography>
           ) : (tipos ?? []).map((t: any) => (
             <Box key={t.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75, borderBottom: '1px solid #F1F5F9' }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{t.nombre}</Typography>
               <IconButton size="small" onClick={() => eliminarTipoMutation.mutate(t.id)}
-                sx={{ color: '#94A3B8', '&:hover': { color: '#EF4444' } }}>
+                sx={{ color: VAR.textoTerciario, '&:hover': { color: VAR.peligro } }}>
                 <Delete fontSize="small" />
               </IconButton>
             </Box>

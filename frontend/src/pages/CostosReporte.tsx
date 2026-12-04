@@ -8,6 +8,7 @@ import { FilterList, AttachMoney } from '@mui/icons-material'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
+import { VAR } from '@/config/marca'
 
 const PRIMARY = '#1A1A1A'
 
@@ -42,7 +43,7 @@ export default function CostosReporte() {
   return (
     <Layout title="Costos por Estiba">
       <Box sx={{ mb: 2.5 }}>
-        <Typography variant="body2" sx={{ color: '#64748B' }}>
+        <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
           Costo total acumulado de mantenimiento por estiba
         </Typography>
       </Box>
@@ -55,10 +56,10 @@ export default function CostosReporte() {
         ].map(k => (
           <Grid item xs={12} sm={6} key={k.label}>
             <Card sx={{ p: 2, border: `1px solid ${alpha(PRIMARY, 0.2)}`, borderLeft: `4px solid ${PRIMARY}`, borderRadius: '12px' }}>
-              <Typography sx={{ fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em', mb: 0.5 }}>
+              <Typography sx={{ fontSize: 11, fontWeight: 600, color: VAR.textoSecundario, textTransform: 'uppercase', letterSpacing: '0.06em', mb: 0.5 }}>
                 {k.label}
               </Typography>
-              <Typography sx={{ fontSize: 24, fontWeight: 800, color: '#1E293B' }}>
+              <Typography sx={{ fontSize: 24, fontWeight: 800, color: VAR.textoPrincipal }}>
                 {isLoading ? '—' : k.fmt(k.value)}
               </Typography>
             </Card>
@@ -69,7 +70,7 @@ export default function CostosReporte() {
       {/* Filtros */}
       <Card sx={{ p: 2, mb: 2 }}>
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-          <FilterList sx={{ color: '#94A3B8', fontSize: 20 }} />
+          <FilterList sx={{ color: VAR.textoTerciario, fontSize: 20 }} />
           <FormControl size="small" sx={{ minWidth: 160 }}>
             <InputLabel>Tipo mantenimiento</InputLabel>
             <Select value={filterTipo} label="Tipo mantenimiento" onChange={e => { setFilterTipo(e.target.value); setPage(0) }}>
@@ -115,7 +116,7 @@ export default function CostosReporte() {
                 ))
               ) : items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} sx={{ textAlign: 'center', py: 5, color: '#94A3B8' }}>
+                  <TableCell colSpan={6} sx={{ textAlign: 'center', py: 5, color: VAR.textoTerciario }}>
                     <AttachMoney sx={{ fontSize: 40, mb: 1, opacity: 0.3, display: 'block', mx: 'auto' }} />
                     Sin datos con los filtros seleccionados
                   </TableCell>

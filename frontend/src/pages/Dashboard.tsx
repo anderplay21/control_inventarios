@@ -20,7 +20,7 @@ import { KPICard } from '@/components/dashboard/KPICard'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 
-import { COLOR_MODULO, ESTADO, PALETA, SERIES } from '@/config/marca'
+import { COLOR_MODULO, ESTADO, PALETA, SERIES, VAR } from '@/config/marca'
 const PIE_COLORS = SERIES
 
 const formatCOP = (v: number) =>
@@ -223,7 +223,7 @@ export default function Dashboard() {
                         <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={VAR.divisor} />
                     <XAxis dataKey="fecha" tick={{ fontSize: 11 }} tickFormatter={v => format(new Date(v), 'dd/MM', { locale: es })} />
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip formatter={(v: any, name: string) => [v, name === 'cargas' ? 'Cargas' : 'Descargas']} />
@@ -247,7 +247,7 @@ export default function Dashboard() {
               {isLoading ? (
                 <Skeleton variant="rectangular" height={260} />
               ) : danos.length === 0 ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: '#94A3B8' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: VAR.textoTerciario }}>
                   <Typography>Sin datos de daños</Typography>
                 </Box>
               ) : (
@@ -278,7 +278,7 @@ export default function Dashboard() {
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={data?.edad_distribucion ?? []} barCategoryGap="30%">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={VAR.divisor} />
                     <XAxis dataKey="rango" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip formatter={(v: any) => [v, 'Estibas']} />
@@ -286,7 +286,7 @@ export default function Dashboard() {
                   </BarChart>
                 </ResponsiveContainer>
               )}
-              <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block', textAlign: 'center', mt: 0.5 }}>
+              <Typography variant="caption" sx={{ color: VAR.textoTerciario, display: 'block', textAlign: 'center', mt: 0.5 }}>
                 Distribución por antigüedad en meses
               </Typography>
             </CardContent>
@@ -302,13 +302,13 @@ export default function Dashboard() {
               {isLoading ? (
                 <Skeleton variant="rectangular" height={220} />
               ) : (data?.costos_por_mes ?? []).length === 0 ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: '#94A3B8' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: VAR.textoTerciario }}>
                   <Typography variant="body2">Sin registros de costos aún</Typography>
                 </Box>
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={data?.costos_por_mes ?? []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={VAR.divisor} />
                     <XAxis dataKey="mes" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} tickFormatter={v => formatCOP(v)} width={80} />
                     <Tooltip formatter={(v: any) => [formatCOP(Number(v)), 'Costo']} />
@@ -316,7 +316,7 @@ export default function Dashboard() {
                   </LineChart>
                 </ResponsiveContainer>
               )}
-              <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block', textAlign: 'center', mt: 0.5 }}>
+              <Typography variant="caption" sx={{ color: VAR.textoTerciario, display: 'block', textAlign: 'center', mt: 0.5 }}>
                 Últimos 12 meses
               </Typography>
             </CardContent>
@@ -350,13 +350,13 @@ export default function Dashboard() {
               {isLoadingRetorno ? (
                 <Skeleton variant="rectangular" height={240} />
               ) : (retornoData?.retorno_por_mes ?? []).length === 0 ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: '#94A3B8' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: VAR.textoTerciario }}>
                   <Typography variant="body2">Sin retornos registrados en los últimos 12 meses</Typography>
                 </Box>
               ) : (
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={retornoData?.retorno_por_mes ?? []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={VAR.divisor} />
                     <XAxis dataKey="mes" tick={{ fontSize: 11 }} />
                     <YAxis
                       tick={{ fontSize: 11 }}
@@ -380,7 +380,7 @@ export default function Dashboard() {
                   </LineChart>
                 </ResponsiveContainer>
               )}
-              <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block', textAlign: 'center', mt: 0.5 }}>
+              <Typography variant="caption" sx={{ color: VAR.textoTerciario, display: 'block', textAlign: 'center', mt: 0.5 }}>
                 Días transcurridos entre el movimiento de CARGA y el siguiente RETORNO por estiba — últimos 12 meses
               </Typography>
             </CardContent>
@@ -400,7 +400,7 @@ export default function Dashboard() {
               {isLoading ? (
                 <Skeleton variant="rectangular" height={160} />
               ) : (data?.alertas_recientes ?? []).length === 0 ? (
-                <Box sx={{ textAlign: 'center', py: 4, color: '#94A3B8' }}>
+                <Box sx={{ textAlign: 'center', py: 4, color: VAR.textoTerciario }}>
                   <NotificationsActive sx={{ fontSize: 36, mb: 1, opacity: 0.4 }} />
                   <Typography variant="body2">Sin alertas activas</Typography>
                 </Box>
@@ -438,11 +438,11 @@ export default function Dashboard() {
               ) : (
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={(data?.ocupacion_ubicaciones ?? []).slice(0, 6)}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={VAR.divisor} />
                     <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} />
                     <Tooltip />
-                    <Bar dataKey="total_estibas" fill="#1A1A1A" radius={[4, 4, 0, 0]} name="Estibas" />
+                    <Bar dataKey="total_estibas" fill={VAR.textoPrincipal} radius={[4, 4, 0, 0]} name="Estibas" />
                   </BarChart>
                 </ResponsiveContainer>
               )}

@@ -12,7 +12,7 @@ import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const ERP_COLOR = COLOR_MODULO
 
@@ -126,8 +126,8 @@ export default function ERPActivos() {
             <Inventory2 sx={{ color: '#fff', fontSize: 18 }} />
           </Box>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: '#1E293B' }}>Gestión de Activos Fijos</Typography>
-            <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>ERP · Registro, depreciación y control de activos</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: VAR.textoPrincipal }}>Gestión de Activos Fijos</Typography>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>ERP · Registro, depreciación y control de activos</Typography>
           </Box>
           <Chip label="ACTIVOS" size="small" sx={{ ml: 'auto', bgcolor: alpha(ERP_COLOR, 0.1), color: ERP_COLOR, fontWeight: 700, fontSize: 11, height: 24, letterSpacing: '0.05em' }} />
         </Box>
@@ -143,7 +143,7 @@ export default function ERPActivos() {
         ].map(kpi => (
           <Grid item xs={6} sm={3} key={kpi.label}>
             <Card sx={{ p: 2, borderRadius: '14px', border: `1px solid ${alpha(kpi.color, 0.15)}`, background: `linear-gradient(135deg, ${alpha(kpi.color, 0.04)} 0%, #fff 100%)` }}>
-              <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#94A3B8', mb: 0.5 }}>{kpi.label}</Typography>
+              <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: VAR.textoTerciario, mb: 0.5 }}>{kpi.label}</Typography>
               {isLoading ? <Skeleton width={80} height={28} /> : (
                 <Typography sx={{ fontSize: '1.1rem', fontWeight: 800, color: kpi.color }}>{kpi.value}</Typography>
               )}
@@ -154,7 +154,7 @@ export default function ERPActivos() {
 
       <Card sx={{ borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid #F1F5F9', px: 2, pt: 1 }}>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ flex: 1, '& .MuiTab-root': { fontSize: '0.8rem', fontWeight: 600, textTransform: 'none', color: '#64748B', minHeight: 44, px: 2 }, '& .Mui-selected': { color: ERP_COLOR }, '& .MuiTabs-indicator': { bgcolor: ERP_COLOR, height: 2 } }}>
+          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ flex: 1, '& .MuiTab-root': { fontSize: '0.8rem', fontWeight: 600, textTransform: 'none', color: VAR.textoSecundario, minHeight: 44, px: 2 }, '& .Mui-selected': { color: ERP_COLOR }, '& .MuiTabs-indicator': { bgcolor: ERP_COLOR, height: 2 } }}>
             <Tab label="Registro de Activos" />
             <Tab label="Programación Depreciación" />
           </Tabs>
@@ -190,7 +190,7 @@ export default function ERPActivos() {
                   <TableRow>
                     <TableCell colSpan={10} align="center" sx={{ py: 6 }}>
                       <Inventory2 sx={{ fontSize: 40, color: '#CBD5E1', mb: 1, display: 'block', mx: 'auto' }} />
-                      <Typography sx={{ color: '#94A3B8', fontSize: '0.875rem' }}>No hay activos registrados</Typography>
+                      <Typography sx={{ color: VAR.textoTerciario, fontSize: '0.875rem' }}>No hay activos registrados</Typography>
                     </TableCell>
                   </TableRow>
                 ) : activos.map(activo => {
@@ -201,15 +201,15 @@ export default function ERPActivos() {
                     <TableRow key={activo.id}>
                       <TableCell><Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: ERP_COLOR, fontFamily: 'monospace' }}>{activo.codigo}</Typography></TableCell>
                       <TableCell><Typography sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{activo.nombre}</Typography></TableCell>
-                      <TableCell><Typography sx={{ fontSize: '0.8rem', color: '#64748B' }}>{activo.categoria}</Typography></TableCell>
+                      <TableCell><Typography sx={{ fontSize: '0.8rem', color: VAR.textoSecundario }}>{activo.categoria}</Typography></TableCell>
                       <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', fontFamily: 'monospace' }}>{formatCurrency(activo.costo_adquisicion)}</Typography></TableCell>
-                      <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', fontWeight: 700, color: '#16A34A', fontFamily: 'monospace' }}>{formatCurrency(activo.valor_libro)}</Typography></TableCell>
+                      <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', fontWeight: 700, color: VAR.exito, fontFamily: 'monospace' }}>{formatCurrency(activo.valor_libro)}</Typography></TableCell>
                       <TableCell sx={{ minWidth: 120 }}>
-                        <LinearProgress variant="determinate" value={Math.min(pct, 100)} sx={{ height: 6, borderRadius: 3, bgcolor: '#F1F5F9', '& .MuiLinearProgress-bar': { bgcolor: pct >= 90 ? '#DC2626' : pct >= 60 ? '#F59E0B' : ERP_COLOR } }} />
+                        <LinearProgress variant="determinate" value={Math.min(pct, 100)} sx={{ height: 6, borderRadius: 3, bgcolor: VAR.fondoSutil, '& .MuiLinearProgress-bar': { bgcolor: pct >= 90 ? '#DC2626' : pct >= 60 ? '#F59E0B' : ERP_COLOR } }} />
                       </TableCell>
                       <TableCell align="right"><Typography sx={{ fontSize: '0.8rem', fontFamily: 'monospace', color: pct >= 90 ? '#DC2626' : '#64748B' }}>{pct.toFixed(1)}%</Typography></TableCell>
                       <TableCell><Chip label={estado.label} size="small" sx={{ bgcolor: estado.bg, color: estado.color, fontWeight: 600, fontSize: '0.7rem', height: 22 }} /></TableCell>
-                      <TableCell><Typography sx={{ fontSize: '0.75rem', color: '#64748B' }}>{METODO_LABELS[activo.metodo_depreciacion]}</Typography></TableCell>
+                      <TableCell><Typography sx={{ fontSize: '0.75rem', color: VAR.textoSecundario }}>{METODO_LABELS[activo.metodo_depreciacion]}</Typography></TableCell>
                       <TableCell align="center">
                         <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
                           <Button size="small" variant="outlined" startIcon={<Schedule sx={{ fontSize: 12 }} />} onClick={() => { setSelectedActivo(activo); setTab(1) }} sx={{ fontSize: '0.72rem', height: 26, px: 1, borderColor: alpha(ERP_COLOR, 0.3), color: ERP_COLOR }}>
@@ -234,17 +234,17 @@ export default function ERPActivos() {
             {!selectedActivo ? (
               <Box sx={{ textAlign: 'center', py: 8 }}>
                 <Schedule sx={{ fontSize: 40, color: '#CBD5E1', mb: 1 }} />
-                <Typography sx={{ color: '#94A3B8' }}>Selecciona un activo de la tabla Registro para ver su tabla de depreciación</Typography>
+                <Typography sx={{ color: VAR.textoTerciario }}>Selecciona un activo de la tabla Registro para ver su tabla de depreciación</Typography>
               </Box>
             ) : (
               <>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3, p: 2, borderRadius: '12px', bgcolor: alpha(ERP_COLOR, 0.04), border: `1px solid ${alpha(ERP_COLOR, 0.1)}` }}>
                   <Inventory2 sx={{ color: ERP_COLOR, fontSize: 20 }} />
                   <Box>
-                    <Typography sx={{ fontWeight: 700, color: '#1E293B', fontSize: '0.9rem' }}>{selectedActivo.nombre}</Typography>
-                    <Typography sx={{ fontSize: '0.75rem', color: '#64748B' }}>{selectedActivo.codigo} · {METODO_LABELS[selectedActivo.metodo_depreciacion]} · Vida útil: {selectedActivo.vida_util_meses} meses</Typography>
+                    <Typography sx={{ fontWeight: 700, color: VAR.textoPrincipal, fontSize: '0.9rem' }}>{selectedActivo.nombre}</Typography>
+                    <Typography sx={{ fontSize: '0.75rem', color: VAR.textoSecundario }}>{selectedActivo.codigo} · {METODO_LABELS[selectedActivo.metodo_depreciacion]} · Vida útil: {selectedActivo.vida_util_meses} meses</Typography>
                   </Box>
-                  <Button size="small" variant="outlined" onClick={() => setSelectedActivo(null)} sx={{ ml: 'auto', fontSize: '0.75rem', borderColor: '#E2E8F0', color: '#64748B' }}>
+                  <Button size="small" variant="outlined" onClick={() => setSelectedActivo(null)} sx={{ ml: 'auto', fontSize: '0.75rem', borderColor: VAR.borde, color: VAR.textoSecundario }}>
                     Cambiar activo
                   </Button>
                 </Box>
@@ -265,10 +265,10 @@ export default function ERPActivos() {
                       )) : schedule.map(row => (
                         <TableRow key={row.mes}>
                           <TableCell><Typography sx={{ fontSize: '0.8rem', fontFamily: 'monospace', fontWeight: 600 }}>{row.mes}</Typography></TableCell>
-                          <TableCell sx={{ color: '#64748B', fontSize: '0.8rem' }}>{row.fecha}</TableCell>
-                          <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', color: '#DC2626', fontFamily: 'monospace' }}>{formatCurrency(row.cuota)}</Typography></TableCell>
+                          <TableCell sx={{ color: VAR.textoSecundario, fontSize: '0.8rem' }}>{row.fecha}</TableCell>
+                          <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', color: VAR.peligro, fontFamily: 'monospace' }}>{formatCurrency(row.cuota)}</Typography></TableCell>
                           <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', fontFamily: 'monospace' }}>{formatCurrency(row.depreciacion_acumulada)}</Typography></TableCell>
-                          <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', fontWeight: 700, color: '#16A34A', fontFamily: 'monospace' }}>{formatCurrency(row.valor_libro)}</Typography></TableCell>
+                          <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', fontWeight: 700, color: VAR.exito, fontFamily: 'monospace' }}>{formatCurrency(row.valor_libro)}</Typography></TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -282,7 +282,7 @@ export default function ERPActivos() {
 
       {/* New asset dialog */}
       <Dialog open={openNew} onClose={() => { setOpenNew(false); setForm({ ...EMPTY_ACTIVO }) }} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontSize: '1rem', fontWeight: 700, color: '#1E293B', pb: 1, borderBottom: '1px solid #F1F5F9' }}>
+        <DialogTitle sx={{ fontSize: '1rem', fontWeight: 700, color: VAR.textoPrincipal, pb: 1, borderBottom: '1px solid #F1F5F9' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Box sx={{ width: 28, height: 28, borderRadius: '8px', bgcolor: alpha(ERP_COLOR, 0.1), color: ERP_COLOR, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Inventory2 sx={{ fontSize: 15 }} /></Box>
             Nuevo Activo Fijo

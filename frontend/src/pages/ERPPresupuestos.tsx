@@ -38,7 +38,7 @@ import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -130,7 +130,7 @@ function SummaryCards({ presupuestos, loading }: SummaryCardsProps) {
       label: 'Presupuesto aprobado',
       value: formatCurrency(totalAprobado),
       sub: `${aprobados.length} presupuesto${aprobados.length !== 1 ? 's' : ''} aprobado${aprobados.length !== 1 ? 's' : ''}`,
-      icon: <CheckCircle sx={{ fontSize: 22, color: '#16A34A' }} />,
+      icon: <CheckCircle sx={{ fontSize: 22, color: VAR.exito }} />,
       accent: '#16A34A',
       bg: '#F0FDF4',
     },
@@ -139,8 +139,8 @@ function SummaryCards({ presupuestos, loading }: SummaryCardsProps) {
       value: formatCurrency(totalEjecutado),
       sub: totalAprobado > 0 ? `${pct}% del presupuesto aprobado` : 'Sin presupuesto aprobado',
       icon: totalEjecutado > totalAprobado
-        ? <TrendingUp sx={{ fontSize: 22, color: '#EF4444' }} />
-        : <TrendingUp sx={{ fontSize: 22, color: '#3B82F6' }} />,
+        ? <TrendingUp sx={{ fontSize: 22, color: VAR.peligro }} />
+        : <TrendingUp sx={{ fontSize: 22, color: VAR.informacion }} />,
       accent: '#3B82F6',
       bg: '#EFF6FF',
     },
@@ -155,7 +155,7 @@ function SummaryCards({ presupuestos, loading }: SummaryCardsProps) {
         ) : (
           <Card sx={{ p: 2.5, borderRadius: 2, bgcolor: cards[0].bg, boxShadow: 'none', border: `1px solid ${alpha(cards[0].accent, 0.2)}` }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: 11 }}>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: 11 }}>
                 Presupuesto aprobado
               </Typography>
               {cards[0].icon}
@@ -163,7 +163,7 @@ function SummaryCards({ presupuestos, loading }: SummaryCardsProps) {
             <Typography variant="h6" fontWeight={700} sx={{ color: ERP_COLOR, fontSize: '1.15rem', fontFamily: 'monospace' }}>
               {cards[0].value}
             </Typography>
-            <Typography variant="caption" sx={{ color: '#64748B' }}>{cards[0].sub}</Typography>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>{cards[0].sub}</Typography>
           </Card>
         )}
       </Grid>
@@ -175,7 +175,7 @@ function SummaryCards({ presupuestos, loading }: SummaryCardsProps) {
         ) : (
           <Card sx={{ p: 2.5, borderRadius: 2, bgcolor: cards[1].bg, boxShadow: 'none', border: `1px solid ${alpha(cards[1].accent, 0.2)}` }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: 11 }}>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: 11 }}>
                 Ejecutado acumulado
               </Typography>
               {cards[1].icon}
@@ -183,7 +183,7 @@ function SummaryCards({ presupuestos, loading }: SummaryCardsProps) {
             <Typography variant="h6" fontWeight={700} sx={{ color: ERP_COLOR, fontSize: '1.15rem', fontFamily: 'monospace' }}>
               {cards[1].value}
             </Typography>
-            <Typography variant="caption" sx={{ color: '#64748B' }}>{cards[1].sub}</Typography>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>{cards[1].sub}</Typography>
           </Card>
         )}
       </Grid>
@@ -195,11 +195,11 @@ function SummaryCards({ presupuestos, loading }: SummaryCardsProps) {
         ) : (
           <Card sx={{ p: 2.5, borderRadius: 2, boxShadow: 'none', border: `1px solid ${alpha(color, 0.25)}`, bgcolor: alpha(color, 0.05) }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: 11 }}>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: 11 }}>
                 % Ejecución global
               </Typography>
               {pct > 100
-                ? <TrendingDown sx={{ fontSize: 22, color: '#EF4444' }} />
+                ? <TrendingDown sx={{ fontSize: 22, color: VAR.peligro }} />
                 : <PendingActions sx={{ fontSize: 22, color: color }} />}
             </Box>
             <Typography variant="h6" fontWeight={700} sx={{ color, fontSize: '1.4rem' }}>
@@ -226,7 +226,7 @@ function SummaryCards({ presupuestos, loading }: SummaryCardsProps) {
           <Skeleton variant="rounded" height={100} sx={{ borderRadius: 2 }} />
         ) : (
           <Card sx={{ p: 2.5, borderRadius: 2, boxShadow: 'none', border: `1px solid ${alpha(ERP_COLOR, 0.12)}` }}>
-            <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: 11, display: 'block', mb: 1.5 }}>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: 11, display: 'block', mb: 1.5 }}>
               Presupuestos por tipo
             </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
@@ -240,7 +240,7 @@ function SummaryCards({ presupuestos, loading }: SummaryCardsProps) {
                 />
               ))}
               {TIPOS.every((t) => (conteoTipo[t] ?? 0) === 0) && (
-                <Typography variant="caption" sx={{ color: '#94A3B8' }}>Sin registros</Typography>
+                <Typography variant="caption" sx={{ color: VAR.textoTerciario }}>Sin registros</Typography>
               )}
             </Box>
           </Card>
@@ -479,7 +479,7 @@ export default function ERPPresupuestos() {
 
           {/* Tipo filter chips */}
           <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, mr: 0.5 }}>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontWeight: 600, mr: 0.5 }}>
               Tipo:
             </Typography>
             <Chip
@@ -565,7 +565,7 @@ export default function ERPPresupuestos() {
                               {p.nombre}
                             </Typography>
                             {p.responsable && (
-                              <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                              <Typography variant="caption" sx={{ color: VAR.textoTerciario }}>
                                 {p.responsable}
                               </Typography>
                             )}
@@ -636,7 +636,7 @@ export default function ERPPresupuestos() {
                                 sx={{
                                   fontSize: 11,
                                   fontWeight: 700,
-                                  color: '#16A34A',
+                                  color: VAR.exito,
                                   borderColor: '#16A34A',
                                   '&:hover': { bgcolor: alpha('#16A34A', 0.07), borderColor: '#16A34A' },
                                   whiteSpace: 'nowrap',
@@ -684,44 +684,44 @@ export default function ERPPresupuestos() {
                   <Divider sx={{ mb: 2 }} />
                   <Grid container spacing={1.5}>
                     <Grid item xs={6}>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Tipo</Typography>
+                      <Typography variant="caption" sx={{ color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Tipo</Typography>
                       <Box sx={{ mt: 0.5 }}>
                         <Chip label={p.tipo} size="small" color={tipoChipColor[p.tipo]} sx={{ fontSize: 11, fontWeight: 700 }} />
                       </Box>
                     </Grid>
                     <Grid item xs={6}>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Estado</Typography>
+                      <Typography variant="caption" sx={{ color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Estado</Typography>
                       <Box sx={{ mt: 0.5 }}>
                         <Chip label={estado.label} size="small" sx={{ fontSize: 11, fontWeight: 700, color: estado.color, bgcolor: estado.bg, border: `1px solid ${alpha(estado.color, 0.3)}` }} />
                       </Box>
                     </Grid>
                     <Grid item xs={4}>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Año</Typography>
+                      <Typography variant="caption" sx={{ color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Año</Typography>
                       <Typography variant="body2" fontWeight={700} sx={{ mt: 0.5 }}>{p.anio}</Typography>
                     </Grid>
                     <Grid item xs={4}>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Moneda</Typography>
+                      <Typography variant="caption" sx={{ color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Moneda</Typography>
                       <Typography variant="body2" fontWeight={700} sx={{ mt: 0.5 }}>{p.moneda ?? 'COP'}</Typography>
                     </Grid>
                     <Grid item xs={4}>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Responsable</Typography>
+                      <Typography variant="caption" sx={{ color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Responsable</Typography>
                       <Typography variant="body2" fontWeight={700} sx={{ mt: 0.5 }}>{p.responsable ?? '—'}</Typography>
                     </Grid>
                     <Grid item xs={12}><Divider /></Grid>
                     <Grid item xs={6}>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Presupuestado</Typography>
+                      <Typography variant="caption" sx={{ color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Presupuestado</Typography>
                       <Typography variant="body1" fontWeight={700} sx={{ mt: 0.5, fontFamily: 'monospace', color: ERP_COLOR }}>
                         {formatCurrency(p.total_presupuestado)}
                       </Typography>
                     </Grid>
                     <Grid item xs={6}>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Ejecutado</Typography>
+                      <Typography variant="caption" sx={{ color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Ejecutado</Typography>
                       <Typography variant="body1" fontWeight={700} sx={{ mt: 0.5, fontFamily: 'monospace', color: barColor }}>
                         {formatCurrency(p.total_ejecutado)}
                       </Typography>
                     </Grid>
                     <Grid item xs={12}>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>
+                      <Typography variant="caption" sx={{ color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>
                         Ejecución — {pct}%
                       </Typography>
                       <LinearProgress

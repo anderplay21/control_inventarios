@@ -20,6 +20,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { apiClient } from '@/api/client'
 import { ERP_COLOR, SelectorTercero, TerceroERP, mensajeDeError, pesos } from './nucleo'
+import { VAR } from '@/config/marca'
 
 const hoy = () => new Date().toISOString().slice(0, 10)
 const boton = { textTransform: 'none' as const }
@@ -244,13 +245,13 @@ export function PanelNumeracionesContables({ empresaId }: { empresaId: number | 
                 <TableCell>{n.nombre}</TableCell>
                 <TableCell><Typography sx={{ fontFamily: 'monospace', fontWeight: 700, color: ERP_COLOR }}>
                   {n.prefijo}</Typography></TableCell>
-                <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.8rem', color: '#64748B' }}>
+                <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.8rem', color: VAR.textoSecundario }}>
                   {`${n.prefijo}-${new Date().getFullYear()}-${String(n.siguiente).padStart(6, '0')}`}
                 </TableCell>
                 <TableCell>
                   <IconButton size="small" disabled={n.preferida || !n.activa || cambiar.isPending}
                               onClick={() => cambiar.mutate({ id: n.id, preferida: true })}>
-                    {n.preferida ? <Star fontSize="small" sx={{ color: '#F59E0B' }} /> : <StarBorder fontSize="small" />}
+                    {n.preferida ? <Star fontSize="small" sx={{ color: VAR.alerta }} /> : <StarBorder fontSize="small" />}
                   </IconButton>
                 </TableCell>
                 <TableCell>

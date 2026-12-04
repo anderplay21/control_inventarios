@@ -26,7 +26,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import { tomarMotivoSalida } from '@/utils/inactividad'
 import { rutaInicial } from '@/components/layout/WorkspacePanel'
-import { MARCA, PALETA, COLOR_MODULO_SOBRE_OSCURO } from '@/config/marca'
+import { MARCA, PALETA, COLOR_MODULO_SOBRE_OSCURO, VAR } from '@/config/marca'
 import { Logotipo } from '@/components/Logotipo'
 import { clienteGuardado, olvidarCliente } from '@/api/cliente'
 import toast from 'react-hot-toast'
@@ -542,7 +542,7 @@ export default function Login() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        bgcolor: '#F8FAFC',
+        bgcolor: VAR.fondoSutil,
         p: { xs: 3, sm: 5 },
       }}>
         <motion.div
@@ -557,7 +557,7 @@ export default function Login() {
           <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4.5 }}>
             <Box
               sx={{
-                bgcolor: '#FFFFFF',
+                bgcolor: VAR.superficie,
                 borderRadius: '16px',
                 border: '1px solid #E8EDF2',
                 boxShadow: '0 2px 12px rgba(0,0,0,0.07)',
@@ -595,11 +595,11 @@ export default function Login() {
             }}>
               Bienvenido
             </Typography>
-            <Typography sx={{ color: '#64748B', fontSize: 14 }}>
+            <Typography sx={{ color: VAR.textoSecundario, fontSize: 14 }}>
               Ingresa tus credenciales para continuar
             </Typography>
             {cliente && (
-              <Typography sx={{ color: '#64748B', fontSize: 13, mt: 1 }}>
+              <Typography sx={{ color: VAR.textoSecundario, fontSize: 13, mt: 1 }}>
                 Entrando a <strong>{cliente.nombre}</strong>
                 {' · '}
                 <Box
@@ -632,42 +632,42 @@ export default function Login() {
 
           <form onSubmit={handleSubmit}>
             <Box sx={{ mb: 2 }}>
-              <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#374151', mb: 0.75 }}>Usuario</Typography>
+              <Typography sx={{ fontSize: 13, fontWeight: 600, color: VAR.textoSecundario, mb: 0.75 }}>Usuario</Typography>
               <TextField
                 fullWidth placeholder="Tu nombre de usuario"
                 value={username} onChange={e => setUsername(e.target.value)}
                 required size="small"
                 InputProps={{
-                  startAdornment: <InputAdornment position="start"><PersonOutline sx={{ fontSize: 18, color: '#9CA3AF' }} /></InputAdornment>,
+                  startAdornment: <InputAdornment position="start"><PersonOutline sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment>,
                 }}
-                sx={{ '& .MuiOutlinedInput-root': { bgcolor: '#FFF', fontSize: 14, borderRadius: '10px',
-                  '& fieldset': { borderColor: '#E5E7EB' }, '&:hover fieldset': { borderColor: '#D1D5DB' },
+                sx={{ '& .MuiOutlinedInput-root': { bgcolor: VAR.superficie, fontSize: 14, borderRadius: '10px',
+                  '& fieldset': { borderColor: VAR.divisor }, '&:hover fieldset': { borderColor: VAR.borde },
                   '&.Mui-focused fieldset': { borderColor: '#1A1A1A', borderWidth: 1.5 },
                   '&.Mui-focused': { boxShadow: '0 0 0 3px rgba(47, 111, 235, 0.12)' } } }}
               />
             </Box>
 
             <Box sx={{ mb: 3.5 }}>
-              <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#374151', mb: 0.75 }}>Contraseña</Typography>
+              <Typography sx={{ fontSize: 13, fontWeight: 600, color: VAR.textoSecundario, mb: 0.75 }}>Contraseña</Typography>
               <TextField
                 fullWidth placeholder="Tu contraseña"
                 type={showPwd ? 'text' : 'password'}
                 value={password} onChange={e => setPassword(e.target.value)}
                 required size="small"
                 InputProps={{
-                  startAdornment: <InputAdornment position="start"><LockOutlined sx={{ fontSize: 18, color: '#9CA3AF' }} /></InputAdornment>,
+                  startAdornment: <InputAdornment position="start"><LockOutlined sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment>,
                   endAdornment: (
                     <InputAdornment position="end">
                       <IconButton onClick={() => setShowPwd(!showPwd)} edge="end" size="small" tabIndex={-1}>
                         {showPwd
-                          ? <VisibilityOff sx={{ fontSize: 18, color: '#9CA3AF' }} />
-                          : <Visibility sx={{ fontSize: 18, color: '#9CA3AF' }} />}
+                          ? <VisibilityOff sx={{ fontSize: 18, color: VAR.textoTerciario }} />
+                          : <Visibility sx={{ fontSize: 18, color: VAR.textoTerciario }} />}
                       </IconButton>
                     </InputAdornment>
                   ),
                 }}
-                sx={{ '& .MuiOutlinedInput-root': { bgcolor: '#FFF', fontSize: 14, borderRadius: '10px',
-                  '& fieldset': { borderColor: '#E5E7EB' }, '&:hover fieldset': { borderColor: '#D1D5DB' },
+                sx={{ '& .MuiOutlinedInput-root': { bgcolor: VAR.superficie, fontSize: 14, borderRadius: '10px',
+                  '& fieldset': { borderColor: VAR.divisor }, '&:hover fieldset': { borderColor: VAR.borde },
                   '&.Mui-focused fieldset': { borderColor: '#1A1A1A', borderWidth: 1.5 },
                   '&.Mui-focused': { boxShadow: '0 0 0 3px rgba(47, 111, 235, 0.12)' } } }}
               />
@@ -691,7 +691,7 @@ export default function Login() {
 
           <Box sx={{ mt: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
             <Logotipo tamano={13} />
-            <Typography sx={{ textAlign: 'center', color: '#64748B', fontSize: 12 }}>
+            <Typography sx={{ textAlign: 'center', color: VAR.textoSecundario, fontSize: 12 }}>
               {MARCA.legal}
             </Typography>
           </Box>

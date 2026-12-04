@@ -19,6 +19,7 @@ import { Add, Edit, DeleteForever } from '@mui/icons-material'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { CatalogoAuto } from '@/components/catalogo/CatalogoAuto'
+import { VAR } from '@/config/marca'
 
 export type TipoCampo = 'texto' | 'area' | 'numero' | 'fecha' | 'seleccion' | 'interruptor'
   /** Valor del catálogo maestro (se guarda el nombre). */
@@ -290,7 +291,7 @@ export function TablaRegistros<T extends { id: number }>({ columnas, filas, carg
                   {extra?.(r)}
                   {onEditar && <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar ${etiqueta(r)}`} onClick={() => onEditar(r)}><Edit fontSize="small" /></IconButton></Tooltip>}
                   {onRetirar && <Tooltip title="Retirar"><IconButton size="small" aria-label={`Retirar ${etiqueta(r)}`}
-                    onClick={() => { if (window.confirm(`¿Retirar «${etiqueta(r)}»?`)) onRetirar(r) }}><DeleteForever fontSize="small" sx={{ color: '#DC2626' }} /></IconButton></Tooltip>}
+                    onClick={() => { if (window.confirm(`¿Retirar «${etiqueta(r)}»?`)) onRetirar(r) }}><DeleteForever fontSize="small" sx={{ color: VAR.peligro }} /></IconButton></Tooltip>}
                 </TableCell>
               )}
             </TableRow>

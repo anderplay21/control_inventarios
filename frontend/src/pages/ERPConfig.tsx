@@ -11,7 +11,7 @@ import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import { mensajeDeError } from '@/utils/errorApi'
 import { SelectorEmpresa, useEmpresaERP } from './erp/nucleo'
@@ -125,8 +125,8 @@ export default function ERPConfig() {
             <Settings sx={{ color: '#fff', fontSize: 18 }} />
           </Box>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: '#1E293B' }}>Configuración del ERP</Typography>
-            <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>ERP · Crédito, aprobaciones, tasas de cambio, integraciones y numeración</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: VAR.textoPrincipal }}>Configuración del ERP</Typography>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>ERP · Crédito, aprobaciones, tasas de cambio, integraciones y numeración</Typography>
           </Box>
           <Chip label="CONFIG" size="small" sx={{ ml: 'auto', bgcolor: alpha(ERP_COLOR, 0.1), color: ERP_COLOR, fontWeight: 700, fontSize: 11, height: 24, letterSpacing: '0.05em' }} />
         </Box>
@@ -134,7 +134,7 @@ export default function ERPConfig() {
 
       <Card sx={{ borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
         <Box sx={{ borderBottom: '1px solid #F1F5F9', px: 2, pt: 1 }}>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ '& .MuiTab-root': { fontSize: '0.8rem', fontWeight: 600, textTransform: 'none', color: '#64748B', minHeight: 44, px: 2 }, '& .Mui-selected': { color: ERP_COLOR }, '& .MuiTabs-indicator': { bgcolor: ERP_COLOR, height: 2 } }}>
+          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ '& .MuiTab-root': { fontSize: '0.8rem', fontWeight: 600, textTransform: 'none', color: VAR.textoSecundario, minHeight: 44, px: 2 }, '& .Mui-selected': { color: ERP_COLOR }, '& .MuiTabs-indicator': { bgcolor: ERP_COLOR, height: 2 } }}>
             <Tab label="General" />
             <Tab label="Tasas de Cambio" />
             <Tab label="Integraciones" />
@@ -168,9 +168,9 @@ export default function ERPConfig() {
               <>
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(4, 1fr)' }, gap: 1.5, mb: 3 }}>
                   {FIJOS.map(([k, v]) => (
-                    <Box key={k} sx={{ p: 1.5, borderRadius: '10px', bgcolor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
-                      <Typography sx={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>{k}</Typography>
-                      <Typography sx={{ fontSize: '0.85rem', fontWeight: 600, color: '#1E293B' }}>{v}</Typography>
+                    <Box key={k} sx={{ p: 1.5, borderRadius: '10px', bgcolor: VAR.fondoSutil, border: '1px solid #F1F5F9' }}>
+                      <Typography sx={{ fontSize: 11, color: VAR.textoSecundario, fontWeight: 600 }}>{k}</Typography>
+                      <Typography sx={{ fontSize: '0.85rem', fontWeight: 600, color: VAR.textoPrincipal }}>{v}</Typography>
                     </Box>
                   ))}
                 </Box>
@@ -183,11 +183,11 @@ export default function ERPConfig() {
                   </Grid>
                   <Grid item xs={12} sm={6}>
                     <FormControlLabel control={<Switch checked={configForm.aprobacion_compras ?? false} onChange={e => setConfigForm(p => ({ ...p, aprobacion_compras: e.target.checked }))} sx={{ '& .MuiSwitch-thumb': { bgcolor: ERP_COLOR }, '& .Mui-checked + .MuiSwitch-track': { bgcolor: alpha(ERP_COLOR, 0.5) } }} />} label={<Typography sx={{ fontSize: '0.875rem' }}>Requerir aprobación en compras</Typography>} />
-                    <Typography sx={{ fontSize: 11.5, color: '#64748B', ml: 6 }}>Apagado: la orden de compra nace aprobada.</Typography>
+                    <Typography sx={{ fontSize: 11.5, color: VAR.textoSecundario, ml: 6 }}>Apagado: la orden de compra nace aprobada.</Typography>
                   </Grid>
                   <Grid item xs={12} sm={6}>
                     <FormControlLabel control={<Switch checked={configForm.aprobacion_presupuesto ?? false} onChange={e => setConfigForm(p => ({ ...p, aprobacion_presupuesto: e.target.checked }))} sx={{ '& .MuiSwitch-thumb': { bgcolor: ERP_COLOR }, '& .Mui-checked + .MuiSwitch-track': { bgcolor: alpha(ERP_COLOR, 0.5) } }} />} label={<Typography sx={{ fontSize: '0.875rem' }}>Requerir aprobación en presupuestos</Typography>} />
-                    <Typography sx={{ fontSize: 11.5, color: '#64748B', ml: 6 }}>Apagado: el presupuesto nace aprobado.</Typography>
+                    <Typography sx={{ fontSize: 11.5, color: VAR.textoSecundario, ml: 6 }}>Apagado: el presupuesto nace aprobado.</Typography>
                   </Grid>
                 </Grid>
                 <Button variant="contained" startIcon={<Save />} onClick={() => saveConfig.mutate({
@@ -224,13 +224,13 @@ export default function ERPConfig() {
                   {loadingTasas ? Array.from({ length: 4 }).map((_, i) => (
                     <TableRow key={i}>{Array.from({ length: 5 }).map((__, j) => <TableCell key={j}><Skeleton height={20} /></TableCell>)}</TableRow>
                   )) : tasas.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} align="center" sx={{ py: 5 }}><Typography sx={{ color: '#94A3B8' }}>No hay tasas de cambio registradas</Typography></TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} align="center" sx={{ py: 5 }}><Typography sx={{ color: VAR.textoTerciario }}>No hay tasas de cambio registradas</Typography></TableCell></TableRow>
                   ) : tasas.map(t => (
                     <TableRow key={t.id}>
                       <TableCell><Chip label={t.moneda_origen} size="small" sx={{ bgcolor: alpha(ERP_COLOR, 0.1), color: ERP_COLOR, fontWeight: 700, fontSize: '0.75rem', height: 22 }} /></TableCell>
-                      <TableCell><Chip label={t.moneda_destino} size="small" sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 600, fontSize: '0.75rem', height: 22 }} /></TableCell>
+                      <TableCell><Chip label={t.moneda_destino} size="small" sx={{ bgcolor: VAR.fondoSutil, color: VAR.textoSecundario, fontWeight: 600, fontSize: '0.75rem', height: 22 }} /></TableCell>
                       <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem', fontWeight: 700 }}>{t.tasa.toLocaleString('es-CO', { minimumFractionDigits: 2 })}</Typography></TableCell>
-                      <TableCell sx={{ fontSize: '0.8rem', color: '#64748B' }}>{t.fecha_vigencia}</TableCell>
+                      <TableCell sx={{ fontSize: '0.8rem', color: VAR.textoSecundario }}>{t.fecha_vigencia}</TableCell>
                       <TableCell><Chip label={t.activo ? 'Vigente' : 'Inactiva'} size="small" sx={{ bgcolor: t.activo ? '#F0FDF4' : '#F8FAFC', color: t.activo ? '#16A34A' : '#64748B', fontWeight: 600, fontSize: '0.7rem', height: 22 }} /></TableCell>
                     </TableRow>
                   ))}
@@ -239,7 +239,7 @@ export default function ERPConfig() {
             </Box>
             {openTasa && (
               <Box sx={{ p: 3, borderTop: '1px solid #F1F5F9', bgcolor: '#FAFBFC' }}>
-                <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, mb: 2, color: '#1E293B' }}>Registrar nueva tasa de cambio</Typography>
+                <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, mb: 2, color: VAR.textoPrincipal }}>Registrar nueva tasa de cambio</Typography>
                 <Grid container spacing={2} alignItems="flex-end">
                   <Grid item xs={6} sm={2}><FormControl fullWidth size="small"><InputLabel>Origen</InputLabel><Select value={tasaForm.moneda_origen} label="Origen" onChange={e => setTasaForm(p => ({ ...p, moneda_origen: e.target.value }))}>{['USD', 'EUR', 'GBP', 'BRL'].map(m => <MenuItem key={m} value={m}>{m}</MenuItem>)}</Select></FormControl></Grid>
                   <Grid item xs={6} sm={2}><FormControl fullWidth size="small"><InputLabel>Destino</InputLabel><Select value={tasaForm.moneda_destino} label="Destino" onChange={e => setTasaForm(p => ({ ...p, moneda_destino: e.target.value }))}>{['COP', 'USD', 'EUR'].map(m => <MenuItem key={m} value={m}>{m}</MenuItem>)}</Select></FormControl></Grid>
@@ -258,7 +258,7 @@ export default function ERPConfig() {
         {/* Tab 2: Integrations */}
         {tab === 2 && (
           <Box sx={{ overflowX: 'auto' }}>
-            <Typography sx={{ fontSize: 12.5, color: '#64748B', px: 2, pt: 2 }}>
+            <Typography sx={{ fontSize: 12.5, color: VAR.textoSecundario, px: 2, pt: 2 }}>
               Módulos que le mandan hechos económicos a Contabilidad (facturas, pagos, nómina, depreciación…). Un evento fallido espera que se configure su regla contable.
             </Typography>
             <Table size="small">
@@ -276,15 +276,15 @@ export default function ERPConfig() {
                 {loadingInt ? Array.from({ length: 4 }).map((_, i) => (
                   <TableRow key={i}>{Array.from({ length: 6 }).map((__, j) => <TableCell key={j}><Skeleton height={20} /></TableCell>)}</TableRow>
                 )) : integraciones.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} align="center" sx={{ py: 5 }}><Typography sx={{ color: '#94A3B8' }}>Ningún módulo ha enviado todavía hechos a Contabilidad</Typography></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} align="center" sx={{ py: 5 }}><Typography sx={{ color: VAR.textoTerciario }}>Ningún módulo ha enviado todavía hechos a Contabilidad</Typography></TableCell></TableRow>
                 ) : integraciones.map(integ => (
                   <TableRow key={integ.modulo}>
                     <TableCell><Chip label={integ.modulo} size="small" sx={{ bgcolor: alpha(ERP_COLOR, 0.08), color: ERP_COLOR, fontWeight: 700, fontSize: '0.75rem', height: 22 }} /></TableCell>
                     <TableCell align="right" sx={{ fontFamily: 'monospace' }}>{integ.eventos.toLocaleString()}</TableCell>
-                    <TableCell align="right" sx={{ fontFamily: 'monospace', color: '#16A34A' }}>{integ.contabilizados.toLocaleString()}</TableCell>
+                    <TableCell align="right" sx={{ fontFamily: 'monospace', color: VAR.exito }}>{integ.contabilizados.toLocaleString()}</TableCell>
                     <TableCell align="right" sx={{ fontFamily: 'monospace', color: integ.pendientes ? '#D97706' : '#94A3B8' }}>{integ.pendientes.toLocaleString()}</TableCell>
                     <TableCell align="right" sx={{ fontFamily: 'monospace', color: integ.fallidos ? '#DC2626' : '#94A3B8', fontWeight: integ.fallidos ? 700 : 400 }}>{integ.fallidos.toLocaleString()}</TableCell>
-                    <TableCell sx={{ fontSize: '0.8rem', color: '#64748B' }}>{integ.ultimo ? new Date(integ.ultimo).toLocaleString('es-CO') : '—'}</TableCell>
+                    <TableCell sx={{ fontSize: '0.8rem', color: VAR.textoSecundario }}>{integ.ultimo ? new Date(integ.ultimo).toLocaleString('es-CO') : '—'}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -295,7 +295,7 @@ export default function ERPConfig() {
         {/* Tab 3: Document numbering */}
         {tab === 3 && (
           <Box sx={{ overflowX: 'auto' }}>
-            <Typography sx={{ fontSize: 12.5, color: '#64748B', px: 2, pt: 2 }}>
+            <Typography sx={{ fontSize: 12.5, color: VAR.textoSecundario, px: 2, pt: 2 }}>
               Contadores por año de cada prefijo (lo que ya se emitió).
             </Typography>
             <Table size="small">
@@ -313,15 +313,15 @@ export default function ERPConfig() {
                 {loadingNum ? Array.from({ length: 4 }).map((_, i) => (
                   <TableRow key={i}>{Array.from({ length: 6 }).map((__, j) => <TableCell key={j}><Skeleton height={20} /></TableCell>)}</TableRow>
                 )) : numeraciones.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} align="center" sx={{ py: 5 }}><Typography sx={{ color: '#94A3B8' }}>Aún no se ha contabilizado ningún comprobante</Typography></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} align="center" sx={{ py: 5 }}><Typography sx={{ color: VAR.textoTerciario }}>Aún no se ha contabilizado ningún comprobante</Typography></TableCell></TableRow>
                 ) : numeraciones.map(num => (
                   <TableRow key={`${num.prefijo}-${num.anio}-${num.empresa}`}>
                     <TableCell sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{num.tipo_documento}</TableCell>
                     <TableCell><Typography sx={{ fontFamily: 'monospace', fontWeight: 700, color: ERP_COLOR, fontSize: '0.875rem' }}>{num.prefijo}</Typography></TableCell>
                     <TableCell sx={{ fontSize: '0.875rem' }}>{num.anio}</TableCell>
-                    <TableCell sx={{ fontSize: '0.8rem', color: '#64748B' }}>{num.empresa ?? '—'}</TableCell>
+                    <TableCell sx={{ fontSize: '0.8rem', color: VAR.textoSecundario }}>{num.empresa ?? '—'}</TableCell>
                     <TableCell align="right"><Typography sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{num.ultimo.toLocaleString()}</Typography></TableCell>
-                    <TableCell><Typography sx={{ fontFamily: 'monospace', fontSize: '0.8rem', color: '#64748B' }}>{`${num.prefijo}-${num.anio}-${String(num.ultimo + 1).padStart(6, '0')}`}</Typography></TableCell>
+                    <TableCell><Typography sx={{ fontFamily: 'monospace', fontSize: '0.8rem', color: VAR.textoSecundario }}>{`${num.prefijo}-${num.anio}-${String(num.ultimo + 1).padStart(6, '0')}`}</Typography></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

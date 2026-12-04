@@ -40,7 +40,7 @@ import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const ERP_COLOR = COLOR_MODULO
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -475,7 +475,7 @@ function TabCosteoABC() {
         }}
       >
         <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-          <Analytics sx={{ color: '#7C3AED', mt: 0.25, flexShrink: 0 }} />
+          <Analytics sx={{ color: VAR.cat[3], mt: 0.25, flexShrink: 0 }} />
           <Typography variant="body2" color="text.secondary">
             Distribuir reparte el saldo de cada cuenta entre los centros que
             consumieron la actividad <strong>y genera el asiento</strong>, así que
@@ -497,7 +497,7 @@ function TabCosteoABC() {
           }}
           sx={{
             borderColor: '#7C3AED',
-            color: '#7C3AED',
+            color: VAR.cat[3],
             whiteSpace: 'nowrap',
             '&:hover': { bgcolor: alpha('#7C3AED', 0.06), borderColor: '#7C3AED' },
           }}

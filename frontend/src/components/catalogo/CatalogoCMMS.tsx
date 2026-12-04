@@ -19,6 +19,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { apiClient as api } from '@/api/client'
 import { CargueMasivo, type ColumnaPlantilla } from './CargueMasivo'
+import { VAR } from '@/config/marca'
 
 /** Lo que distingue a cada catálogo del resto. */
 export interface DefinicionCatalogo {
@@ -163,7 +164,7 @@ export function CatalogoCMMS({ def, color = '#1A1A1A' }: {
   const codigoFalta = def.codigo === 'requerido' && !form.codigo.trim()
 
   return (
-    <Card sx={{ background: '#FFFFFF', border: '1px solid #E5E7EB', height: '100%' }}>
+    <Card sx={{ background: VAR.superficie, border: '1px solid #E5E7EB', height: '100%' }}>
       <CardContent>
         <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5}>
           <Box>
@@ -231,7 +232,7 @@ export function CatalogoCMMS({ def, color = '#1A1A1A' }: {
                     onClick={() => setDlg({ abierto: true, item: i })}>
                     <Edit sx={{ fontSize: 14 }} />
                   </IconButton>
-                  <IconButton size="small" sx={{ color: '#EF4444' }}
+                  <IconButton size="small" sx={{ color: VAR.peligro }}
                     onClick={() => {
                       if (window.confirm(`¿Eliminar "${etiqueta(i)}"?`)) mutBorrar.mutate(i.id)
                     }}>
@@ -245,7 +246,7 @@ export function CatalogoCMMS({ def, color = '#1A1A1A' }: {
                     <Typography variant="body2" color="#334155">{etiqueta(i)}</Typography>
                     {i.codigo && (
                       <Chip label={i.codigo} size="small"
-                        sx={{ height: 16, fontSize: 9, bgcolor: '#F1F5F9', color: '#64748B' }} />
+                        sx={{ height: 16, fontSize: 9, bgcolor: VAR.fondoSutil, color: VAR.textoSecundario }} />
                     )}
                     {def.detalleRepuesto && i.unidad_medida && (
                       <Typography variant="caption" color="grey.500">· {i.unidad_medida}</Typography>

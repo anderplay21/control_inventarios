@@ -16,7 +16,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { apiClient } from '@/api/client'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 
 const plata = (v: number | string | null | undefined, moneda = 'COP') =>
@@ -88,12 +88,12 @@ export function DetalleFacturaProveedor({ id, onClose }: { id: number; onClose: 
         {det.isError && <Alert severity="error">{mensajeDeError(det.error, 'No se pudo cargar la factura')}</Alert>}
         {!d ? (!det.isError && <LinearProgress />) : (
           <Box>
-            <Typography variant="body2" sx={{ color: '#64748B', mb: 2 }}>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario, mb: 2 }}>
               {d.proveedor_nombre}{d.proveedor_nit ? ` · ${d.proveedor_nit}` : ''} · {d.fecha} · vence {d.fecha_vencimiento}
             </Typography>
             <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', mb: 2 }}>
               {([['Total', d.total], ['Retenciones', d.retenciones], ['Neto a pagar', d.neto_pagar], ['Saldo', d.saldo]] as const).map(([t, v]) => (
-                <Box key={t}><Typography variant="caption" sx={{ color: '#64748B' }}>{t}</Typography>
+                <Box key={t}><Typography variant="caption" sx={{ color: VAR.textoSecundario }}>{t}</Typography>
                   <Typography variant="body2" sx={{ fontWeight: t === 'Saldo' ? 700 : 400 }}>{plata(v, mon)}</Typography></Box>
               ))}
             </Box>
@@ -106,7 +106,7 @@ export function DetalleFacturaProveedor({ id, onClose }: { id: number; onClose: 
             )}
 
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>Pagos</Typography>
-            {d.pagos.length === 0 ? <Typography variant="body2" sx={{ color: '#64748B' }}>Sin pagos.</Typography> : (
+            {d.pagos.length === 0 ? <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>Sin pagos.</Typography> : (
               <Table size="small">
                 <TableHead><TableRow>
                   <TableCell>Fecha</TableCell><TableCell>Comprobante</TableCell><TableCell>Origen</TableCell>
@@ -132,7 +132,7 @@ export function DetalleFacturaProveedor({ id, onClose }: { id: number; onClose: 
             {d.retenciones_anticipo.length > 0 && (
               <Box sx={{ mt: 2 }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>Retenciones practicadas en anticipos</Typography>
-                <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 0.5 }}>
+                <Typography variant="caption" sx={{ color: VAR.textoSecundario, display: 'block', mb: 0.5 }}>
                   Ya se contabilizaron al entregar el anticipo: no se deben practicar otra vez al causar la factura.
                 </Typography>
                 {d.retenciones_anticipo.map((r, i) => (

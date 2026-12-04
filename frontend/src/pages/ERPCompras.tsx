@@ -11,7 +11,7 @@ import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const ERP_COLOR = COLOR_MODULO
 
@@ -119,8 +119,8 @@ export default function ERPCompras() {
             <ShoppingCart sx={{ color: '#fff', fontSize: 18 }} />
           </Box>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: '#1E293B' }}>Compras Corporativas</Typography>
-            <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>ERP · Requisiciones → Aprobación → Órdenes de Compra</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: VAR.textoPrincipal }}>Compras Corporativas</Typography>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>ERP · Requisiciones → Aprobación → Órdenes de Compra</Typography>
           </Box>
           <Chip label="COMPRAS" size="small" sx={{ ml: 'auto', bgcolor: alpha(ERP_COLOR, 0.1), color: ERP_COLOR, fontWeight: 700, fontSize: 11, height: 24, letterSpacing: '0.05em' }} />
         </Box>
@@ -135,7 +135,7 @@ export default function ERPCompras() {
         ].map(kpi => (
           <Grid item xs={6} sm={3} key={kpi.label}>
             <Card sx={{ p: 2, borderRadius: '14px', border: `1px solid ${alpha(kpi.color, 0.15)}`, background: `linear-gradient(135deg, ${alpha(kpi.color, 0.04)} 0%, #fff 100%)` }}>
-              <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#94A3B8', mb: 0.5 }}>{kpi.label}</Typography>
+              <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: VAR.textoTerciario, mb: 0.5 }}>{kpi.label}</Typography>
               {loadingReq ? <Skeleton width={80} height={28} /> : <Typography sx={{ fontSize: '1.1rem', fontWeight: 800, color: kpi.color }}>{kpi.value}</Typography>}
             </Card>
           </Grid>
@@ -144,7 +144,7 @@ export default function ERPCompras() {
 
       <Card sx={{ borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid #F1F5F9', px: 2, pt: 1 }}>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ flex: 1, '& .MuiTab-root': { fontSize: '0.8rem', fontWeight: 600, textTransform: 'none', color: '#64748B', minHeight: 44, px: 2 }, '& .Mui-selected': { color: ERP_COLOR }, '& .MuiTabs-indicator': { bgcolor: ERP_COLOR, height: 2 } }}>
+          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ flex: 1, '& .MuiTab-root': { fontSize: '0.8rem', fontWeight: 600, textTransform: 'none', color: VAR.textoSecundario, minHeight: 44, px: 2 }, '& .Mui-selected': { color: ERP_COLOR }, '& .MuiTabs-indicator': { bgcolor: ERP_COLOR, height: 2 } }}>
             <Tab label="Requisiciones" />
             <Tab label="Órdenes de Compra" />
           </Tabs>
@@ -174,25 +174,25 @@ export default function ERPCompras() {
                 {loadingReq ? Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>{Array.from({ length: 8 }).map((__, j) => <TableCell key={j}><Skeleton height={20} /></TableCell>)}</TableRow>
                 )) : requisiciones.length === 0 ? (
-                  <TableRow><TableCell colSpan={8} align="center" sx={{ py: 6 }}><Typography sx={{ color: '#94A3B8' }}>No hay requisiciones</Typography></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={8} align="center" sx={{ py: 6 }}><Typography sx={{ color: VAR.textoTerciario }}>No hay requisiciones</Typography></TableCell></TableRow>
                 ) : requisiciones.map(req => {
                   const cfg = REQ_CONFIG[req.estado] ?? REQ_CONFIG.BORRADOR
                   return (
                     <TableRow key={req.id}>
                       <TableCell><Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: ERP_COLOR, fontFamily: 'monospace' }}>{req.numero}</Typography></TableCell>
                       <TableCell><Typography sx={{ fontSize: '0.875rem', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{req.descripcion}</Typography></TableCell>
-                      <TableCell sx={{ fontSize: '0.8rem', color: '#64748B' }}>{req.solicitante}</TableCell>
-                      <TableCell sx={{ fontSize: '0.8rem', color: '#64748B' }}>{req.departamento}</TableCell>
-                      <TableCell sx={{ fontSize: '0.8rem', color: '#64748B' }}>{req.fecha ? new Date(req.fecha).toLocaleDateString('es-CO') : '—'}</TableCell>
+                      <TableCell sx={{ fontSize: '0.8rem', color: VAR.textoSecundario }}>{req.solicitante}</TableCell>
+                      <TableCell sx={{ fontSize: '0.8rem', color: VAR.textoSecundario }}>{req.departamento}</TableCell>
+                      <TableCell sx={{ fontSize: '0.8rem', color: VAR.textoSecundario }}>{req.fecha ? new Date(req.fecha).toLocaleDateString('es-CO') : '—'}</TableCell>
                       <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', fontFamily: 'monospace' }}>{formatCurrency(req.monto_estimado)}</Typography></TableCell>
                       <TableCell><Chip label={cfg.label} size="small" sx={{ bgcolor: cfg.bg, color: cfg.color, fontWeight: 600, fontSize: '0.7rem', height: 22 }} /></TableCell>
                       <TableCell align="center">
                         {req.estado === 'PENDIENTE' && (
                           <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
-                            <Button size="small" startIcon={<CheckCircle sx={{ fontSize: 12 }} />} onClick={() => aprobarRequisicion.mutate(req.id)} sx={{ fontSize: '0.72rem', height: 26, px: 1, bgcolor: '#F0FDF4', color: '#16A34A', '&:hover': { bgcolor: '#DCFCE7' } }}>
+                            <Button size="small" startIcon={<CheckCircle sx={{ fontSize: 12 }} />} onClick={() => aprobarRequisicion.mutate(req.id)} sx={{ fontSize: '0.72rem', height: 26, px: 1, bgcolor: VAR.exitoSuave, color: VAR.exito, '&:hover': { bgcolor: VAR.exitoSuave } }}>
                               Aprobar
                             </Button>
-                            <Button size="small" startIcon={<Cancel sx={{ fontSize: 12 }} />} sx={{ fontSize: '0.72rem', height: 26, px: 1, bgcolor: '#FEF2F2', color: '#DC2626', '&:hover': { bgcolor: '#FEE2E2' } }}>
+                            <Button size="small" startIcon={<Cancel sx={{ fontSize: 12 }} />} sx={{ fontSize: '0.72rem', height: 26, px: 1, bgcolor: VAR.peligroSuave, color: VAR.peligro, '&:hover': { bgcolor: VAR.peligroSuave } }}>
                               Rechazar
                             </Button>
                           </Box>
@@ -226,22 +226,22 @@ export default function ERPCompras() {
                 {loadingOC ? Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>{Array.from({ length: 9 }).map((__, j) => <TableCell key={j}><Skeleton height={20} /></TableCell>)}</TableRow>
                 )) : ordenes.length === 0 ? (
-                  <TableRow><TableCell colSpan={9} align="center" sx={{ py: 6 }}><Typography sx={{ color: '#94A3B8' }}>No hay órdenes de compra</Typography></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={9} align="center" sx={{ py: 6 }}><Typography sx={{ color: VAR.textoTerciario }}>No hay órdenes de compra</Typography></TableCell></TableRow>
                 ) : ordenes.map(oc => {
                   const cfg = OC_CONFIG[oc.estado] ?? OC_CONFIG.BORRADOR
                   return (
                     <TableRow key={oc.id}>
                       <TableCell><Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: ERP_COLOR, fontFamily: 'monospace' }}>{oc.numero}</Typography></TableCell>
                       <TableCell sx={{ fontSize: '0.875rem' }}>{oc.proveedor_nombre}</TableCell>
-                      <TableCell sx={{ fontSize: '0.8rem', color: '#64748B' }}>{oc.fecha ? new Date(oc.fecha).toLocaleDateString('es-CO') : '—'}</TableCell>
-                      <TableCell sx={{ fontSize: '0.8rem', color: '#64748B' }}>{oc.fecha_entrega ? new Date(oc.fecha_entrega).toLocaleDateString('es-CO') : '—'}</TableCell>
+                      <TableCell sx={{ fontSize: '0.8rem', color: VAR.textoSecundario }}>{oc.fecha ? new Date(oc.fecha).toLocaleDateString('es-CO') : '—'}</TableCell>
+                      <TableCell sx={{ fontSize: '0.8rem', color: VAR.textoSecundario }}>{oc.fecha_entrega ? new Date(oc.fecha_entrega).toLocaleDateString('es-CO') : '—'}</TableCell>
                       <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', fontFamily: 'monospace' }}>{formatCurrency(oc.subtotal)}</Typography></TableCell>
-                      <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', fontFamily: 'monospace', color: '#DC2626' }}>{formatCurrency(oc.iva)}</Typography></TableCell>
+                      <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', fontFamily: 'monospace', color: VAR.peligro }}>{formatCurrency(oc.iva)}</Typography></TableCell>
                       <TableCell align="right"><Typography sx={{ fontSize: '0.875rem', fontWeight: 700, fontFamily: 'monospace' }}>{formatCurrency(oc.total)}</Typography></TableCell>
                       <TableCell><Chip label={cfg.label} size="small" sx={{ bgcolor: cfg.bg, color: cfg.color, fontWeight: 600, fontSize: '0.7rem', height: 22 }} /></TableCell>
                       <TableCell align="center">
                         {oc.estado === 'PENDIENTE' && (
-                          <Button size="small" startIcon={<CheckCircle sx={{ fontSize: 12 }} />} onClick={() => aprobarOC.mutate(oc.id)} sx={{ fontSize: '0.72rem', height: 26, px: 1, bgcolor: '#F0FDF4', color: '#16A34A', '&:hover': { bgcolor: '#DCFCE7' } }}>
+                          <Button size="small" startIcon={<CheckCircle sx={{ fontSize: 12 }} />} onClick={() => aprobarOC.mutate(oc.id)} sx={{ fontSize: '0.72rem', height: 26, px: 1, bgcolor: VAR.exitoSuave, color: VAR.exito, '&:hover': { bgcolor: VAR.exitoSuave } }}>
                             Aprobar
                           </Button>
                         )}
@@ -256,7 +256,7 @@ export default function ERPCompras() {
       </Card>
 
       <Dialog open={openNew} onClose={() => { setOpenNew(false); setForm({ ...EMPTY_REQ }) }} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontSize: '1rem', fontWeight: 700, color: '#1E293B', pb: 1, borderBottom: '1px solid #F1F5F9' }}>
+        <DialogTitle sx={{ fontSize: '1rem', fontWeight: 700, color: VAR.textoPrincipal, pb: 1, borderBottom: '1px solid #F1F5F9' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Box sx={{ width: 28, height: 28, borderRadius: '8px', bgcolor: alpha(ERP_COLOR, 0.1), color: ERP_COLOR, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShoppingCart sx={{ fontSize: 15 }} /></Box>
             Nueva Requisición de Compra

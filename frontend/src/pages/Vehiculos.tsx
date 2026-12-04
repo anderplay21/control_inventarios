@@ -10,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
+import { VAR } from '@/config/marca'
 
 const ESTADO_COLORS: Record<string, { bg: string; color: string }> = {
   DISPONIBLE:     { bg: '#DCFCE7', color: '#16A34A' },
@@ -60,7 +61,7 @@ export default function Vehiculos() {
                 <TableRow key={i}>{Array.from({ length: 5 }).map((_, j) => <TableCell key={j}><Skeleton /></TableCell>)}</TableRow>
               )) : (vehiculos || []).length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} align="center" sx={{ py: 5, color: '#94A3B8' }}>
+                  <TableCell colSpan={5} align="center" sx={{ py: 5, color: VAR.textoTerciario }}>
                     <LocalShipping sx={{ fontSize: 36, mb: 1, opacity: 0.3, display: 'block', mx: 'auto' }} />
                     Sin vehículos registrados
                   </TableCell>

@@ -6,7 +6,7 @@ import { AccountBalance, Assessment, TrendingDown, TrendingUp } from '@mui/icons
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { PanelLibros, SelectorEmpresa, useEmpresaERP } from './erp/nucleo'
 import { ReporteFormulario, ReporteImpuestos } from './erp/fiscal'
 import { ReporteCertificados, ReporteExogena } from './erp/exogena'
@@ -34,24 +34,24 @@ function KPIs() {
       )) : kpis.length === 0 ? (
         <Grid item xs={12}><Box sx={{ textAlign: 'center', py: 6 }}>
           <AccountBalance sx={{ fontSize: 40, color: '#CBD5E1', mb: 1 }} />
-          <Typography sx={{ color: '#94A3B8' }}>No hay KPIs disponibles</Typography></Box></Grid>
+          <Typography sx={{ color: VAR.textoTerciario }}>No hay KPIs disponibles</Typography></Box></Grid>
       ) : kpis.map(kpi => (
         <Grid item xs={12} sm={6} md={4} key={kpi.nombre}>
           <Card sx={{ p: 2.5, borderRadius: '14px', border: `1px solid ${alpha(ERP_COLOR, 0.1)}` }}>
-            <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', color: '#94A3B8', mb: 0.5 }}>
+            <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', color: VAR.textoTerciario, mb: 0.5 }}>
               {kpi.nombre}</Typography>
             <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.5, mb: 0.5 }}>
               <Typography sx={{ fontSize: '1.5rem', fontWeight: 800, color: ERP_COLOR, fontFamily: 'monospace' }}>
                 {kpi.valor.toFixed(1)}</Typography>
-              <Typography sx={{ fontSize: '0.85rem', color: '#94A3B8' }}>{kpi.unidad}</Typography>
+              <Typography sx={{ fontSize: '0.85rem', color: VAR.textoTerciario }}>{kpi.unidad}</Typography>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              {kpi.variacion >= 0 ? <TrendingUp sx={{ fontSize: 14, color: '#16A34A' }} />
-                : <TrendingDown sx={{ fontSize: 14, color: '#DC2626' }} />}
+              {kpi.variacion >= 0 ? <TrendingUp sx={{ fontSize: 14, color: VAR.exito }} />
+                : <TrendingDown sx={{ fontSize: 14, color: VAR.peligro }} />}
               <Typography sx={{ fontSize: '0.72rem', color: kpi.variacion >= 0 ? '#16A34A' : '#DC2626' }}>
                 {fmtPct(kpi.variacion)} vs período anterior</Typography>
             </Box>
-            <Typography sx={{ fontSize: '0.68rem', color: '#94A3B8', mt: 0.5 }}>Benchmark: {kpi.benchmark}</Typography>
+            <Typography sx={{ fontSize: '0.68rem', color: VAR.textoTerciario, mt: 0.5 }}>Benchmark: {kpi.benchmark}</Typography>
           </Card>
         </Grid>
       ))}
@@ -102,8 +102,8 @@ export default function ERPReportes() {
           <Assessment sx={{ color: '#fff', fontSize: 18 }} />
         </Box>
         <Box sx={{ flex: 1 }}>
-          <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: '#1E293B' }}>Reportes</Typography>
-          <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: VAR.textoPrincipal }}>Reportes</Typography>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>
             Calculados desde los comprobantes contables · descarga en Excel y PDF</Typography>
         </Box>
         <SelectorEmpresa empresas={empresas} empresaId={empresaId} elegir={elegir} />
@@ -112,7 +112,7 @@ export default function ERPReportes() {
       <Card sx={{ borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
         <Box sx={{ borderBottom: '1px solid #F1F5F9', px: 2, pt: 1 }}>
           <Tabs value={categoria} onChange={(_, v) => setCategoria(v)}
-                sx={{ '& .MuiTab-root': { fontSize: '0.85rem', fontWeight: 600, textTransform: 'none', color: '#64748B', minHeight: 44 },
+                sx={{ '& .MuiTab-root': { fontSize: '0.85rem', fontWeight: 600, textTransform: 'none', color: VAR.textoSecundario, minHeight: 44 },
                       '& .Mui-selected': { color: ERP_COLOR }, '& .MuiTabs-indicator': { bgcolor: ERP_COLOR, height: 2 } }}>
             {CATEGORIAS.map(c => <Tab key={c.titulo} label={c.titulo} />)}
           </Tabs>

@@ -19,7 +19,7 @@ import { Layout } from '@/components/layout/Layout'
 import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 // ── Module brand ────────────────────────────────────────────────────────────
 const ERP_COLOR = COLOR_MODULO
 
@@ -157,7 +157,7 @@ function KpiCard({ label, value, icon, accent, loading, sub }: KpiCardProps) {
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.07em',
-              color: '#94A3B8',
+              color: VAR.textoTerciario,
               mb: 0.5,
             }}
           >
@@ -179,7 +179,7 @@ function KpiCard({ label, value, icon, accent, loading, sub }: KpiCardProps) {
             </Typography>
           )}
           {sub && !loading && (
-            <Typography sx={{ fontSize: '0.72rem', color: '#94A3B8', mt: 0.5 }}>
+            <Typography sx={{ fontSize: '0.72rem', color: VAR.textoTerciario, mt: 0.5 }}>
               {sub}
             </Typography>
           )}
@@ -313,10 +313,10 @@ export default function ERPCxC() {
             <Receipt sx={{ color: '#fff', fontSize: 18 }} />
           </Box>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: '#1E293B' }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: VAR.textoPrincipal }}>
               Cuentas por Cobrar
             </Typography>
-            <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>
               ERP · Cartera de clientes y seguimiento de cobros
             </Typography>
           </Box>
@@ -408,7 +408,7 @@ export default function ERPCxC() {
                 fontSize: '0.8rem',
                 fontWeight: 600,
                 textTransform: 'none',
-                color: '#64748B',
+                color: VAR.textoSecundario,
                 minHeight: 44,
                 px: 2,
               },
@@ -509,7 +509,7 @@ export default function ERPCxC() {
                         <TableRow>
                           <TableCell colSpan={9} align="center" sx={{ py: 6 }}>
                             <MoneyOff sx={{ fontSize: 40, color: '#CBD5E1', mb: 1 }} />
-                            <Typography sx={{ color: '#94A3B8', fontSize: '0.875rem' }}>
+                            <Typography sx={{ color: VAR.textoTerciario, fontSize: '0.875rem' }}>
                               No se encontraron facturas
                             </Typography>
                           </TableCell>
@@ -538,14 +538,14 @@ export default function ERPCxC() {
                               </Typography>
                             </TableCell>
                             <TableCell>
-                              <Typography sx={{ fontSize: '0.8rem', color: '#64748B', fontFamily: 'monospace' }}>
+                              <Typography sx={{ fontSize: '0.8rem', color: VAR.textoSecundario, fontFamily: 'monospace' }}>
                                 {f.cliente_nit ?? '—'}
                               </Typography>
                             </TableCell>
-                            <TableCell sx={{ color: '#64748B', fontSize: '0.8rem' }}>
+                            <TableCell sx={{ color: VAR.textoSecundario, fontSize: '0.8rem' }}>
                               {safeFormat(f.fecha)}
                             </TableCell>
-                            <TableCell sx={{ color: '#64748B', fontSize: '0.8rem' }}>
+                            <TableCell sx={{ color: VAR.textoSecundario, fontSize: '0.8rem' }}>
                               {safeFormat(f.fecha_vencimiento)}
                             </TableCell>
                             <TableCell align="right">
@@ -621,7 +621,7 @@ export default function ERPCxC() {
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em',
-                color: '#94A3B8',
+                color: VAR.textoTerciario,
                 mb: 2.5,
               }}
             >
@@ -730,7 +730,7 @@ export default function ERPCxC() {
                 }}
               >
                 <Box>
-                  <Typography sx={{ fontSize: '0.7rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  <Typography sx={{ fontSize: '0.7rem', color: VAR.textoTerciario, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                     Cartera total aging
                   </Typography>
                   <Typography sx={{ fontSize: '1rem', fontWeight: 800, color: ERP_COLOR, mt: 0.25 }}>
@@ -738,10 +738,10 @@ export default function ERPCxC() {
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography sx={{ fontSize: '0.7rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  <Typography sx={{ fontSize: '0.7rem', color: VAR.textoTerciario, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                     % vencida (&gt;60d)
                   </Typography>
-                  <Typography sx={{ fontSize: '1rem', fontWeight: 800, color: '#DC2626', mt: 0.25 }}>
+                  <Typography sx={{ fontSize: '1rem', fontWeight: 800, color: VAR.peligro, mt: 0.25 }}>
                     {agingTotal > 0
                       ? (((aging.dias_61_90 ?? 0) + (aging.mas_90 ?? 0)) / agingTotal * 100).toFixed(1) + '%'
                       : '0%'}
@@ -800,7 +800,7 @@ export default function ERPCxC() {
                       <TableRow>
                         <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
                           <MoneyOff sx={{ fontSize: 40, color: '#CBD5E1', mb: 1 }} />
-                          <Typography sx={{ color: '#94A3B8', fontSize: '0.875rem' }}>
+                          <Typography sx={{ color: VAR.textoTerciario, fontSize: '0.875rem' }}>
                             No hay cobros registrados
                           </Typography>
                         </TableCell>
@@ -813,16 +813,16 @@ export default function ERPCxC() {
                             {p.numero}
                           </Typography>
                         </TableCell>
-                        <TableCell sx={{ color: '#64748B', fontSize: '0.8rem' }}>
+                        <TableCell sx={{ color: VAR.textoSecundario, fontSize: '0.8rem' }}>
                           {safeFormat(p.fecha)}
                         </TableCell>
                         <TableCell>
-                          <Typography sx={{ fontSize: '0.8rem', fontFamily: 'monospace', color: '#64748B' }}>
+                          <Typography sx={{ fontSize: '0.8rem', fontFamily: 'monospace', color: VAR.textoSecundario }}>
                             {p.factura_numero ?? '—'}
                           </Typography>
                         </TableCell>
                         <TableCell align="right">
-                          <Typography sx={{ fontSize: '0.875rem', fontWeight: 700, color: '#16A34A' }}>
+                          <Typography sx={{ fontSize: '0.875rem', fontWeight: 700, color: VAR.exito }}>
                             {formatCurrency(p.monto)}
                           </Typography>
                         </TableCell>

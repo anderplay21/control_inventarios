@@ -33,6 +33,7 @@ import {
   type SerieTendencia, type Tendencias as DatosTendencias, type UnidadTendencia,
 } from '@/api/lubeInterpretacion'
 import { BORDE, Estado, Panel } from '@/components/datos/vista'
+import { VAR } from '@/config/marca'
 
 /** Ocho colores en orden fijo (validados para daltonismo). El color sigue al
  * equipo por su posición en la selección, no por su ranking. */
@@ -275,11 +276,11 @@ function PanelVariable({ p, d, colorDe, dominio }: {
           sx={{ height: 17, fontSize: 9, fontWeight: 700, bgcolor: alpha(col, 0.13), color: col }} />
         {lim && (
           <Chip size="small" label={`Límites: ${lim.criterio ?? 'criterio vigente'}`}
-            sx={{ height: 17, fontSize: 9, bgcolor: '#F1F5F9', color: '#334155' }} />
+            sx={{ height: 17, fontSize: 9, bgcolor: VAR.fondoSutil, color: '#334155' }} />
         )}
         {fuera > 0 && (
           <Chip label={`${fuera} fuera de rango`} size="small"
-            sx={{ height: 17, fontSize: 9, fontWeight: 700, bgcolor: alpha('#EF4444', 0.12), color: '#B91C1C' }} />
+            sx={{ height: 17, fontSize: 9, fontWeight: 700, bgcolor: alpha('#EF4444', 0.12), color: VAR.peligroTexto }} />
         )}
       </Stack>
 
@@ -289,8 +290,8 @@ function PanelVariable({ p, d, colorDe, dominio }: {
             <CartesianGrid stroke="#EEF2F6" vertical={false} />
             <XAxis type="number" dataKey="x" allowDataOverflow
               domain={dominio ?? ['dataMin', 'dataMax']} tick={{ fontSize: 10 }}
-              tickFormatter={fx} stroke="#CBD5E1" />
-            <YAxis tick={{ fontSize: 10 }} stroke="#CBD5E1" width={46} />
+              tickFormatter={fx} stroke={VAR.borde} />
+            <YAxis tick={{ fontSize: 10 }} stroke={VAR.borde} width={46} />
             <RTooltip content={<TooltipTendencia p={p} d={d} series={series} colorDe={colorDe} />}
               cursor={{ stroke: '#64748B', strokeDasharray: '3 3' }} />
             <Area dataKey="banda" stroke="none" fill={FLOTA} fillOpacity={0.22}

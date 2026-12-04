@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 
 import { mensajeDeError } from '@/utils/errorApi'
+import { VAR } from '@/config/marca'
 const PRIMARY = '#1A1A1A'
 
 const getInitials = (nombre: string, apellido: string) =>
@@ -129,7 +130,7 @@ export default function Usuarios() {
   return (
     <Layout title="Usuarios">
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
-        <Typography variant="body2" sx={{ color: '#64748B' }}>
+        <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
           Gestión de acceso y roles al sistema
         </Typography>
         <Box sx={{ display: 'flex', gap: 1.5 }}>
@@ -152,7 +153,7 @@ export default function Usuarios() {
             <Typography sx={{ fontSize: 28, fontWeight: 800, color: PRIMARY }}>
               {isLoading ? '—' : usuarios.length}
             </Typography>
-            <Typography sx={{ fontSize: 11, color: '#64748B', fontWeight: 600, textTransform: 'uppercase' }}>
+            <Typography sx={{ fontSize: 11, color: VAR.textoSecundario, fontWeight: 600, textTransform: 'uppercase' }}>
               Usuarios activos
             </Typography>
           </Card>
@@ -163,7 +164,7 @@ export default function Usuarios() {
               <Typography sx={{ fontSize: 28, fontWeight: 800, color: r.color }}>
                 {isLoading ? '—' : usuarios.filter((u: any) => u.rol === r.nombre).length}
               </Typography>
-              <Typography sx={{ fontSize: 11, color: '#64748B', fontWeight: 600, textTransform: 'uppercase', lineHeight: 1.2 }}>
+              <Typography sx={{ fontSize: 11, color: VAR.textoSecundario, fontWeight: 600, textTransform: 'uppercase', lineHeight: 1.2 }}>
                 {r.label || r.nombre}
               </Typography>
             </Card>
@@ -211,7 +212,7 @@ export default function Usuarios() {
                     </TableCell>
                     <TableCell><Typography sx={{ fontSize: 12 }}>{u.email}</Typography></TableCell>
                     <TableCell>
-                      <Typography sx={{ fontFamily: 'monospace', fontSize: 12, color: '#475569' }}>
+                      <Typography sx={{ fontFamily: 'monospace', fontSize: 12, color: VAR.textoSecundario }}>
                         @{u.username}
                       </Typography>
                     </TableCell>
@@ -232,7 +233,7 @@ export default function Usuarios() {
                     <TableCell align="right">
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
                         <Tooltip title="Editar">
-                          <IconButton size="small" onClick={() => openEditDialog(u)} sx={{ color: '#64748B' }}>
+                          <IconButton size="small" onClick={() => openEditDialog(u)} sx={{ color: VAR.textoSecundario }}>
                             <Edit fontSize="small" />
                           </IconButton>
                         </Tooltip>
@@ -240,7 +241,7 @@ export default function Usuarios() {
                           <IconButton
                             size="small"
                             onClick={() => { setSelected(u); setNewPwd(''); setOpenPwd(true) }}
-                            sx={{ color: '#64748B' }}
+                            sx={{ color: VAR.textoSecundario }}
                           >
                             <Lock fontSize="small" />
                           </IconButton>
@@ -250,7 +251,7 @@ export default function Usuarios() {
                             <IconButton
                               size="small"
                               onClick={() => deleteMutation.mutate(u.id)}
-                              sx={{ color: '#94A3B8', '&:hover': { color: '#EF4444', bgcolor: alpha('#EF4444', 0.06) } }}
+                              sx={{ color: VAR.textoTerciario, '&:hover': { color: VAR.peligro, bgcolor: alpha('#EF4444', 0.06) } }}
                             >
                               <Close fontSize="small" />
                             </IconButton>
@@ -373,7 +374,7 @@ export default function Usuarios() {
       <Dialog open={openPwd} onClose={() => setOpenPwd(false)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Restablecer Contraseña</DialogTitle>
         <DialogContent>
-          <Typography sx={{ mb: 2, fontSize: 13, color: '#64748B' }}>
+          <Typography sx={{ mb: 2, fontSize: 13, color: VAR.textoSecundario }}>
             Nueva contraseña para {selected?.nombre} {selected?.apellido}
           </Typography>
           <TextField

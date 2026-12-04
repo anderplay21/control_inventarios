@@ -1,6 +1,6 @@
 import { Box, Stack, Typography } from '@mui/material'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const COLOR_FRENTE = COLOR_MODULO
 
 /**
@@ -40,7 +40,7 @@ export function EsquemaLlantasPreview({
         <Typography fontSize={11.5} fontWeight={700} sx={{ mb: 0.75, color: '#fff' }}>{nombre}</Typography>
       )}
 
-      <Box sx={{ bgcolor: '#FFFFFF', borderRadius: '8px', p: 1, border: '1px solid #E5E7EB' }}>
+      <Box sx={{ bgcolor: VAR.superficie, borderRadius: '8px', p: 1, border: '1px solid #E5E7EB' }}>
         {/* Frente / cabina */}
         <Box sx={{
           mx: 'auto', mb: 0.5, width: 62, height: 14, borderRadius: '7px 7px 3px 3px',
@@ -95,7 +95,7 @@ export function EsquemaLlantasPreview({
       <Typography fontSize={10} sx={{ mt: 0.6, color: '#E2E8F0' }}>
         {ejes.length} eje(s) · {totalLlantas} llantas{repuestos > 0 ? ` + ${repuestos} repuesto(s)` : ''}
       </Typography>
-      <Typography fontSize={9} sx={{ color: '#94A3B8' }}>
+      <Typography fontSize={9} sx={{ color: VAR.textoTerciario }}>
         Por eje: {ejes.join(' · ')}
       </Typography>
     </Box>

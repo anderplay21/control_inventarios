@@ -37,7 +37,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import PanelConciliacion from './erp/conciliacion'
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -293,9 +293,9 @@ export default function ERPTesoreria() {
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 {sinConciliar > 0 ? (
-                  <Pending sx={{ color: '#D97706', fontSize: 28 }} />
+                  <Pending sx={{ color: VAR.alerta, fontSize: 28 }} />
                 ) : (
-                  <CheckCircle sx={{ color: '#16A34A', fontSize: 28 }} />
+                  <CheckCircle sx={{ color: VAR.exito, fontSize: 28 }} />
                 )}
                 <Box>
                   <Typography variant="body2" color="text.secondary" fontWeight={500}>
@@ -547,9 +547,9 @@ export default function ERPTesoreria() {
                               </TableCell>
                               <TableCell>
                                 {mov.conciliado ? (
-                                  <CheckCircle sx={{ color: '#16A34A', fontSize: 18 }} />
+                                  <CheckCircle sx={{ color: VAR.exito, fontSize: 18 }} />
                                 ) : (
-                                  <Pending sx={{ color: '#D97706', fontSize: 18 }} />
+                                  <Pending sx={{ color: VAR.alerta, fontSize: 18 }} />
                                 )}
                               </TableCell>
                               <TableCell sx={{ color: 'text.secondary', fontSize: '0.8rem' }}>

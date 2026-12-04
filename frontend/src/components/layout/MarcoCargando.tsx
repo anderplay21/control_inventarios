@@ -13,6 +13,7 @@
 import { Box, LinearProgress, Skeleton } from '@mui/material'
 import { PALETA } from '@compartido/marca'
 import { useNavStore } from '@/store/navStore'
+import { VAR } from '@/config/marca'
 
 const ALTO_ENCABEZADO = 61
 const ANCHO_FRANJA = 60
@@ -22,7 +23,7 @@ export function MarcoCargando() {
   const claro = 'rgba(255,255,255,0.08)'
   return (
     <Box aria-busy="true" aria-label="Cargando la pantalla"
-      sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: '#F5F7F8' }}>
+      sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: VAR.fondoSutil }}>
       <Box sx={{ height: ALTO_ENCABEZADO, flexShrink: 0, bgcolor: PALETA.tinta, display: 'flex', alignItems: 'center', px: 2.5, gap: 2 }}>
         <Box sx={{ width: 30, height: 30, borderRadius: '9px', bgcolor: claro }} />
         <Box sx={{ width: 110, height: 10, borderRadius: 99, bgcolor: claro }} />
@@ -38,7 +39,7 @@ export function MarcoCargando() {
             {Array.from({ length: 9 }, (_, i) => <Box key={i} sx={{ width: 26, height: 8, borderRadius: 99, bgcolor: claro }} />)}
           </Box>
           {!plegado && (
-            <Box sx={{ width: ancho, bgcolor: '#fff', borderRight: '1px solid rgba(15,23,42,0.07)', p: 2, display: 'flex', flexDirection: 'column', gap: 1.6 }}>
+            <Box sx={{ width: ancho, bgcolor: VAR.superficie, borderRight: '1px solid rgba(15,23,42,0.07)', p: 2, display: 'flex', flexDirection: 'column', gap: 1.6 }}>
               <Skeleton variant="rounded" height={36} />
               {[70, 55, 62, 48, 66, 58, 52, 64].map((w, i) => <Skeleton key={i} variant="text" width={`${w}%`} height={22} />)}
             </Box>

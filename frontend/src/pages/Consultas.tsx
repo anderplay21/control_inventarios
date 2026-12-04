@@ -9,6 +9,7 @@ import { PlayArrow as EjecutarIcon, FileDownload as ExportIcon, Storage as DbIco
 import * as XLSX from 'xlsx'
 import { apiClient } from '../api/client'
 import { Layout } from '@/components/layout/Layout'
+import { VAR } from '@/config/marca'
 
 interface ConsultaResult {
   columnas: string[]
@@ -259,7 +260,7 @@ export default function Consultas() {
                 cursor: 'pointer', fontSize: 11.5,
                 borderColor: 'rgba(47, 111, 235, 0.35)',
                 color: 'text.secondary',
-                '&:hover': { bgcolor: 'rgba(47, 111, 235, 0.08)', borderColor: '#1A1A1A', color: '#1A1A1A' },
+                '&:hover': { bgcolor: 'rgba(47, 111, 235, 0.08)', borderColor: '#1A1A1A', color: VAR.textoPrincipal },
                 transition: 'all 0.15s',
               }}
             />
@@ -278,14 +279,14 @@ export default function Consultas() {
             <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: '#ff5f57' }} />
             <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: '#febc2e' }} />
             <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: '#28c840' }} />
-            <Typography variant="caption" sx={{ ml: 1, color: '#1A1A1A', fontWeight: 600 }}>
+            <Typography variant="caption" sx={{ ml: 1, color: VAR.textoPrincipal, fontWeight: 600 }}>
               SQL Editor — Control de Estibas
             </Typography>
             {schemaCount > 0 && (
               <Chip
                 label={`${schemaCount} tablas`}
                 size="small"
-                sx={{ ml: 'auto', bgcolor: 'rgba(47, 111, 235, 0.12)', color: '#1A1A1A', fontSize: 10.5, height: 20 }}
+                sx={{ ml: 'auto', bgcolor: 'rgba(47, 111, 235, 0.12)', color: VAR.textoPrincipal, fontSize: 10.5, height: 20 }}
               />
             )}
           </Box>
@@ -393,7 +394,7 @@ export default function Consultas() {
               <Chip
                 label={`${resultado.total_filas.toLocaleString()} filas`}
                 size="small"
-                sx={{ bgcolor: 'rgba(47, 111, 235, 0.1)', color: '#1A1A1A', fontWeight: 700, fontSize: 12 }}
+                sx={{ bgcolor: 'rgba(47, 111, 235, 0.1)', color: VAR.textoPrincipal, fontWeight: 700, fontSize: 12 }}
               />
               <Chip
                 label={`${resultado.columnas.length} columnas`}
@@ -418,7 +419,7 @@ export default function Consultas() {
                           whiteSpace: 'nowrap',
                           borderBottom: '2px solid',
                           borderBottomColor: 'divider',
-                          color: '#1A1A1A',
+                          color: VAR.textoPrincipal,
                           letterSpacing: '0.03em',
                         }}
                       >

@@ -5,6 +5,7 @@ import {
 } from '@mui/material'
 import { Language as LanguageIcon, Check } from '@mui/icons-material'
 import { SUPPORTED_LANGUAGES } from '@/i18n'
+import { VAR } from '@/config/marca'
 
 interface LanguageSelectorProps {
   /** 'button' shows a full-width button with flag+name. 'compact' shows only the flag icon. */
@@ -69,7 +70,7 @@ export function LanguageSelector({ variant = 'button', accentColor = '#1A1A1A' }
         slotProps={{
           paper: {
             sx: {
-              bgcolor: '#fff',
+              bgcolor: VAR.superficie,
               border: '1px solid #E5E7EB',
               borderRadius: '12px',
               minWidth: 200,
@@ -79,7 +80,7 @@ export function LanguageSelector({ variant = 'button', accentColor = '#1A1A1A' }
           },
         }}
       >
-        <Typography sx={{ px: 2, py: 1, fontSize: 11, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+        <Typography sx={{ px: 2, py: 1, fontSize: 11, fontWeight: 700, color: VAR.textoSecundario, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
           {t('lang.selectLanguage')}
         </Typography>
         {SUPPORTED_LANGUAGES.map(lang => {

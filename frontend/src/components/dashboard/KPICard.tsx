@@ -155,8 +155,8 @@ export function KPICard({
               py: 0.4,
             }}>
               {isPositiveTrend
-                ? <TrendingUp sx={{ fontSize: 13, color: '#16A34A' }} />
-                : <TrendingDown sx={{ fontSize: 13, color: '#DC2626' }} />
+                ? <TrendingUp sx={{ fontSize: 13, color: VAR.exito }} />
+                : <TrendingDown sx={{ fontSize: 13, color: VAR.peligro }} />
               }
               <Typography sx={{
                 fontSize: 11.5,
@@ -165,7 +165,7 @@ export function KPICard({
               }}>
                 {Math.abs(trend.value)}%
               </Typography>
-              <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>
+              <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>
                 {trend.label}
               </Typography>
             </Box>

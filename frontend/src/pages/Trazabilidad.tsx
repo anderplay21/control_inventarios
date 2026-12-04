@@ -14,6 +14,7 @@ import { Layout } from '@/components/layout/Layout'
 import { StatusChip } from '@/components/common/StatusChip'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { VAR } from '@/config/marca'
 
 const TIPO_COLORS: Record<string, string> = {
   CARGA: '#3B82F6', DESCARGA: '#1A1A1A', TRANSFERENCIA: '#8B5CF6',
@@ -65,7 +66,7 @@ export default function Trazabilidad() {
               onChange={e => setCodigoInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleBuscar()}
               InputProps={{
-                startAdornment: <InputAdornment position="start"><QrCode2 sx={{ color: '#94A3B8' }} /></InputAdornment>
+                startAdornment: <InputAdornment position="start"><QrCode2 sx={{ color: VAR.textoTerciario }} /></InputAdornment>
               }}
             />
             <Button
@@ -105,7 +106,7 @@ export default function Trazabilidad() {
                 },
               ].map(({ label, value }) => (
                 <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', py: 0.8, borderBottom: '1px solid #F1F5F9' }}>
-                  <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>{label}</Typography>
+                  <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>{label}</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12 }}>{value}</Typography>
                 </Box>
               ))}
@@ -122,14 +123,14 @@ export default function Trazabilidad() {
           <Card sx={{ flex: 1, minWidth: 0 }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-                <TimelineIcon sx={{ color: '#1A1A1A' }} />
+                <TimelineIcon sx={{ color: VAR.textoPrincipal }} />
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>
                   Historial Completo ({trazabilidad.length} eventos)
                 </Typography>
               </Box>
 
               {trazabilidad.length === 0 ? (
-                <Typography sx={{ color: '#94A3B8', textAlign: 'center', py: 4 }}>
+                <Typography sx={{ color: VAR.textoTerciario, textAlign: 'center', py: 4 }}>
                   Sin movimientos registrados
                 </Typography>
               ) : (
@@ -147,36 +148,36 @@ export default function Trazabilidad() {
                           <Chip label={item.tipo.replace('_', ' ')} size="small"
                             sx={{ bgcolor: TIPO_COLORS[item.tipo] || '#94A3B8', color: '#FFF', fontSize: 10, fontWeight: 700, height: 18 }}
                           />
-                          <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                          <Typography variant="caption" sx={{ color: VAR.textoTerciario }}>
                             {format(new Date(item.fecha), 'dd/MM/yy HH:mm', { locale: es })}
                           </Typography>
                         </Box>
                         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                           {item.ubicacion_destino && (
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4 }}>
-                              <LocationOn sx={{ fontSize: 11, color: '#94A3B8' }} />
+                              <LocationOn sx={{ fontSize: 11, color: VAR.textoTerciario }} />
                               <Typography variant="caption" sx={{ fontWeight: 600 }}>{item.ubicacion_destino}</Typography>
                             </Box>
                           )}
                           {item.vehiculo && (
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4 }}>
-                              <LocalShipping sx={{ fontSize: 11, color: '#94A3B8' }} />
+                              <LocalShipping sx={{ fontSize: 11, color: VAR.textoTerciario }} />
                               <Typography variant="caption">{item.vehiculo}</Typography>
                             </Box>
                           )}
                           {item.manifiesto && (
-                            <Typography variant="caption" sx={{ color: '#64748B' }}>Manif. {item.manifiesto}</Typography>
+                            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>Manif. {item.manifiesto}</Typography>
                           )}
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4 }}>
-                            <Person sx={{ fontSize: 11, color: '#94A3B8' }} />
-                            <Typography variant="caption" sx={{ color: '#64748B' }}>{item.usuario}</Typography>
+                            <Person sx={{ fontSize: 11, color: VAR.textoTerciario }} />
+                            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>{item.usuario}</Typography>
                           </Box>
                         </Box>
                         {item.estado_antes && item.estado_despues && (
                           <Box sx={{ mt: 0.5, display: 'flex', gap: 0.5, alignItems: 'center' }}>
-                            <Chip label={item.estado_antes} size="small" sx={{ fontSize: 9, height: 16, bgcolor: '#F1F5F9' }} />
+                            <Chip label={item.estado_antes} size="small" sx={{ fontSize: 9, height: 16, bgcolor: VAR.fondoSutil }} />
                             <Typography variant="caption">→</Typography>
-                            <Chip label={item.estado_despues} size="small" sx={{ fontSize: 9, height: 16, bgcolor: '#DCFCE7', color: '#16A34A' }} />
+                            <Chip label={item.estado_despues} size="small" sx={{ fontSize: 9, height: 16, bgcolor: VAR.exitoSuave, color: VAR.exito }} />
                           </Box>
                         )}
                       </Box>
@@ -190,7 +191,7 @@ export default function Trazabilidad() {
       )}
 
       {!estiba && !error && !loading && (
-        <Box sx={{ textAlign: 'center', py: 10, color: '#94A3B8' }}>
+        <Box sx={{ textAlign: 'center', py: 10, color: VAR.textoTerciario }}>
           <QrCode2 sx={{ fontSize: 72, mb: 2, opacity: 0.3 }} />
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
             Consulta la trazabilidad de cualquier estiba

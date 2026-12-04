@@ -17,6 +17,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
+import { VAR } from '@/config/marca'
 
 const PRIMARY = '#1A1A1A'
 
@@ -213,7 +214,7 @@ function RolDialog({ open, title, form, setForm, onClose, onSave, loading, esNue
                 onChange={e => setForm({ ...form, descripcion: e.target.value })} />
             </Grid>
             <Grid size={{ xs: 12 }}>
-              <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#64748B', mb: 1 }}>
+              <Typography sx={{ fontSize: 12, fontWeight: 600, color: VAR.textoSecundario, mb: 1 }}>
                 Color identificador
               </Typography>
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -241,14 +242,14 @@ function RolDialog({ open, title, form, setForm, onClose, onSave, loading, esNue
         {tab === 1 && (
           <Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-              <Typography sx={{ fontSize: 13, color: '#64748B' }}>
+              <Typography sx={{ fontSize: 13, color: VAR.textoSecundario }}>
                 {ALL_PERM_KEYS.filter(k => perms[k]).length} de {ALL_PERM_KEYS.length} permisos activos
               </Typography>
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button size="small" onClick={() => toggleAll(true)} sx={{ fontSize: 11, color: PRIMARY }}>
                   Activar todos
                 </Button>
-                <Button size="small" onClick={() => toggleAll(false)} sx={{ fontSize: 11, color: '#94A3B8' }}>
+                <Button size="small" onClick={() => toggleAll(false)} sx={{ fontSize: 11, color: VAR.textoTerciario }}>
                   Desactivar todos
                 </Button>
               </Box>
@@ -292,7 +293,7 @@ function RolDialog({ open, title, form, setForm, onClose, onSave, loading, esNue
                             Todo
                           </Button>
                           <Button size="small" onClick={() => toggleGroup(group, false)}
-                            sx={{ fontSize: 10, py: 0.25, px: 1, color: '#94A3B8', minWidth: 0 }}>
+                            sx={{ fontSize: 10, py: 0.25, px: 1, color: VAR.textoTerciario, minWidth: 0 }}>
                             Ninguno
                           </Button>
                         </Box>
@@ -336,7 +337,7 @@ function RolDialog({ open, title, form, setForm, onClose, onSave, loading, esNue
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2, pt: 1 }}>
-        <Button onClick={onClose} sx={{ color: '#64748B' }}>Cancelar</Button>
+        <Button onClick={onClose} sx={{ color: VAR.textoSecundario }}>Cancelar</Button>
         <Button variant="contained" disabled={loading} onClick={onSave}
           sx={{ bgcolor: PRIMARY, '&:hover': { bgcolor: '#1A1A1A' } }}>
           {loading ? 'Guardando...' : 'Guardar'}
@@ -429,7 +430,7 @@ export default function Roles() {
     <Layout title="Roles y Permisos">
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="body2" sx={{ color: '#64748B' }}>
+        <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
           Gestión de roles y permisos de acceso por módulo del sistema
         </Typography>
         <Button variant="contained" startIcon={<Add />}
@@ -469,14 +470,14 @@ export default function Roles() {
                       </Box>
                       <Box sx={{ display: 'flex', gap: 0.5 }}>
                         <Tooltip title="Editar permisos">
-                          <IconButton size="small" onClick={() => openEditDialog(rol)} sx={{ color: '#64748B' }}>
+                          <IconButton size="small" onClick={() => openEditDialog(rol)} sx={{ color: VAR.textoSecundario }}>
                             <Edit sx={{ fontSize: 16 }} />
                           </IconButton>
                         </Tooltip>
                         {!rol.es_sistema && (
                           <Tooltip title="Eliminar rol">
                             <IconButton size="small" onClick={() => setOpenDelete(rol)}
-                              sx={{ color: '#94A3B8', '&:hover': { color: '#EF4444', bgcolor: alpha('#EF4444', 0.06) } }}>
+                              sx={{ color: VAR.textoTerciario, '&:hover': { color: VAR.peligro, bgcolor: alpha('#EF4444', 0.06) } }}>
                               <Delete sx={{ fontSize: 16 }} />
                             </IconButton>
                           </Tooltip>
@@ -484,13 +485,13 @@ export default function Roles() {
                       </Box>
                     </Box>
 
-                    <Typography sx={{ fontSize: 12, color: '#64748B', mb: 1.5, minHeight: 36, lineHeight: 1.5 }}>
+                    <Typography sx={{ fontSize: 12, color: VAR.textoSecundario, mb: 1.5, minHeight: 36, lineHeight: 1.5 }}>
                       {rol.descripcion || '—'}
                     </Typography>
 
                     {/* Módulos con acceso */}
                     <Box sx={{ mb: 1.5 }}>
-                      <Typography sx={{ fontSize: 10, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em', mb: 0.75 }}>
+                      <Typography sx={{ fontSize: 10, color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em', mb: 0.75 }}>
                         Módulos con acceso
                       </Typography>
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
@@ -508,7 +509,7 @@ export default function Roles() {
                         ))}
                         {MODULE_GROUPS.filter(g => countEnabled(rol.permisos || {}, g) > 0).length > 8 && (
                           <Chip label={`+${MODULE_GROUPS.filter(g => countEnabled(rol.permisos || {}, g) > 0).length - 8}`}
-                            size="small" sx={{ fontSize: 9, height: 20, bgcolor: '#F1F5F9', color: '#64748B', fontWeight: 700 }} />
+                            size="small" sx={{ fontSize: 9, height: 20, bgcolor: VAR.fondoSutil, color: VAR.textoSecundario, fontWeight: 700 }} />
                         )}
                         {MODULE_GROUPS.filter(g => countEnabled(rol.permisos || {}, g) > 0).length === 0 && (
                           <Typography sx={{ fontSize: 11, color: '#CBD5E1', fontStyle: 'italic' }}>Sin permisos asignados</Typography>
@@ -520,13 +521,13 @@ export default function Roles() {
 
                     {/* Footer del card */}
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>
-                        <strong style={{ color: '#64748B' }}>{totalActivos}</strong> de {ALL_PERM_KEYS.length} permisos activos
+                      <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>
+                        <strong style={{ color: VAR.textoSecundario }}>{totalActivos}</strong> de {ALL_PERM_KEYS.length} permisos activos
                       </Typography>
                       <Tooltip title={`${rol.total_usuarios} usuario(s) con este rol`}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'default' }}>
-                          <Group sx={{ fontSize: 13, color: '#94A3B8' }} />
-                          <Typography sx={{ fontSize: 11, color: '#94A3B8', fontWeight: 700 }}>
+                          <Group sx={{ fontSize: 13, color: VAR.textoTerciario }} />
+                          <Typography sx={{ fontSize: 11, color: VAR.textoTerciario, fontWeight: 700 }}>
                             {rol.total_usuarios}
                           </Typography>
                         </Box>
@@ -545,14 +546,14 @@ export default function Roles() {
         <Card sx={{ borderRadius: '12px' }}>
           <Box sx={{ p: 2, borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography sx={{ fontWeight: 700, fontSize: 14 }}>Matriz de permisos — módulos × roles</Typography>
-            <Typography sx={{ fontSize: 12, color: '#94A3B8' }}>
+            <Typography sx={{ fontSize: 12, color: VAR.textoTerciario }}>
               {MODULE_GROUPS.length} módulos · {roles.length} roles
             </Typography>
           </Box>
           <Box sx={{ overflowX: 'auto' }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ bgcolor: '#F8FAFC' }}>
+                <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                   <TableCell sx={{ fontWeight: 700, minWidth: 220, fontSize: 12, borderRight: '1px solid #E2E8F0' }}>
                     Módulo del Sistema
                   </TableCell>
@@ -585,7 +586,7 @@ export default function Roles() {
                         <Box>
                           <Typography sx={{ fontSize: 12, fontWeight: 700, lineHeight: 1.2 }}>{group.label}</Typography>
                           {group.perms.length > 1 && (
-                            <Typography sx={{ fontSize: 10, color: '#94A3B8' }}>{group.perms.length} secciones</Typography>
+                            <Typography sx={{ fontSize: 10, color: VAR.textoTerciario }}>{group.perms.length} secciones</Typography>
                           )}
                         </Box>
                         <Chip label={group.abbr} size="small"
@@ -612,7 +613,7 @@ export default function Roles() {
                             <Tooltip title={`${en} de ${tot} secciones habilitadas`}>
                               <Chip label={`${en}/${tot}`} size="small"
                                 sx={{ fontSize: 9, height: 18, fontWeight: 700,
-                                  bgcolor: alpha('#F59E0B', 0.12), color: '#D97706',
+                                  bgcolor: alpha('#F59E0B', 0.12), color: VAR.alerta,
                                   cursor: 'default' }} />
                             </Tooltip>
                           )}
@@ -629,7 +630,7 @@ export default function Roles() {
           <Box sx={{ p: 2, borderTop: '1px solid #E2E8F0', display: 'flex', gap: 3, flexWrap: 'wrap' }}>
             {[
               { icon: <Check sx={{ color: PRIMARY, fontSize: 14 }} />, bg: alpha(PRIMARY, 0.1), label: 'Acceso total al módulo' },
-              { icon: <Typography sx={{ fontSize: 9, fontWeight: 700, color: '#D97706' }}>N/T</Typography>, bg: alpha('#F59E0B', 0.1), label: 'Acceso parcial (algunas secciones)' },
+              { icon: <Typography sx={{ fontSize: 9, fontWeight: 700, color: VAR.alerta }}>N/T</Typography>, bg: alpha('#F59E0B', 0.1), label: 'Acceso parcial (algunas secciones)' },
               { icon: <Remove sx={{ color: '#CBD5E1', fontSize: 14 }} />, bg: 'transparent', label: 'Sin acceso' },
             ].map((l, i) => (
               <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -637,7 +638,7 @@ export default function Roles() {
                   display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #E2E8F0' }}>
                   {l.icon}
                 </Box>
-                <Typography sx={{ fontSize: 11, color: '#64748B' }}>{l.label}</Typography>
+                <Typography sx={{ fontSize: 11, color: VAR.textoSecundario }}>{l.label}</Typography>
               </Box>
             ))}
           </Box>
@@ -672,7 +673,7 @@ export default function Roles() {
           {openDelete?.total_usuarios > 0 && (
             <Box sx={{ mt: 1.5, p: 1.5, bgcolor: alpha('#EF4444', 0.06),
               borderRadius: '8px', border: `1px solid ${alpha('#EF4444', 0.2)}` }}>
-              <Typography sx={{ fontSize: 12, color: '#EF4444', fontWeight: 600 }}>
+              <Typography sx={{ fontSize: 12, color: VAR.peligro, fontWeight: 600 }}>
                 ⚠ {openDelete.total_usuarios} usuario(s) tienen este rol. El servidor rechazará la eliminación.
               </Typography>
             </Box>

@@ -1,4 +1,5 @@
 import React from 'react'
+import { VAR } from '@/config/marca'
 
 /**
  * Lo que ve una persona cuando algo se rompe.
@@ -137,11 +138,11 @@ export function FalloDeLaAplicacion({ error }: { error: Error }) {
       minHeight: '100vh', display: 'grid', placeItems: 'center',
       background: '#F5F7FA', padding: 24,
       fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
-      color: '#0F172A',
+      color: VAR.textoPrincipal,
     }}>
       <div style={{ maxWidth: 560, width: '100%', textAlign: 'center' }}>
         <div style={{
-          fontSize: 13, letterSpacing: 3, fontWeight: 800, color: '#94A3B8',
+          fontSize: 13, letterSpacing: 3, fontWeight: 800, color: VAR.textoTerciario,
           marginBottom: 28,
         }}>
           TITTANWARE
@@ -149,7 +150,7 @@ export function FalloDeLaAplicacion({ error }: { error: Error }) {
 
         <div style={{
           width: 62, height: 62, borderRadius: '50%', margin: '0 auto 20px',
-          background: '#FEF3C7', display: 'grid', placeItems: 'center',
+          background: VAR.alertaSuave, display: 'grid', placeItems: 'center',
         }}>
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none"
                stroke="#D97706" strokeWidth="2" strokeLinecap="round">
@@ -161,9 +162,9 @@ export function FalloDeLaAplicacion({ error }: { error: Error }) {
         <h1 style={{ fontSize: 23, fontWeight: 800, margin: '0 0 12px' }}>
           Esta pantalla no se pudo mostrar
         </h1>
-        <p style={{ fontSize: 14, color: '#64748B', margin: '0 0 26px' }}>
+        <p style={{ fontSize: 14, color: VAR.textoSecundario, margin: '0 0 26px' }}>
           Ya quedó reportado con la referencia{' '}
-          <b style={{ fontFamily: 'ui-monospace, monospace', color: '#0F172A' }}>
+          <b style={{ fontFamily: 'ui-monospace, monospace', color: VAR.textoPrincipal }}>
             {referencia}
           </b>. Si necesita escribirnos, menciónela.
         </p>
@@ -183,7 +184,7 @@ export function FalloDeLaAplicacion({ error }: { error: Error }) {
 
         <button
           onClick={() => setVerDetalle(v => !v)}
-          style={{ ...boton, border: 'none', background: 'none', color: '#64748B',
+          style={{ ...boton, border: 'none', background: 'none', color: VAR.textoSecundario,
                    fontSize: 13.5, padding: 6 }}
         >
           {verDetalle ? 'Ocultar el detalle técnico' : 'Ver el detalle técnico'}

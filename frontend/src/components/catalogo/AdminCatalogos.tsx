@@ -24,6 +24,7 @@ import toast from 'react-hot-toast'
 import { apiClient as api } from '@/api/client'
 import type { RegistroCatalogo, ValorCatalogo } from './SelectorCatalogo'
 import { CargueMasivo, type ColumnaPlantilla } from './CargueMasivo'
+import { VAR } from '@/config/marca'
 
 export function AdminCatalogos({
   modulo, color = '#1A1A1A', titulo, incluirGlobales = true,
@@ -155,7 +156,7 @@ export function AdminCatalogos({
               <Card
                 onClick={() => { setSeleccionado(r); setRuta([]); setBusqueda('') }}
                 sx={{
-                  height: '100%', cursor: 'pointer', bgcolor: '#FFFFFF',
+                  height: '100%', cursor: 'pointer', bgcolor: VAR.superficie,
                   border: `1px solid ${alpha(color, 0.2)}`,
                   transition: 'all .15s',
                   '&:hover': { borderColor: color, transform: 'translateY(-1px)', boxShadow: 2 },
@@ -296,7 +297,7 @@ export function AdminCatalogos({
           <Stack key={v.id} direction="row" alignItems="center" gap={0.5}
             sx={{
               px: 1.2, py: 0.8, borderRadius: 1, border: '1px solid #E5E7EB',
-              bgcolor: '#FFFFFF', opacity: v.activo === false ? 0.5 : 1,
+              bgcolor: VAR.superficie, opacity: v.activo === false ? 0.5 : 1,
               cursor: hijo ? 'pointer' : 'default',
               '&:hover': hijo ? { borderColor: color, bgcolor: alpha(color, 0.04) } : {},
             }}

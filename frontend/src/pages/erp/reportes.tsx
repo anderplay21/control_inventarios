@@ -19,6 +19,7 @@ import toast from 'react-hot-toast'
 import { apiClient } from '@/api/client'
 import { BotonesExportar } from './exportar'
 import { ERP_COLOR, SelectorTercero, TerceroERP, mensajeDeError, pesos } from './nucleo'
+import { VAR } from '@/config/marca'
 
 const hoy = () => new Date().toISOString().slice(0, 10)
 const inicioAnio = () => `${new Date().getFullYear()}-01-01`
@@ -361,7 +362,7 @@ export function PanelConceptosFlujo({ empresaId }: { empresaId: number | null })
             {isLoading && <TableRow><TableCell colSpan={5}><Skeleton /></TableCell></TableRow>}
             {conceptos.map(c => (
               <TableRow key={c.id} hover sx={{ opacity: c.activo ? 1 : 0.55 }}>
-                <TableCell sx={{ color: '#64748B' }}>{nombreSeccion[c.seccion] ?? c.seccion}</TableCell>
+                <TableCell sx={{ color: VAR.textoSecundario }}>{nombreSeccion[c.seccion] ?? c.seccion}</TableCell>
                 <TableCell>{c.nombre}</TableCell>
                 <TableCell>
                   <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>

@@ -16,6 +16,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import type { RegistroCatalogo } from '@/components/catalogo/SelectorCatalogo'
+import { VAR } from '@/config/marca'
 
 const COLOR = '#6366F1'
 
@@ -118,7 +119,7 @@ export default function Catalogos() {
           </Alert>
         )}
 
-        <Card sx={{ bgcolor: '#FFFFFF' }}>
+        <Card sx={{ bgcolor: VAR.superficie }}>
           <CardContent>
             {/* Al ver GLOBAL no se repiten los compartidos dentro de la lista */}
             <AdminCatalogos

@@ -19,6 +19,7 @@ import { Layout } from '@/components/layout/Layout'
 import { StatusChip } from '@/components/common/StatusChip'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { VAR } from '@/config/marca'
 
 const ROLES_SUPERVISION = new Set(['ADMINISTRADOR', 'SUPERVISOR_LOGISTICO'])
 
@@ -175,7 +176,7 @@ export default function EstibaDetalle() {
     <Layout>
       {/* Header */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-        <Button startIcon={<ArrowBack />} onClick={() => navigate(-1)} sx={{ color: '#64748B' }}>
+        <Button startIcon={<ArrowBack />} onClick={() => navigate(-1)} sx={{ color: VAR.textoSecundario }}>
           Volver
         </Button>
         <Box sx={{ flex: 1 }}>
@@ -238,7 +239,7 @@ export default function EstibaDetalle() {
           ) : (
             <Chip
               label="Requiere supervisor"
-              sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700, border: '1px solid #FDE68A' }}
+              sx={{ bgcolor: VAR.alertaSuave, color: '#92400E', fontWeight: 700, border: '1px solid #FDE68A' }}
             />
           )}
         </Box>
@@ -263,7 +264,7 @@ export default function EstibaDetalle() {
                     { label: 'Valor Actual', value: estiba?.valor_actual ? `$${estiba.valor_actual.toLocaleString('es-CO')}` : '—' },
                   ].map(({ label, value }) => (
                     <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Typography variant="body2" sx={{ color: '#64748B', fontSize: 13 }}>{label}</Typography>
+                      <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 13 }}>{label}</Typography>
                       <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>{value ?? '—'}</Typography>
                     </Box>
                   ))}
@@ -271,7 +272,7 @@ export default function EstibaDetalle() {
                   <Divider sx={{ my: 0.5 }} />
 
                   <Box>
-                    <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12, mb: 0.5 }}>Ubicación Actual</Typography>
+                    <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12, mb: 0.5 }}>Ubicación Actual</Typography>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <LocationOn sx={{
                         fontSize: 16,
@@ -295,7 +296,7 @@ export default function EstibaDetalle() {
 
                   {estiba?.proveedor && (
                     <Box>
-                      <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12, mb: 0.5 }}>Proveedor</Typography>
+                      <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12, mb: 0.5 }}>Proveedor</Typography>
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>{estiba.proveedor.razon_social}</Typography>
                     </Box>
                   )}
@@ -308,11 +309,11 @@ export default function EstibaDetalle() {
           {estiba?.codigo_qr && (
             <Card sx={{ mt: 2 }}>
               <CardContent sx={{ textAlign: 'center' }}>
-                <Typography variant="body2" sx={{ fontWeight: 700, mb: 1.5, color: '#64748B' }}>
+                <Typography variant="body2" sx={{ fontWeight: 700, mb: 1.5, color: VAR.textoSecundario }}>
                   Código QR
                 </Typography>
                 <Box component="img" src={estiba.codigo_qr} sx={{ width: '80%', maxWidth: 180 }} />
-                <Typography variant="caption" sx={{ display: 'block', mt: 1, fontFamily: 'monospace', color: '#64748B' }}>
+                <Typography variant="caption" sx={{ display: 'block', mt: 1, fontFamily: 'monospace', color: VAR.textoSecundario }}>
                   {estiba.codigo_interno}
                 </Typography>
               </CardContent>
@@ -330,7 +331,7 @@ export default function EstibaDetalle() {
               {!trazabilidad ? (
                 <Skeleton variant="rectangular" height={400} />
               ) : trazabilidad.length === 0 ? (
-                <Box sx={{ textAlign: 'center', py: 6, color: '#94A3B8' }}>
+                <Box sx={{ textAlign: 'center', py: 6, color: VAR.textoTerciario }}>
                   <Typography>Sin movimientos registrados</Typography>
                 </Box>
               ) : (
@@ -348,42 +349,42 @@ export default function EstibaDetalle() {
                         {TIPO_ICONS[item.tipo] || <Inventory2 fontSize="small" />}
                       </Avatar>
                       {/* Content */}
-                      <Box sx={{ flex: 1, bgcolor: '#F8FAFC', borderRadius: 2, p: 1.5, border: '1px solid #E2E8F0' }}>
+                      <Box sx={{ flex: 1, bgcolor: VAR.fondoSutil, borderRadius: 2, p: 1.5, border: '1px solid #E2E8F0' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 0.5 }}>
                           <Chip
                             label={item.tipo.replace('_', ' ')}
                             size="small"
                             sx={{ bgcolor: TIPO_COLORS[item.tipo] || '#64748B', color: '#FFF', fontSize: 10, fontWeight: 700, height: 20 }}
                           />
-                          <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                          <Typography variant="caption" sx={{ color: VAR.textoTerciario }}>
                             {format(new Date(item.fecha), "dd/MM/yyyy HH:mm", { locale: es })}
                           </Typography>
                         </Box>
                         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mt: 0.5 }}>
                           {item.ubicacion_destino && (
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                              <LocationOn sx={{ fontSize: 12, color: '#94A3B8' }} />
+                              <LocationOn sx={{ fontSize: 12, color: VAR.textoTerciario }} />
                               <Typography variant="caption" sx={{ fontWeight: 600 }}>{item.ubicacion_destino}</Typography>
                             </Box>
                           )}
                           {item.vehiculo && (
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                              <LocalShipping sx={{ fontSize: 12, color: '#94A3B8' }} />
+                              <LocalShipping sx={{ fontSize: 12, color: VAR.textoTerciario }} />
                               <Typography variant="caption">{item.vehiculo}</Typography>
                             </Box>
                           )}
                           {item.manifiesto && (
-                            <Typography variant="caption" sx={{ color: '#64748B' }}>
+                            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>
                               Manifiesto: {item.manifiesto}
                             </Typography>
                           )}
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                            <Person sx={{ fontSize: 12, color: '#94A3B8' }} />
-                            <Typography variant="caption" sx={{ color: '#64748B' }}>{item.usuario}</Typography>
+                            <Person sx={{ fontSize: 12, color: VAR.textoTerciario }} />
+                            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>{item.usuario}</Typography>
                           </Box>
                         </Box>
                         {item.observaciones && (
-                          <Typography variant="caption" sx={{ color: '#64748B', mt: 0.5, display: 'block', fontStyle: 'italic' }}>
+                          <Typography variant="caption" sx={{ color: VAR.textoSecundario, mt: 0.5, display: 'block', fontStyle: 'italic' }}>
                             {item.observaciones}
                           </Typography>
                         )}
@@ -399,11 +400,11 @@ export default function EstibaDetalle() {
       {/* ── Dialog: Recuperar faltante ──────────────────────────────────── */}
       <Dialog open={openRecuperar} onClose={() => !recuperarMutation.isPending && setOpenRecuperar(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <CheckCircle sx={{ color: '#16A34A' }} />
+          <CheckCircle sx={{ color: VAR.exito }} />
           Recuperar Estiba Faltante
         </DialogTitle>
         <DialogContent dividers>
-          <Typography variant="body2" sx={{ color: '#64748B', mb: 2.5 }}>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario, mb: 2.5 }}>
             Confirme que la estiba fue recuperada. Se moverá al estado <strong>EN INVENTARIO</strong>.
           </Typography>
           <TextField
@@ -449,7 +450,7 @@ export default function EstibaDetalle() {
       {/* ── Dialog: Confirmar pérdida ────────────────────────────────────── */}
       <Dialog open={openPerdida} onClose={() => !perdidaMutation.isPending && setOpenPerdida(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Cancel sx={{ color: '#DC2626' }} />
+          <Cancel sx={{ color: VAR.peligro }} />
           Confirmar Pérdida de Estiba
         </DialogTitle>
         <DialogContent dividers>
@@ -490,12 +491,12 @@ export default function EstibaDetalle() {
             <>
               <Box component="img" src={estiba.codigo_qr} alt="QR Code"
                 sx={{ width: '85%', maxWidth: 240, display: 'block', mx: 'auto', mb: 1.5 }} />
-              <Typography variant="caption" sx={{ fontFamily: 'monospace', color: '#64748B', display: 'block' }}>
+              <Typography variant="caption" sx={{ fontFamily: 'monospace', color: VAR.textoSecundario, display: 'block' }}>
                 {estiba.codigo_interno}
               </Typography>
             </>
           ) : (
-            <Typography sx={{ color: '#94A3B8', py: 3 }}>Sin código QR generado</Typography>
+            <Typography sx={{ color: VAR.textoTerciario, py: 3 }}>Sin código QR generado</Typography>
           )}
         </DialogContent>
         <DialogActions sx={{ justifyContent: 'center', pb: 2, gap: 1 }}>

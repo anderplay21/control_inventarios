@@ -14,6 +14,7 @@ import { useMutation } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
+import { VAR } from '@/config/marca'
 
 const PRIMARY = '#1A1A1A'
 
@@ -139,11 +140,11 @@ export default function MovimientosCargaMasiva() {
 
       {/* Header */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-        <Button startIcon={<ArrowBack />} onClick={() => navigate('/movimientos')} sx={{ color: '#64748B' }}>
+        <Button startIcon={<ArrowBack />} onClick={() => navigate('/movimientos')} sx={{ color: VAR.textoSecundario }}>
           Volver a Movimientos
         </Button>
         <Divider orientation="vertical" flexItem />
-        <Typography sx={{ fontSize: 13, color: '#64748B' }}>
+        <Typography sx={{ fontSize: 13, color: VAR.textoSecundario }}>
           Registra múltiples movimientos de estibas desde un archivo Excel (.xlsx) en un solo paso
         </Typography>
       </Box>
@@ -172,12 +173,12 @@ export default function MovimientosCargaMasiva() {
                   <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#0D1117', letterSpacing: '-0.01em' }}>
                     Paso 1 — Descargar Plantilla
                   </Typography>
-                  <Typography sx={{ fontSize: 12, color: '#64748B' }}>
+                  <Typography sx={{ fontSize: 12, color: VAR.textoSecundario }}>
                     Archivo Excel con formato oficial
                   </Typography>
                 </Box>
               </Box>
-              <Typography sx={{ fontSize: 13, color: '#475569', mb: 2.5, lineHeight: 1.7 }}>
+              <Typography sx={{ fontSize: 13, color: VAR.textoSecundario, mb: 2.5, lineHeight: 1.7 }}>
                 Descarga la plantilla con los encabezados requeridos. Incluye una fila de ejemplo
                 y una hoja de <strong>Instrucciones</strong> con la descripción de cada campo.
               </Typography>
@@ -216,7 +217,7 @@ export default function MovimientosCargaMasiva() {
                 }}>
                   {fileName
                     ? <Description sx={{ color: PRIMARY, fontSize: 22 }} />
-                    : <CloudUpload sx={{ color: '#94A3B8', fontSize: 22 }} />
+                    : <CloudUpload sx={{ color: VAR.textoTerciario, fontSize: 22 }} />
                   }
                 </Box>
                 <Box sx={{ minWidth: 0 }}>
@@ -231,7 +232,7 @@ export default function MovimientosCargaMasiva() {
                   </Typography>
                 </Box>
               </Box>
-              <Typography sx={{ fontSize: 13, color: '#475569', mb: 2.5, lineHeight: 1.7 }}>
+              <Typography sx={{ fontSize: 13, color: VAR.textoSecundario, mb: 2.5, lineHeight: 1.7 }}>
                 Sube el archivo con los datos diligenciados. Se mostrará una <strong>vista previa</strong> antes
                 de confirmar el cargue definitivo al sistema.
               </Typography>
@@ -275,7 +276,7 @@ export default function MovimientosCargaMasiva() {
               <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#0D1117' }}>
                 Vista previa del archivo
               </Typography>
-              <Typography sx={{ fontSize: 12, color: '#64748B' }}>
+              <Typography sx={{ fontSize: 12, color: VAR.textoSecundario }}>
                 {previewData.length} movimientos · mostrando primeras 5 columnas
               </Typography>
             </Box>
@@ -297,18 +298,18 @@ export default function MovimientosCargaMasiva() {
           <Box sx={{ overflowX: 'auto' }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 11, color: '#94A3B8', width: 40 }}>#</TableCell>
+                <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11, color: VAR.textoTerciario, width: 40 }}>#</TableCell>
                   {previewCols.map(col => (
-                    <TableCell key={col} sx={{ fontWeight: 700, fontSize: 11, color: '#64748B', whiteSpace: 'nowrap' }}>
+                    <TableCell key={col} sx={{ fontWeight: 700, fontSize: 11, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>
                       {col}
                       {REQUIRED.includes(col) && (
-                        <Box component="span" sx={{ color: '#DC2626', ml: 0.25 }}>*</Box>
+                        <Box component="span" sx={{ color: VAR.peligro, ml: 0.25 }}>*</Box>
                       )}
                     </TableCell>
                   ))}
                   {Object.keys(previewData[0]).length > 5 && (
-                    <TableCell sx={{ fontSize: 11, color: '#94A3B8', fontStyle: 'italic' }}>
+                    <TableCell sx={{ fontSize: 11, color: VAR.textoTerciario, fontStyle: 'italic' }}>
                       +{Object.keys(previewData[0]).length - 5} más
                     </TableCell>
                   )}
@@ -316,8 +317,8 @@ export default function MovimientosCargaMasiva() {
               </TableHead>
               <TableBody>
                 {previewData.slice(0, 7).map((row, i) => (
-                  <TableRow key={i} sx={{ '&:hover': { bgcolor: '#F8FAFC' } }}>
-                    <TableCell sx={{ color: '#94A3B8', fontSize: 12 }}>{i + 1}</TableCell>
+                  <TableRow key={i} sx={{ '&:hover': { bgcolor: VAR.fondoSutil } }}>
+                    <TableCell sx={{ color: VAR.textoTerciario, fontSize: 12 }}>{i + 1}</TableCell>
                     {previewCols.map(col => (
                       <TableCell key={col} sx={{
                         fontSize: 12, maxWidth: 180,
@@ -331,7 +332,7 @@ export default function MovimientosCargaMasiva() {
                 {previewData.length > 7 && (
                   <TableRow>
                     <TableCell colSpan={previewCols.length + 2}
-                      sx={{ textAlign: 'center', color: '#94A3B8', fontSize: 12, py: 1.5 }}>
+                      sx={{ textAlign: 'center', color: VAR.textoTerciario, fontSize: 12, py: 1.5 }}>
                       … y {previewData.length - 7} movimientos más
                     </TableCell>
                   </TableRow>
@@ -377,7 +378,7 @@ export default function MovimientosCargaMasiva() {
             <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#0D1117' }}>
               Diccionario de campos
             </Typography>
-            <Typography sx={{ fontSize: 12, color: '#64748B' }}>
+            <Typography sx={{ fontSize: 12, color: VAR.textoSecundario }}>
               Descripción completa de cada columna disponible en la plantilla
             </Typography>
           </Box>
@@ -385,9 +386,9 @@ export default function MovimientosCargaMasiva() {
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: '#F8FAFC' }}>
+              <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                 {['Campo', 'Descripción', 'Valores / Formato', 'Ejemplo', 'Oblig.'].map(h => (
-                  <TableCell key={h} sx={{ fontWeight: 700, fontSize: 11.5, color: '#64748B', whiteSpace: 'nowrap' }}>
+                  <TableCell key={h} sx={{ fontWeight: 700, fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>
                     {h}
                   </TableCell>
                 ))}
@@ -395,25 +396,25 @@ export default function MovimientosCargaMasiva() {
             </TableHead>
             <TableBody>
               {CAMPOS.map(c => (
-                <TableRow key={c.campo} sx={{ '&:hover': { bgcolor: '#F8FAFC' } }}>
+                <TableRow key={c.campo} sx={{ '&:hover': { bgcolor: VAR.fondoSutil } }}>
                   <TableCell>
                     <Typography sx={{ fontFamily: 'monospace', fontSize: 12, fontWeight: 700, color: '#0D1117' }}>
                       {c.campo}
                     </Typography>
                   </TableCell>
-                  <TableCell sx={{ fontSize: 12.5, color: '#475569', maxWidth: 280 }}>
+                  <TableCell sx={{ fontSize: 12.5, color: VAR.textoSecundario, maxWidth: 280 }}>
                     {c.descripcion}
                   </TableCell>
-                  <TableCell sx={{ fontSize: 11.5, color: '#64748B', maxWidth: 340 }}>
+                  <TableCell sx={{ fontSize: 11.5, color: VAR.textoSecundario, maxWidth: 340 }}>
                     {c.tipo}
                   </TableCell>
-                  <TableCell sx={{ fontFamily: 'monospace', fontSize: 12, color: '#64748B' }}>
+                  <TableCell sx={{ fontFamily: 'monospace', fontSize: 12, color: VAR.textoSecundario }}>
                     {c.ejemplo}
                   </TableCell>
                   <TableCell>
                     {c.requerido
-                      ? <Chip label="Requerido" size="small" sx={{ fontSize: 10.5, height: 20, fontWeight: 700, bgcolor: '#FEF2F2', color: '#DC2626', border: '1px solid #FECACA' }} />
-                      : <Chip label="Opcional"  size="small" sx={{ fontSize: 10.5, height: 20, fontWeight: 600, bgcolor: '#F0FDF4', color: '#16A34A', border: '1px solid #BBF7D0' }} />
+                      ? <Chip label="Requerido" size="small" sx={{ fontSize: 10.5, height: 20, fontWeight: 700, bgcolor: VAR.peligroSuave, color: VAR.peligro, border: '1px solid #FECACA' }} />
+                      : <Chip label="Opcional"  size="small" sx={{ fontSize: 10.5, height: 20, fontWeight: 600, bgcolor: VAR.exitoSuave, color: VAR.exito, border: '1px solid #BBF7D0' }} />
                     }
                   </TableCell>
                 </TableRow>

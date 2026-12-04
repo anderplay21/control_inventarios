@@ -12,6 +12,7 @@ import toast from 'react-hot-toast'
 import { apiClient as api } from '@/api/client'
 import { clienteGuardado, guardarCliente } from '@/api/cliente'
 import { useAuthStore } from '@/store/authStore'
+import { VAR } from '@/config/marca'
 
 interface EmpresaCuenta {
   codigo: string
@@ -80,10 +81,10 @@ export function LogoEmpresa() {
           <BusinessIcon sx={{ color: ACCENT, fontSize: 20 }} />
         </Box>
         <Box>
-          <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#1E293B' }}>
+          <Typography sx={{ fontWeight: 700, fontSize: 15, color: VAR.textoPrincipal }}>
             Logo de la empresa
           </Typography>
-          <Typography sx={{ fontSize: 12, color: '#64748B' }}>
+          <Typography sx={{ fontSize: 12, color: VAR.textoSecundario }}>
             Aparece en el portal de ingreso y en la portada de los informes PDF.
           </Typography>
         </Box>
@@ -91,24 +92,24 @@ export function LogoEmpresa() {
 
       <Box sx={{ p: 3, display: 'flex', gap: 3, alignItems: 'center', flexWrap: 'wrap' }}>
         <Box sx={{
-          width: 240, height: 110, borderRadius: '12px', border: '1px dashed #CBD5E1', bgcolor: '#F8FAFC',
+          width: 240, height: 110, borderRadius: '12px', border: '1px dashed #CBD5E1', bgcolor: VAR.fondoSutil,
           display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2,
         }}>
           {isLoading ? <CircularProgress size={22} /> : src ? (
             <Box component="img" src={src} alt={`Logo de ${empresa?.nombre ?? 'la empresa'}`}
               sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
           ) : (
-            <Typography sx={{ fontSize: 12.5, color: '#94A3B8', textAlign: 'center' }}>
+            <Typography sx={{ fontSize: 12.5, color: VAR.textoTerciario, textAlign: 'center' }}>
               Sin logo: la portada muestra el nombre de la empresa
             </Typography>
           )}
         </Box>
 
         <Box sx={{ flex: 1, minWidth: 220 }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#1E293B' }}>{empresa?.nombre ?? ''}</Typography>
+          <Typography sx={{ fontWeight: 700, fontSize: 14, color: VAR.textoPrincipal }}>{empresa?.nombre ?? ''}</Typography>
           {esAdmin ? (
             <>
-              <Typography sx={{ fontSize: 12, color: '#64748B', mt: 0.5, mb: 1.5 }}>
+              <Typography sx={{ fontSize: 12, color: VAR.textoSecundario, mt: 0.5, mb: 1.5 }}>
                 PNG o JPG de hasta 5 MB. Mejor con fondo transparente; el margen vacío se recorta solo.
               </Typography>
               <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp" hidden
@@ -132,7 +133,7 @@ export function LogoEmpresa() {
               </Box>
             </>
           ) : (
-            <Typography sx={{ fontSize: 12, color: '#64748B', mt: 0.5 }}>
+            <Typography sx={{ fontSize: 12, color: VAR.textoSecundario, mt: 0.5 }}>
               Solo el administrador de la empresa puede cambiar el logo.
             </Typography>
           )}

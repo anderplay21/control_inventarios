@@ -8,6 +8,7 @@ import { Add, Description } from '@mui/icons-material'
 import { useSearchParams } from 'react-router-dom'
 import { Layout } from '@/components/layout/Layout'
 import { ERP_COLOR, FormularioCompra, ListadoCompras, usePermisos } from '@/pages/erp/compras'
+import { VAR } from '@/config/marca'
 
 export default function ERPDocumentoSoporte() {
   const permisos = usePermisos()
@@ -22,7 +23,7 @@ export default function ERPDocumentoSoporte() {
         </Box>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>Documento soporte</Typography>
-          <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>ERP · Gastos · Compras a no obligados a facturar, con resolución DIAN y CUDS</Typography>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>ERP · Gastos · Compras a no obligados a facturar, con resolución DIAN y CUDS</Typography>
         </Box>
       </Box>
       <ListadoCompras tipo="DOCUMENTO_SOPORTE" onNuevo={permisos.registrar && (

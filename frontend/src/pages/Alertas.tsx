@@ -17,6 +17,7 @@ import { StatusChip } from '@/components/common/StatusChip'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import toast from 'react-hot-toast'
+import { VAR } from '@/config/marca'
 
 const NIVEL_COLORS: Record<string, { bg: string; color: string }> = {
   INFO:        { bg: '#DBEAFE', color: '#2563EB' },
@@ -73,14 +74,14 @@ function AlertaDetalleDialog({
                 size="small"
                 sx={{ bgcolor: nc.bg, color: nc.color, fontWeight: 800, fontSize: 11 }}
               />
-              <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+              <Typography variant="caption" sx={{ color: VAR.textoTerciario }}>
                 {TIPO_LABELS[alerta.tipo] ?? alerta.tipo.replace(/_/g, ' ')}
               </Typography>
             </Box>
             <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3, fontSize: 16 }}>
               {alerta.titulo}
             </Typography>
-            <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+            <Typography variant="caption" sx={{ color: VAR.textoTerciario }}>
               {format(new Date(alerta.created_at), "dd 'de' MMMM yyyy, HH:mm", { locale: es })}
             </Typography>
           </Box>
@@ -90,8 +91,8 @@ function AlertaDetalleDialog({
       <DialogContent dividers sx={{ p: 0 }}>
         {/* Descripción */}
         {alerta.descripcion && (
-          <Box sx={{ px: 3, py: 2, bgcolor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
-            <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.6 }}>
+          <Box sx={{ px: 3, py: 2, bgcolor: VAR.fondoSutil, borderBottom: '1px solid #E2E8F0' }}>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario, lineHeight: 1.6 }}>
               {alerta.descripcion}
             </Typography>
           </Box>
@@ -101,8 +102,8 @@ function AlertaDetalleDialog({
         {alerta.estiba_id && (
           <Box sx={{ px: 3, py: 2, borderBottom: '1px solid #E2E8F0' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
-              <Inventory2 sx={{ fontSize: 16, color: '#64748B' }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#374151' }}>
+              <Inventory2 sx={{ fontSize: 16, color: VAR.textoSecundario }} />
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: VAR.textoSecundario }}>
                 Estiba involucrada
               </Typography>
             </Box>
@@ -123,7 +124,7 @@ function AlertaDetalleDialog({
                   }] : []),
                 ].map(({ label, value }) => (
                   <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2" sx={{ color: '#64748B', fontSize: 13 }}>{label}</Typography>
+                    <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 13 }}>{label}</Typography>
                     {typeof value === 'string'
                       ? <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>{value}</Typography>
                       : value
@@ -141,7 +142,7 @@ function AlertaDetalleDialog({
                 </Button>
               </Box>
             ) : (
-              <Typography variant="body2" sx={{ color: '#94A3B8' }}>No se pudo cargar la estiba</Typography>
+              <Typography variant="body2" sx={{ color: VAR.textoTerciario }}>No se pudo cargar la estiba</Typography>
             )}
           </Box>
         )}
@@ -150,8 +151,8 @@ function AlertaDetalleDialog({
         {alerta.manifiesto_id && (
           <Box sx={{ px: 3, py: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
-              <Assignment sx={{ fontSize: 16, color: '#64748B' }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#374151' }}>
+              <Assignment sx={{ fontSize: 16, color: VAR.textoSecundario }} />
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: VAR.textoSecundario }}>
                 Manifiesto de origen
               </Typography>
             </Box>
@@ -171,7 +172,7 @@ function AlertaDetalleDialog({
                   { label: 'Fecha salida', value: manifiesto.fecha_salida ? format(new Date(manifiesto.fecha_salida), 'dd/MM/yyyy HH:mm', { locale: es }) : '—' },
                 ].map(({ label, value }) => (
                   <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2" sx={{ color: '#64748B', fontSize: 13 }}>{label}</Typography>
+                    <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 13 }}>{label}</Typography>
                     {typeof value === 'string'
                       ? <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>{value}</Typography>
                       : value
@@ -180,7 +181,7 @@ function AlertaDetalleDialog({
                 ))}
               </Box>
             ) : (
-              <Typography variant="body2" sx={{ color: '#94A3B8' }}>No se pudo cargar el manifiesto</Typography>
+              <Typography variant="body2" sx={{ color: VAR.textoTerciario }}>No se pudo cargar el manifiesto</Typography>
             )}
           </Box>
         )}
@@ -190,19 +191,19 @@ function AlertaDetalleDialog({
           let meta: Record<string, string> = {}
           try { meta = alerta.metadatos ? JSON.parse(alerta.metadatos) : {} } catch {}
           return (
-            <Box sx={{ px: 3, py: 2, bgcolor: '#F0FDF4', borderTop: '1px solid #BBF7D0' }}>
-              <Typography variant="body2" sx={{ color: '#16A34A', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 0.75, mb: meta.observacion_resolucion ? 1 : 0 }}>
+            <Box sx={{ px: 3, py: 2, bgcolor: VAR.exitoSuave, borderTop: '1px solid #BBF7D0' }}>
+              <Typography variant="body2" sx={{ color: VAR.exito, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 0.75, mb: meta.observacion_resolucion ? 1 : 0 }}>
                 <CheckCircle sx={{ fontSize: 14 }} />
                 Alerta resuelta
                 {alerta.fecha_resolucion && ` — ${format(new Date(alerta.fecha_resolucion), 'dd/MM/yyyy HH:mm', { locale: es })}`}
               </Typography>
               {meta.resuelto_por && (
-                <Typography variant="caption" sx={{ color: '#15803D', display: 'block', mb: 0.5 }}>
+                <Typography variant="caption" sx={{ color: VAR.exitoTexto, display: 'block', mb: 0.5 }}>
                   Por: {meta.resuelto_por}
                 </Typography>
               )}
               {meta.observacion_resolucion && (
-                <Box sx={{ mt: 0.5, p: 1.5, bgcolor: '#DCFCE7', borderRadius: 1, border: '1px solid #BBF7D0' }}>
+                <Box sx={{ mt: 0.5, p: 1.5, bgcolor: VAR.exitoSuave, borderRadius: 1, border: '1px solid #BBF7D0' }}>
                   <Typography variant="caption" sx={{ color: '#166534', fontWeight: 600, display: 'block', mb: 0.25 }}>
                     Acción tomada:
                   </Typography>
@@ -217,7 +218,7 @@ function AlertaDetalleDialog({
       </DialogContent>
 
       <DialogActions sx={{ px: 3, py: 2, justifyContent: 'space-between' }}>
-        <Button onClick={onClose} sx={{ color: '#64748B' }}>Cerrar</Button>
+        <Button onClick={onClose} sx={{ color: VAR.textoSecundario }}>Cerrar</Button>
         {!alerta.resuelta && (
           <Button
             variant="contained"
@@ -311,7 +312,7 @@ export default function Alertas() {
                 <TableRow key={i}>{Array.from({ length: 6 }).map((_, j) => <TableCell key={j}><Skeleton /></TableCell>)}</TableRow>
               )) : (alertas || []).length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ py: 6, color: '#94A3B8' }}>
+                  <TableCell colSpan={6} align="center" sx={{ py: 6, color: VAR.textoTerciario }}>
                     <NotificationsActive sx={{ fontSize: 36, mb: 1, opacity: 0.3, display: 'block', mx: 'auto' }} />
                     No hay alertas
                   </TableCell>
@@ -325,7 +326,7 @@ export default function Alertas() {
                     sx={{
                       opacity: a.resuelta ? 0.6 : 1,
                       cursor: 'pointer',
-                      '&:hover': { bgcolor: '#F8FAFC' },
+                      '&:hover': { bgcolor: VAR.fondoSutil },
                       transition: 'background 0.15s',
                     }}
                   >
@@ -335,7 +336,7 @@ export default function Alertas() {
                       />
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" sx={{ fontSize: 12, color: '#64748B' }}>
+                      <Typography variant="body2" sx={{ fontSize: 12, color: VAR.textoSecundario }}>
                         {TIPO_LABELS[a.tipo] ?? a.tipo.replace(/_/g, ' ')}
                       </Typography>
                     </TableCell>
@@ -349,9 +350,9 @@ export default function Alertas() {
                     </TableCell>
                     <TableCell>
                       {a.resuelta ? (
-                        <Chip label="Resuelta" size="small" sx={{ bgcolor: '#DCFCE7', color: '#16A34A', fontSize: 11 }} />
+                        <Chip label="Resuelta" size="small" sx={{ bgcolor: VAR.exitoSuave, color: VAR.exito, fontSize: 11 }} />
                       ) : (
-                        <Chip label="Pendiente" size="small" sx={{ bgcolor: '#FEF3C7', color: '#D97706', fontSize: 11 }} />
+                        <Chip label="Pendiente" size="small" sx={{ bgcolor: VAR.alertaSuave, color: VAR.alerta, fontSize: 11 }} />
                       )}
                     </TableCell>
                     <TableCell align="right" onClick={e => e.stopPropagation()}>
@@ -387,11 +388,11 @@ export default function Alertas() {
         fullWidth
       >
         <DialogTitle sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <CheckCircle sx={{ color: '#16A34A' }} />
+          <CheckCircle sx={{ color: VAR.exito }} />
           Resolver alerta
         </DialogTitle>
         <DialogContent dividers>
-          <Typography variant="body2" sx={{ color: '#64748B', mb: 2 }}>
+          <Typography variant="body2" sx={{ color: VAR.textoSecundario, mb: 2 }}>
             {resolverDialog?.titulo}
           </Typography>
           <TextField

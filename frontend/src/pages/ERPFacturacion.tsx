@@ -36,7 +36,7 @@ import { useNavigate } from 'react-router-dom'
 import { exportarPDF } from '@/utils/exportar'
 import { format } from 'date-fns'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 // ── Module brand ──────────────────────────────────────────────────────────────
 const ERP_COLOR = COLOR_MODULO
@@ -155,7 +155,7 @@ function KpiCard({ label, value, icon, accent, loading, sub }: KpiCardProps) {
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.07em',
-              color: '#94A3B8',
+              color: VAR.textoTerciario,
               mb: 0.5,
             }}
           >
@@ -177,7 +177,7 @@ function KpiCard({ label, value, icon, accent, loading, sub }: KpiCardProps) {
             </Typography>
           )}
           {sub && !loading && (
-            <Typography sx={{ fontSize: '0.72rem', color: '#94A3B8', mt: 0.5 }}>
+            <Typography sx={{ fontSize: '0.72rem', color: VAR.textoTerciario, mt: 0.5 }}>
               {sub}
             </Typography>
           )}
@@ -256,10 +256,10 @@ export default function ERPFacturacion() {
             <Receipt sx={{ color: '#fff', fontSize: 18 }} />
           </Box>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: '#1E293B' }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2, color: VAR.textoPrincipal }}>
               Facturación Electrónica
             </Typography>
-            <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario, fontSize: 12 }}>
               ERP · Motor de emisión DIAN — resolución 42946607
             </Typography>
           </Box>
@@ -350,7 +350,7 @@ export default function ERPFacturacion() {
               display: 'flex',
               alignItems: 'center',
               gap: 0.75,
-              bgcolor: '#F8FAFC',
+              bgcolor: VAR.fondoSutil,
               border: '1px solid #E2E8F0',
               borderRadius: '10px',
               px: 1.5,
@@ -358,7 +358,7 @@ export default function ERPFacturacion() {
               width: 240,
             }}
           >
-            <Search sx={{ fontSize: 16, color: '#94A3B8' }} />
+            <Search sx={{ fontSize: 16, color: VAR.textoTerciario }} />
             <input
               value={searchCliente}
               onChange={(e) => setSearchCliente(e.target.value)}
@@ -368,7 +368,7 @@ export default function ERPFacturacion() {
                 background: 'transparent',
                 outline: 'none',
                 fontSize: '0.8rem',
-                color: '#1E293B',
+                color: VAR.textoPrincipal,
                 width: '100%',
               }}
             />
@@ -376,7 +376,7 @@ export default function ERPFacturacion() {
 
           {/* Estado filter */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <FilterList sx={{ fontSize: 16, color: '#94A3B8' }} />
+            <FilterList sx={{ fontSize: 16, color: VAR.textoTerciario }} />
             <FormControl size="small" sx={{ minWidth: 170 }}>
               <Select
                 value={filtroEstado}
@@ -445,7 +445,7 @@ export default function ERPFacturacion() {
                     <TableRow>
                       <TableCell colSpan={9} align="center" sx={{ py: 7 }}>
                         <Receipt sx={{ fontSize: 40, color: '#CBD5E1', mb: 1 }} />
-                        <Typography sx={{ color: '#94A3B8', fontSize: '0.875rem' }}>
+                        <Typography sx={{ color: VAR.textoTerciario, fontSize: '0.875rem' }}>
                           No se encontraron facturas
                         </Typography>
                       </TableCell>
@@ -477,15 +477,15 @@ export default function ERPFacturacion() {
                         </TableCell>
                         <TableCell>
                           <Typography
-                            sx={{ fontSize: '0.78rem', color: '#64748B', fontFamily: 'monospace' }}
+                            sx={{ fontSize: '0.78rem', color: VAR.textoSecundario, fontFamily: 'monospace' }}
                           >
                             {f.cliente_nit ?? '—'}
                           </Typography>
                         </TableCell>
-                        <TableCell sx={{ color: '#64748B', fontSize: '0.8rem' }}>
+                        <TableCell sx={{ color: VAR.textoSecundario, fontSize: '0.8rem' }}>
                           {safeFormat(f.fecha)}
                         </TableCell>
-                        <TableCell sx={{ color: '#64748B', fontSize: '0.8rem' }}>
+                        <TableCell sx={{ color: VAR.textoSecundario, fontSize: '0.8rem' }}>
                           {safeFormat(f.fecha_vencimiento)}
                         </TableCell>
                         <TableCell align="right">
@@ -513,7 +513,7 @@ export default function ERPFacturacion() {
                               <Typography
                                 sx={{
                                   fontSize: '0.72rem',
-                                  color: '#64748B',
+                                  color: VAR.textoSecundario,
                                   fontFamily: 'monospace',
                                   cursor: 'default',
                                 }}
@@ -561,7 +561,7 @@ export default function ERPFacturacion() {
                                     { campo: 'Total', valor: f.total },
                                   ],
                                 })}
-                                sx={{ color: '#64748B', '&:hover': { bgcolor: '#F1F5F9' } }}
+                                sx={{ color: VAR.textoSecundario, '&:hover': { bgcolor: VAR.fondoSutil } }}
                               >
                                 <Download sx={{ fontSize: 16 }} />
                               </IconButton>

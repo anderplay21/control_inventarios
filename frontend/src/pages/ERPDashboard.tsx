@@ -31,6 +31,7 @@ import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { VAR } from '@/config/marca'
 
 // ─── Palette ─────────────────────────────────────────────────────────────────
 
@@ -124,7 +125,7 @@ function KPICard({
         borderRadius: '14px',
         border: '1px solid #E2E8F0',
         borderLeft: `4px solid ${borderColor}`,
-        bgcolor: '#FFFFFF',
+        bgcolor: VAR.superficie,
         p: 2.5,
         height: '100%',
         display: 'flex',
@@ -149,7 +150,7 @@ function KPICard({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.07em',
-                color: '#64748B',
+                color: VAR.textoSecundario,
               }}
             >
               {title}
@@ -194,7 +195,7 @@ function KPICard({
           <Skeleton width="80%" height={14} />
         ) : (
           <>
-            <Typography sx={{ fontSize: 12, color: '#64748B', flex: 1 }}>
+            <Typography sx={{ fontSize: 12, color: VAR.textoSecundario, flex: 1 }}>
               {subtitle}
             </Typography>
             {chip && (
@@ -211,7 +212,7 @@ function KPICard({
 
       {/* Optional second info line */}
       {secondLine && !loading && (
-        <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>
+        <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>
           {secondLine}
         </Typography>
       )}
@@ -236,7 +237,7 @@ function StatPill({ label, value, icon, color, loading }: StatPillProps) {
         display: 'flex',
         alignItems: 'center',
         gap: 1.5,
-        bgcolor: '#FFFFFF',
+        bgcolor: VAR.superficie,
         border: '1px solid #E2E8F0',
         borderRadius: '12px',
         px: 2,
@@ -266,10 +267,10 @@ function StatPill({ label, value, icon, color, loading }: StatPillProps) {
           </>
         ) : (
           <>
-            <Typography sx={{ fontSize: 16, fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
+            <Typography sx={{ fontSize: 16, fontWeight: 800, color: VAR.textoPrincipal, lineHeight: 1.1 }}>
               {value}
             </Typography>
-            <Typography sx={{ fontSize: 11, color: '#64748B', mt: 0.25 }}>
+            <Typography sx={{ fontSize: 11, color: VAR.textoSecundario, mt: 0.25 }}>
               {label}
             </Typography>
           </>
@@ -572,7 +573,7 @@ export default function ERPDashboard() {
               sx={{
                 borderRadius: '14px',
                 border: '1px solid #E2E8F0',
-                bgcolor: '#FFFFFF',
+                bgcolor: VAR.superficie,
                 p: 2.5,
                 height: '100%',
               }}
@@ -589,10 +590,10 @@ export default function ERPDashboard() {
                   <TrendingUp sx={{ fontSize: 18, color: BLUE }} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 700, color: VAR.textoPrincipal }}>
                     Ejecución Presupuestal
                   </Typography>
-                  <Typography sx={{ fontSize: 12, color: '#64748B' }}>
+                  <Typography sx={{ fontSize: 12, color: VAR.textoSecundario }}>
                     Período actual
                   </Typography>
                 </Box>
@@ -622,10 +623,10 @@ export default function ERPDashboard() {
               ) : (
                 <>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                    <Typography sx={{ fontSize: 12, color: '#64748B' }}>
+                    <Typography sx={{ fontSize: 12, color: VAR.textoSecundario }}>
                       Ejecutado
                     </Typography>
-                    <Typography sx={{ fontSize: 12, color: '#64748B' }}>
+                    <Typography sx={{ fontSize: 12, color: VAR.textoSecundario }}>
                       Presupuestado
                     </Typography>
                   </Box>
@@ -633,7 +634,7 @@ export default function ERPDashboard() {
                     <Typography sx={{ fontSize: 20, fontWeight: 800, color: presupBarColor, letterSpacing: '-0.02em' }}>
                       {formatMillions(ejecutado)}
                     </Typography>
-                    <Typography sx={{ fontSize: 20, fontWeight: 700, color: '#94A3B8', letterSpacing: '-0.02em' }}>
+                    <Typography sx={{ fontSize: 20, fontWeight: 700, color: VAR.textoTerciario, letterSpacing: '-0.02em' }}>
                       {formatMillions(presupuestado)}
                     </Typography>
                   </Box>
@@ -653,13 +654,13 @@ export default function ERPDashboard() {
                   />
 
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-                    <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>
+                    <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>
                       0%
                     </Typography>
-                    <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>
+                    <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>
                       {ejecucionPct >= 95 ? 'Sobre ejecución' : ejecucionPct >= 75 ? 'En curso normal' : 'Bajo ejecución'}
                     </Typography>
-                    <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>
+                    <Typography sx={{ fontSize: 11, color: VAR.textoTerciario }}>
                       100%
                     </Typography>
                   </Box>
@@ -668,16 +669,16 @@ export default function ERPDashboard() {
 
                   <Box sx={{ display: 'flex', gap: 2 }}>
                     <Box>
-                      <Typography sx={{ fontSize: 11, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                      <Typography sx={{ fontSize: 11, color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                         Disponible
                       </Typography>
-                      <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>
+                      <Typography sx={{ fontSize: 14, fontWeight: 700, color: VAR.textoPrincipal }}>
                         {formatMillions(Math.max(presupuestado - ejecutado, 0))}
                       </Typography>
                     </Box>
                     <Divider orientation="vertical" flexItem />
                     <Box>
-                      <Typography sx={{ fontSize: 11, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                      <Typography sx={{ fontSize: 11, color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                         Sobremarco
                       </Typography>
                       <Typography sx={{ fontSize: 14, fontWeight: 700, color: ejecutado > presupuestado ? '#DC2626' : '#94A3B8' }}>
@@ -697,7 +698,7 @@ export default function ERPDashboard() {
               sx={{
                 borderRadius: '14px',
                 border: '1px solid #E2E8F0',
-                bgcolor: '#FFFFFF',
+                bgcolor: VAR.superficie,
                 p: 2.5,
                 height: '100%',
               }}
@@ -711,13 +712,13 @@ export default function ERPDashboard() {
                     bgcolor: alpha('#7C3AED', 0.1),
                   }}
                 >
-                  <Business sx={{ fontSize: 18, color: '#7C3AED' }} />
+                  <Business sx={{ fontSize: 18, color: VAR.cat[3] }} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 700, color: VAR.textoPrincipal }}>
                     Activos Fijos
                   </Typography>
-                  <Typography sx={{ fontSize: 12, color: '#64748B' }}>
+                  <Typography sx={{ fontSize: 12, color: VAR.textoSecundario }}>
                     Resumen del libro de activos
                   </Typography>
                 </Box>
@@ -728,7 +729,7 @@ export default function ERPDashboard() {
                     sx={{
                       ml: 'auto',
                       bgcolor: alpha('#7C3AED', 0.08),
-                      color: '#7C3AED',
+                      color: VAR.cat[3],
                       fontWeight: 700,
                       fontSize: 12,
                       height: 26,
@@ -772,8 +773,8 @@ export default function ERPDashboard() {
                       {i > 0 && <Divider sx={{ my: 1.5 }} />}
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Box sx={{ color: '#94A3B8' }}>{row.icon}</Box>
-                          <Typography sx={{ fontSize: 13, color: '#64748B' }}>
+                          <Box sx={{ color: VAR.textoTerciario }}>{row.icon}</Box>
+                          <Typography sx={{ fontSize: 13, color: VAR.textoSecundario }}>
                             {row.label}
                           </Typography>
                         </Box>
@@ -789,10 +790,10 @@ export default function ERPDashboard() {
                   {/* Depreciation ratio bar */}
                   <Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75 }}>
-                      <Typography sx={{ fontSize: 11, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                      <Typography sx={{ fontSize: 11, color: VAR.textoTerciario, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                         Vida útil consumida
                       </Typography>
-                      <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#64748B' }}>
+                      <Typography sx={{ fontSize: 11, fontWeight: 700, color: VAR.textoSecundario }}>
                         {valorAdquisicion > 0
                           ? `${((depreciacionAcum / valorAdquisicion) * 100).toFixed(1)}%`
                           : '—'}
@@ -874,7 +875,7 @@ export default function ERPDashboard() {
         <Typography
           sx={{
             fontSize: 11,
-            color: '#64748B',
+            color: VAR.textoSecundario,
             textAlign: 'center',
             pb: 1,
           }}

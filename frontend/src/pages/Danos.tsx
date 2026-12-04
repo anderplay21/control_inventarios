@@ -12,7 +12,7 @@ import {
   ResponsiveContainer, Cell
 } from 'recharts'
 
-import { SERIES } from '@/config/marca'
+import { SERIES, VAR } from '@/config/marca'
 const COLORS = SERIES
 
 export default function Danos() {
@@ -36,14 +36,14 @@ export default function Danos() {
               {isLoading ? (
                 <Skeleton variant="rectangular" height={300} />
               ) : (estadisticas || []).length === 0 ? (
-                <Box sx={{ textAlign: 'center', py: 6, color: '#94A3B8' }}>
+                <Box sx={{ textAlign: 'center', py: 6, color: VAR.textoTerciario }}>
                   <BrokenImage sx={{ fontSize: 48, mb: 1, opacity: 0.3 }} />
                   <Typography>Sin eventos de daño registrados</Typography>
                 </Box>
               ) : (
                 <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={(estadisticas || []).slice(0, 8)}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={VAR.divisor} />
                     <XAxis dataKey="codigo" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip formatter={(v: any) => [v, 'Eventos']} />
@@ -68,9 +68,9 @@ export default function Danos() {
                 <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1, pb: 1, borderBottom: '1px solid #F1F5F9' }}>
                   <Box>
                     <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 12 }}>{e.codigo}</Typography>
-                    <Typography variant="caption" sx={{ color: '#64748B' }}>{e.total} eventos</Typography>
+                    <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>{e.total} eventos</Typography>
                   </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#DC2626', fontSize: 12 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: VAR.peligro, fontSize: 12 }}>
                     ${(e.costo_total || 0).toLocaleString('es-CO')}
                   </Typography>
                 </Box>
@@ -96,9 +96,9 @@ export default function Danos() {
                 <TableBody>
                   {(codigos || []).map((c: any) => (
                     <TableRow key={c.id}>
-                      <TableCell><Chip label={c.codigo} size="small" sx={{ fontFamily: 'monospace', fontWeight: 700, bgcolor: '#FEE2E2', color: '#DC2626', fontSize: 11 }} /></TableCell>
+                      <TableCell><Chip label={c.codigo} size="small" sx={{ fontFamily: 'monospace', fontWeight: 700, bgcolor: VAR.peligroSuave, color: VAR.peligro, fontSize: 11 }} /></TableCell>
                       <TableCell><Typography variant="body2">{c.descripcion}</Typography></TableCell>
-                      <TableCell><Typography variant="body2" sx={{ color: '#64748B' }}>{c.categoria || '—'}</Typography></TableCell>
+                      <TableCell><Typography variant="body2" sx={{ color: VAR.textoSecundario }}>{c.categoria || '—'}</Typography></TableCell>
                       <TableCell>
                         {c.costo_reparacion_promedio ? (
                           <Typography variant="body2" sx={{ fontWeight: 600 }}>
