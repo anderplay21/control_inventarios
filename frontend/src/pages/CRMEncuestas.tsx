@@ -30,6 +30,7 @@ import {
   BORDE, CRM_COLOR, Encabezados, Estado, Indicador, Panel,
   fecha, legible,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const CFG_TIPO: Record<string, { color: string; icono: JSX.Element; nombre: string; max: number }> = {
   NPS:  { color: '#059669', icono: <StarRate sx={{ fontSize: 16 }} />, nombre: 'Recomendación (NPS)', max: 10 },
@@ -266,9 +267,9 @@ export default function CRMEncuestas() {
                               </Typography>
                             )}
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{fecha(e.fecha_envio)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{fecha(e.fecha_respuesta)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', maxWidth: 320 }}>{e.comentario || '—'}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{fecha(e.fecha_envio)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{fecha(e.fecha_respuesta)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, maxWidth: 320 }}>{e.comentario || '—'}</td>
                           <td style={{ padding: '4px 8px' }}>
                             <crud.Acciones registro={e} />
                           </td>
@@ -305,8 +306,8 @@ export default function CRMEncuestas() {
                         {nombreCliente(e.cliente_id)}
                       </Typography>
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                        <SentimentVeryDissatisfied sx={{ fontSize: 16, color: '#EF4444' }} />
-                        <Typography sx={{ fontSize: 14, fontWeight: 900, color: '#EF4444' }}>
+                        <SentimentVeryDissatisfied sx={{ fontSize: 16, color: VAR.peligro }} />
+                        <Typography sx={{ fontSize: 14, fontWeight: 900, color: VAR.peligro }}>
                           {e.puntaje} / 10
                         </Typography>
                         <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>

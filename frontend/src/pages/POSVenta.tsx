@@ -21,7 +21,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { pos, pesos, type ProductoCatalogo, type Venta } from '@/api/pos'
 import { errorApi } from '@/components/comun/Registro'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { Ticket, imprimirTicket } from '@/components/pos/Ticket'
 
 const COLOR = COLOR_MODULO
@@ -215,7 +215,7 @@ export default function POSVenta() {
               </Grid>
               <Button data-tour="pos.cobrar" fullWidth size="large" variant="contained" startIcon={<Payments />} disabled={!carrito.length || (!!cliente.documento && !cliente.nombre)}
                 onClick={abrirCobro} sx={{ mt: 2, bgcolor: COLOR, py: 1.3, fontSize: 16, fontWeight: 800 }}>Cobrar {pesos(totales.total)}</Button>
-              {!!cliente.documento && !cliente.nombre && <Typography sx={{ fontSize: 11.5, color: '#DC2626', mt: 0.5 }}>Con documento, escriba también el nombre.</Typography>}
+              {!!cliente.documento && !cliente.nombre && <Typography sx={{ fontSize: 11.5, color: VAR.peligro, mt: 0.5 }}>Con documento, escriba también el nombre.</Typography>}
             </Paper>
           </Grid>
         </Grid>
@@ -238,9 +238,9 @@ export default function POSVenta() {
             ))}
             <Button size="small" startIcon={<Add />} sx={{ mt: 1 }}
               onClick={() => setPagos(ps => [...ps, { medio: 'TARJETA_DEBITO', monto: String(Math.max(0, Math.round(totales.total - pagado))), referencia: '' }])}>Pago mixto: agregar otro medio</Button>
-            <Box sx={{ mt: 2, p: 1.5, borderRadius: 2, bgcolor: '#F8FAFC' }}>
+            <Box sx={{ mt: 2, p: 1.5, borderRadius: 2, bgcolor: VAR.fondoSutil }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}><span>Pagado</span><b>{pesos(pagado)}</b></Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 20, fontWeight: 800, color: '#15803D' }}><span>Cambio</span><span>{pesos(cambio)}</span></Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 20, fontWeight: 800, color: VAR.exitoTexto }}><span>Cambio</span><span>{pesos(cambio)}</span></Box>
             </Box>
             {errorPago && <Alert severity="warning" sx={{ mt: 1.5 }}>{errorPago}</Alert>}
           </DialogContent>

@@ -16,7 +16,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { exportarPDF, exportarExcel } from '@/utils/exportar'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const MES_COLOR = COLOR_MODULO
 const MES_DARK = COLOR_MODULO
@@ -253,7 +253,7 @@ export default function MESOEE() {
           {kpiCards.map(k => (
             <Grid key={k.label} size={{ xs: 6, md: 3 }}>
               <Paper elevation={0} className="hover-lift"
-                sx={{ p: 2, borderRadius: '14px', bgcolor: '#FFFFFF', border: '1px solid #E5E7EB',
+                sx={{ p: 2, borderRadius: '14px', bgcolor: VAR.superficie, border: '1px solid #E5E7EB',
                   borderTop: `3px solid ${k.color}` }}>
                 <Typography fontSize={11} fontWeight={700} color="text.secondary" letterSpacing="0.05em" textTransform="uppercase">
                   {k.label}
@@ -271,14 +271,14 @@ export default function MESOEE() {
         {/* Filtro por línea */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={2}>
           <TextField select size="small" label="Línea de producción" value={filtroLinea}
-            onChange={e => setFiltroLinea(e.target.value)} sx={{ minWidth: 260, bgcolor: '#FFFFFF' }}>
+            onChange={e => setFiltroLinea(e.target.value)} sx={{ minWidth: 260, bgcolor: VAR.superficie }}>
             <MenuItem value="">Todas las líneas</MenuItem>
             {lineas.map(l => <MenuItem key={l.id} value={String(l.id)}>{l.codigo} — {l.nombre}</MenuItem>)}
           </TextField>
         </Stack>
 
         {/* Gráfica de evolución */}
-        <Card elevation={0} sx={{ mb: 2.5, p: 2, borderRadius: '14px', bgcolor: '#FFFFFF', border: '1px solid #E5E7EB' }}>
+        <Card elevation={0} sx={{ mb: 2.5, p: 2, borderRadius: '14px', bgcolor: VAR.superficie, border: '1px solid #E5E7EB' }}>
           <Typography fontWeight={700} fontSize={14} mb={0.5}>Evolución del OEE y sus factores</Typography>
           <Typography fontSize={11.5} color="text.secondary" mb={1.5}>
             Cada punto es un registro de turno, en orden cronológico · valores en % (0–100)
@@ -286,7 +286,7 @@ export default function MESOEE() {
           {serie.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={serie} margin={{ top: 6, right: 16, bottom: 0, left: -14 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={VAR.divisor} vertical={false} />
                 <XAxis dataKey="fecha" tick={{ fontSize: 11, fill: '#64748B' }} tickLine={false} axisLine={{ stroke: '#E5E7EB' }} />
                 <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#64748B' }} tickLine={false} axisLine={false} unit="%" />
                 <RTooltip
@@ -314,7 +314,7 @@ export default function MESOEE() {
         </Card>
 
         {/* Tabla de registros */}
-        <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
+        <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
               <TableRow>

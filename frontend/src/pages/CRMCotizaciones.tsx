@@ -25,6 +25,7 @@ import {
   BORDE, CRM_COLOR, Encabezados, Estado, Indicador, Panel,
   fecha, legible, num, pesos,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const CFG_ESTADO: Record<string, { color: string; icono: JSX.Element }> = {
   BORRADOR:  { color: '#94A3B8', icono: <Schedule sx={{ fontSize: 14 }} /> },
@@ -182,10 +183,10 @@ export default function CRMCotizaciones() {
                         <tr key={c.id} onClick={() => abrir(c.id)}
                           style={{ borderBottom: `1px solid ${BORDE}`, cursor: 'pointer' }}>
                           <td style={{ padding: '10px 14px', fontSize: 11.5, color: CRM_COLOR, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{c.codigo}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280' }}>v{c.version}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario }}>v{c.version}</td>
                           <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>{nombreCliente(c.cliente_id)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(c.subtotal)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(c.iva)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(c.subtotal)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(c.iva)}</td>
                           <td style={{ padding: '10px 14px', fontSize: 13.5, fontWeight: 800, color: CRM_COLOR, whiteSpace: 'nowrap' }}>{pesos(c.total)}</td>
                           <td style={{ padding: '10px 14px' }}>
                             <Chip icon={cfg.icono ?? undefined} label={legible(c.estado)}
@@ -195,9 +196,9 @@ export default function CRMCotizaciones() {
                                 '& .MuiChip-icon': { color: cfg.color },
                               }} />
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{fecha(c.fecha_envio)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{fecha(c.fecha_vencimiento)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{nombreEjecutivo(c.ejecutivo_id)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{fecha(c.fecha_envio)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{fecha(c.fecha_vencimiento)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{nombreEjecutivo(c.ejecutivo_id)}</td>
                           <td style={{ padding: '4px 8px' }}>
                             <crud.Acciones registro={c} />
                           </td>
@@ -310,7 +311,7 @@ function Detalle({ id, volver, cliente, ejecutivo }: {
                 bgcolor: alpha('#EF4444', 0.07),
                 border: `1px solid ${alpha('#EF4444', 0.3)}`,
               }}>
-                <Typography sx={{ fontSize: 12.5, color: '#B91C1C', fontWeight: 600 }}>
+                <Typography sx={{ fontSize: 12.5, color: VAR.peligroTexto, fontWeight: 600 }}>
                   Los renglones suman {pesos(suma, { exacto: true })} y el subtotal
                   guardado dice {pesos(c!.subtotal, { exacto: true })}. Revise los
                   renglones antes de enviarla.
@@ -338,7 +339,7 @@ function Detalle({ id, volver, cliente, ejecutivo }: {
                     {items.map(i => (
                       <tr key={i.id} style={{ borderBottom: `1px solid ${BORDE}` }}>
                         <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 500 }}>{i.descripcion}</td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280' }}>{i.unidad || '—'}</td>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario }}>{i.unidad || '—'}</td>
                         <td style={{ padding: '10px 14px', fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{num(i.cantidad).toLocaleString('es-CO')}</td>
                         <td style={{ padding: '10px 14px', fontSize: 12, whiteSpace: 'nowrap' }}>{pesos(i.precio_unitario)}</td>
                         <td style={{ padding: '10px 14px', fontSize: 12, color: num(i.descuento_pct) ? '#059669' : '#9CA3AF' }}>
@@ -347,7 +348,7 @@ function Detalle({ id, volver, cliente, ejecutivo }: {
                         <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 700, color: CRM_COLOR, whiteSpace: 'nowrap' }}>{pesos(i.total)}</td>
                       </tr>
                     ))}
-                    <tr style={{ background: '#F8FAFC' }}>
+                    <tr style={{ background: VAR.fondoSutil }}>
                       <td colSpan={5} style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 700, textAlign: 'right' }}>
                         Suma de los renglones
                       </td>

@@ -14,7 +14,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const MES_COLOR = COLOR_MODULO
 const MES_DARK = COLOR_MODULO
@@ -254,7 +254,7 @@ export default function MESEjecucion() {
           {RESUMEN_CARDS.map(c => (
             <Grid key={c.key} size={{ xs: 6, sm: 3 }}>
               <Paper elevation={0} className="hover-lift"
-                sx={{ p: 1.5, borderRadius: '12px', textAlign: 'center', border: '1px solid #E5E7EB', bgcolor: '#FFFFFF' }}>
+                sx={{ p: 1.5, borderRadius: '12px', textAlign: 'center', border: '1px solid #E5E7EB', bgcolor: VAR.superficie }}>
                 <Typography fontSize={24} fontWeight={800} color={c.color} sx={{ fontVariantNumeric: 'tabular-nums' }}>
                   {resumen[c.key]}
                 </Typography>
@@ -267,7 +267,7 @@ export default function MESEjecucion() {
         </Grid>
 
         {/* Tabla principal de ejecuciones */}
-        <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
+        <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -303,7 +303,7 @@ export default function MESEjecucion() {
                         {e.estado === 'EN_PROGRESO' ? (
                           <>
                             <Tooltip title="Registrar parada">
-                              <IconButton size="small" onClick={() => abrirParada(e)} sx={{ color: '#D97706' }}>
+                              <IconButton size="small" onClick={() => abrirParada(e)} sx={{ color: VAR.alerta }}>
                                 <ReportProblem sx={{ fontSize: 17 }} />
                               </IconButton>
                             </Tooltip>
@@ -315,7 +315,7 @@ export default function MESEjecucion() {
                               </IconButton>
                             </Tooltip>
                             <Tooltip title="Cerrar ejecución">
-                              <IconButton size="small" onClick={() => abrirCierre(e)} sx={{ color: '#475569' }}>
+                              <IconButton size="small" onClick={() => abrirCierre(e)} sx={{ color: VAR.textoSecundario }}>
                                 <Stop sx={{ fontSize: 17 }} />
                               </IconButton>
                             </Tooltip>
@@ -466,7 +466,7 @@ export default function MESEjecucion() {
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{fechaCorta(p.fecha_inicio)}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         {abierta
-                          ? <Chip size="small" label="ABIERTA" sx={{ fontWeight: 700, fontSize: 10, color: '#DC2626', bgcolor: '#FEF2F2' }} />
+                          ? <Chip size="small" label="ABIERTA" sx={{ fontWeight: 700, fontSize: 10, color: VAR.peligro, bgcolor: VAR.peligroSuave }} />
                           : fechaCorta(p.fecha_fin)}
                       </TableCell>
                       <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{p.duracion_min ?? '—'}</TableCell>

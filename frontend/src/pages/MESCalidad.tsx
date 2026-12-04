@@ -16,7 +16,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const MES_COLOR = COLOR_MODULO
 const MES_DARK = COLOR_MODULO
@@ -325,7 +325,7 @@ export default function MESCalidad() {
           {tarjetas.map(t => (
             <Grid key={t.label} size={{ xs: 6, md: 3 }}>
               <Paper elevation={0} className="hover-lift"
-                sx={{ p: 1.5, borderRadius: '12px', textAlign: 'center', border: '1px solid #E5E7EB', bgcolor: '#FFFFFF' }}>
+                sx={{ p: 1.5, borderRadius: '12px', textAlign: 'center', border: '1px solid #E5E7EB', bgcolor: VAR.superficie }}>
                 <Typography fontSize={24} fontWeight={800} color={t.color} sx={{ fontVariantNumeric: 'tabular-nums' }}>
                   {t.valor}
                 </Typography>
@@ -338,7 +338,7 @@ export default function MESCalidad() {
         </Grid>
 
         {/* Tabs */}
-        <Paper elevation={0} sx={{ mb: 2, borderRadius: '12px', border: '1px solid #E5E7EB', bgcolor: '#FFFFFF' }}>
+        <Paper elevation={0} sx={{ mb: 2, borderRadius: '12px', border: '1px solid #E5E7EB', bgcolor: VAR.superficie }}>
           <Tabs value={tab} onChange={(_e, v) => setTab(v)}
             sx={{ px: 1, '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, fontSize: 13.5 },
               '& .Mui-selected': { color: `${MES_DARK} !important` }, '& .MuiTabs-indicator': { bgcolor: MES_COLOR } }}>
@@ -353,14 +353,14 @@ export default function MESCalidad() {
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={2}>
               <TextField size="small" placeholder="Buscar por ID, orden, tipo o inspector…" value={buscaInsp} onChange={e => setBuscaInsp(e.target.value)}
                 sx={{ minWidth: 280, flex: 1 }}
-                InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: '#94A3B8' }} /></InputAdornment> }} />
+                InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment> }} />
               <TextField select size="small" label="Resultado" value={filtroResultado} onChange={e => setFiltroResultado(e.target.value)} sx={{ minWidth: 190 }}>
                 <MenuItem value="">Todos</MenuItem>
                 {['PENDIENTE', ...RESULTADOS_DICTAMEN].map(r => <MenuItem key={r} value={r}>{r}</MenuItem>)}
               </TextField>
             </Stack>
 
-            <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
+            <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead>
                   <TableRow>
@@ -399,7 +399,7 @@ export default function MESCalidad() {
                               </Tooltip>
                             )}
                             <Tooltip title="Defectos y causa raíz">
-                              <IconButton size="small" sx={{ color: '#D97706' }}
+                              <IconButton size="small" sx={{ color: VAR.alerta }}
                                 onClick={() => { setFormDefecto({ ...EMPTY_DEFECTO }); setTriedDefecto(false); setDefectosDe(i) }}>
                                 <BugReportIcon sx={{ fontSize: 17 }} />
                               </IconButton>
@@ -428,14 +428,14 @@ export default function MESCalidad() {
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={2}>
               <TextField size="small" placeholder="Buscar por número de lote, producto o SKU…" value={buscaLote} onChange={e => setBuscaLote(e.target.value)}
                 sx={{ minWidth: 280, flex: 1 }}
-                InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: '#94A3B8' }} /></InputAdornment> }} />
+                InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment> }} />
               <TextField select size="small" label="Estado" value={filtroEstadoLote} onChange={e => setFiltroEstadoLote(e.target.value)} sx={{ minWidth: 190 }}>
                 <MenuItem value="">Todos</MenuItem>
                 {Object.keys(ESTADO_LOTE_STYLE).map(e => <MenuItem key={e} value={e}>{e}</MenuItem>)}
               </TextField>
             </Stack>
 
-            <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
+            <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead>
                   <TableRow>
@@ -464,7 +464,7 @@ export default function MESCalidad() {
                           <Stack direction="row" gap={0.25}>
                             {puedeLiberar(l) && (
                               <Tooltip title="Liberar (requiere responsable — §8.6)">
-                                <IconButton size="small" sx={{ color: '#16A34A' }}
+                                <IconButton size="small" sx={{ color: VAR.exito }}
                                   onClick={() => { setFormLiberar({ ...EMPTY_LIBERAR }); setTriedLiberar(false); setLiberar(l) }}>
                                   <LockOpenIcon sx={{ fontSize: 17 }} />
                                 </IconButton>
@@ -472,7 +472,7 @@ export default function MESCalidad() {
                             )}
                             {puedeBloquear(l) && (
                               <Tooltip title="Bloquear">
-                                <IconButton size="small" sx={{ color: '#D97706' }}
+                                <IconButton size="small" sx={{ color: VAR.alerta }}
                                   onClick={() => setConfirmarLote({ lote: l, estado: 'BLOQUEADO', label: 'Bloquear' })}>
                                   <BlockIcon sx={{ fontSize: 17 }} />
                                 </IconButton>
@@ -480,7 +480,7 @@ export default function MESCalidad() {
                             )}
                             {puedeRechazar(l) && (
                               <Tooltip title="Rechazar (salida no conforme — §8.7)">
-                                <IconButton size="small" sx={{ color: '#DC2626' }}
+                                <IconButton size="small" sx={{ color: VAR.peligro }}
                                   onClick={() => setConfirmarLote({ lote: l, estado: 'RECHAZADO', label: 'Rechazar' })}>
                                   <CancelIcon sx={{ fontSize: 17 }} />
                                 </IconButton>
@@ -619,7 +619,7 @@ export default function MESCalidad() {
               <TableBody>
                 {defectos.map(d => (
                   <TableRow key={d.id} hover>
-                    <TableCell sx={{ fontWeight: 700, color: '#DC2626' }}>{d.codigo_defecto}</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: VAR.peligro }}>{d.codigo_defecto}</TableCell>
                     <TableCell>{d.descripcion}</TableCell>
                     <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{d.cantidad}</TableCell>
                     <TableCell>{d.ubicacion ?? '—'}</TableCell>

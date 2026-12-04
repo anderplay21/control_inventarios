@@ -27,6 +27,7 @@ import {
   BORDE, CRM_COLOR, COLOR_TICKET, COLOR_PRIORIDAD, Encabezados, Estado, Panel,
   fechaHora, legible, num,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const ESTADOS = ['Todos', 'ABIERTO', 'EN_PROCESO', 'ESCALADO', 'RESUELTO', 'CERRADO']
 const SIN_CERRAR = ['ABIERTO', 'EN_PROCESO', 'ESCALADO']
@@ -298,7 +299,7 @@ export default function CRMTickets() {
                             ? `${'★'.repeat(t.satisfaccion)}${'☆'.repeat(5 - t.satisfaccion)}`
                             : '—'}
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>
                           {nombreEjecutivo(t.ejecutivo_id)}
                         </td>
                         <td style={{ padding: '4px 8px' }}>

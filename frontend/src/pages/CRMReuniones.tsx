@@ -17,6 +17,7 @@ import { crmApi } from '@/api/crm'
 import { reunionesApi, type EstadoReunion } from '@/api/reuniones'
 import { BORDE, CRM_COLOR, Estado, Panel, fechaHora } from '@/components/crm/comunes'
 import { mensajeDeError } from '@/utils/errorApi'
+import { VAR } from '@/config/marca'
 
 export const COLOR_ESTADO_REUNION: Record<EstadoReunion, string> = {
   PROGRAMADA: '#64748B', EN_CURSO: '#DC2626', PROCESANDO: '#D97706',
@@ -186,10 +187,10 @@ export default function CRMReuniones() {
             {(reuniones.data ?? []).map(r => (
               <Box key={r.id} onClick={() => navegar(`/crm/reuniones/${r.id}`)} sx={{
                 display: 'flex', gap: 1.75, p: 1.75, mb: 1.25, borderRadius: 1.5, cursor: 'pointer',
-                border: `1px solid ${BORDE}`, bgcolor: '#F9FAFB', alignItems: 'center',
+                border: `1px solid ${BORDE}`, bgcolor: VAR.fondoSutil, alignItems: 'center',
                 '&:hover': { borderColor: CRM_COLOR },
               }}>
-                {r.origen === 'VIRTUAL' ? <VideoCall sx={{ color: '#7C3AED' }} /> : <Mic sx={{ color: CRM_COLOR }} />}
+                {r.origen === 'VIRTUAL' ? <VideoCall sx={{ color: VAR.cat[3] }} /> : <Mic sx={{ color: CRM_COLOR }} />}
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography sx={{ fontSize: 13.5, fontWeight: 700 }}>{r.titulo}</Typography>
                   <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
@@ -197,7 +198,7 @@ export default function CRMReuniones() {
                     {r.audio_duracion_s ? ` · ${Math.round(r.audio_duracion_s / 60)} min` : ''}
                   </Typography>
                   {r.estado === 'FALLIDA' && r.motivo_falla && (
-                    <Typography sx={{ fontSize: 11.5, color: '#B91C1C' }}>{r.motivo_falla}</Typography>
+                    <Typography sx={{ fontSize: 11.5, color: VAR.peligroTexto }}>{r.motivo_falla}</Typography>
                   )}
                 </Box>
                 <ChipEstadoReunion estado={r.estado} />

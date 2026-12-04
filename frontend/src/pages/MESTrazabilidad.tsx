@@ -15,7 +15,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { exportarPDF } from '@/utils/exportar'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const MES_COLOR = COLOR_MODULO
 const MES_DARK = COLOR_MODULO
@@ -109,7 +109,7 @@ function EstadoLoteChip({ estado, size = 'small' }: { estado: string; size?: 'sm
 
 function SeccionCard({ icon, titulo, children }: { icon: JSX.Element; titulo: string; children: React.ReactNode }) {
   return (
-    <Card elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px' }}>
+    <Card elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px' }}>
       <CardContent sx={{ '&:last-child': { pb: 2 } }}>
         <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
           {icon}
@@ -309,8 +309,8 @@ export default function MESTrazabilidad() {
           {/* ── Panel izquierdo: lotes ── */}
           <Grid size={{ xs: 12, md: 4 }}>
             <TextField size="small" fullWidth placeholder="Buscar por lote, orden de producción o producto…"
-              value={busca} onChange={e => setBusca(e.target.value)} sx={{ mb: 1.5, bgcolor: '#FFFFFF', borderRadius: 1 }}
-              InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: '#94A3B8' }} /></InputAdornment> }} />
+              value={busca} onChange={e => setBusca(e.target.value)} sx={{ mb: 1.5, bgcolor: VAR.superficie, borderRadius: 1 }}
+              InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment> }} />
 
             <Stack spacing={1} sx={{ maxHeight: 'calc(100vh - 284px)', overflowY: 'auto', pr: 0.5 }}>
               {lotesFiltrados.map(l => {
@@ -343,7 +343,7 @@ export default function MESTrazabilidad() {
                 )
               })}
               {lotesFiltrados.length === 0 && (
-                <Paper elevation={0} sx={{ p: 2.5, textAlign: 'center', borderRadius: '12px', border: '1px solid #E5E7EB', bgcolor: '#FFFFFF' }}>
+                <Paper elevation={0} sx={{ p: 2.5, textAlign: 'center', borderRadius: '12px', border: '1px solid #E5E7EB', bgcolor: VAR.superficie }}>
                   <Typography fontSize={13} color="text.secondary">
                     {cargandoLotes
                       ? 'Cargando lotes…'
@@ -366,7 +366,7 @@ export default function MESTrazabilidad() {
           <Grid size={{ xs: 12, md: 8 }}>
             {!loteSel && (
               <Paper elevation={0} sx={{
-                p: 6, textAlign: 'center', borderRadius: '14px', bgcolor: '#FFFFFF',
+                p: 6, textAlign: 'center', borderRadius: '14px', bgcolor: VAR.superficie,
                 border: '2px dashed #CBD5E1',
               }}>
                 <TimelineIcon sx={{ fontSize: 48, color: '#CBD5E1', mb: 1 }} />
@@ -380,7 +380,7 @@ export default function MESTrazabilidad() {
             )}
 
             {loteSel && cargandoExp && (
-              <Paper elevation={0} sx={{ p: 4, textAlign: 'center', borderRadius: '14px', bgcolor: '#FFFFFF', border: '1px solid #E5E7EB' }}>
+              <Paper elevation={0} sx={{ p: 4, textAlign: 'center', borderRadius: '14px', bgcolor: VAR.superficie, border: '1px solid #E5E7EB' }}>
                 <Typography fontSize={13.5} color="text.secondary">Cargando expediente del lote {loteSel.numero_lote}…</Typography>
               </Paper>
             )}
@@ -388,7 +388,7 @@ export default function MESTrazabilidad() {
             {loteSel && exp && L && (
               <Stack spacing={2}>
                 {/* 1. Ficha del lote */}
-                <Card elevation={0} sx={{ bgcolor: '#FFFFFF', border: `1px solid ${alpha(MES_COLOR, 0.35)}`, borderRadius: '14px' }}>
+                <Card elevation={0} sx={{ bgcolor: VAR.superficie, border: `1px solid ${alpha(MES_COLOR, 0.35)}`, borderRadius: '14px' }}>
                   <CardContent>
                     <Stack direction="row" justifyContent="space-between" alignItems="flex-start" flexWrap="wrap" gap={1.5}>
                       <Stack direction="row" alignItems="center" gap={1.5}>
@@ -421,9 +421,9 @@ export default function MESTrazabilidad() {
                     </Grid>
 
                     {L.estado === 'LIBERADO' && (
-                      <Paper elevation={0} sx={{ mt: 2, p: 1.5, borderRadius: '10px', bgcolor: '#F0FDF4', border: '1px solid #BBF7D0' }}>
+                      <Paper elevation={0} sx={{ mt: 2, p: 1.5, borderRadius: '10px', bgcolor: VAR.exitoSuave, border: '1px solid #BBF7D0' }}>
                         <Stack direction="row" alignItems="center" gap={1.25}>
-                          <VerifiedUser sx={{ color: '#16A34A', fontSize: 26 }} />
+                          <VerifiedUser sx={{ color: VAR.exito, fontSize: 26 }} />
                           <Box>
                             <Typography fontSize={12.5} fontWeight={800} color="#166534">
                               LOTE LIBERADO — Sello de liberación (ISO 9001 §8.6)
@@ -555,7 +555,7 @@ export default function MESTrazabilidad() {
                             <TableRow key={p.id} hover>
                               <TableCell>
                                 <Chip size="small" label={p.tipo.replace(/_/g, ' ')}
-                                  sx={{ fontWeight: 700, fontSize: 10, color: '#D97706', bgcolor: '#FFFBEB' }} />
+                                  sx={{ fontWeight: 700, fontSize: 10, color: VAR.alerta, bgcolor: VAR.alertaSuave }} />
                               </TableCell>
                               <TableCell>{p.causa}</TableCell>
                               <TableCell>#{p.ejecucion_id}</TableCell>
@@ -598,7 +598,7 @@ export default function MESTrazabilidad() {
                               <Stack spacing={0.5} mt={0.5}>
                                 {i.defectos.map((d, ix) => (
                                   <Stack key={ix} direction="row" alignItems="baseline" gap={1} flexWrap="wrap">
-                                    <Chip size="small" label={d.codigo_defecto} sx={{ fontWeight: 700, fontSize: 10, color: '#DC2626', bgcolor: '#FEF2F2' }} />
+                                    <Chip size="small" label={d.codigo_defecto} sx={{ fontWeight: 700, fontSize: 10, color: VAR.peligro, bgcolor: VAR.peligroSuave }} />
                                     <Typography fontSize={12}>{d.descripcion} · <b>{fmtNum(d.cantidad)}</b></Typography>
                                     {d.causa_raiz && <Typography fontSize={11.5} color="text.secondary">Causa raíz: {d.causa_raiz}</Typography>}
                                   </Stack>
@@ -628,7 +628,7 @@ export default function MESTrazabilidad() {
                             <TableRow key={s.id} hover>
                               <TableCell>
                                 <Chip size="small" label={s.tipo.replace(/_/g, ' ')}
-                                  sx={{ fontWeight: 700, fontSize: 10, color: '#DC2626', bgcolor: '#FEF2F2' }} />
+                                  sx={{ fontWeight: 700, fontSize: 10, color: VAR.peligro, bgcolor: VAR.peligroSuave }} />
                               </TableCell>
                               <TableCell>{s.causa}</TableCell>
                               <TableCell sx={{ fontWeight: 700 }}>{fmtNum(s.cantidad)}</TableCell>

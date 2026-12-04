@@ -16,7 +16,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { exportarPDF, exportarExcel } from '@/utils/exportar'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const MES_COLOR = COLOR_MODULO
 const MES_DARK = COLOR_MODULO
@@ -244,7 +244,7 @@ export default function MESOrdenes() {
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={2}>
           <TextField size="small" placeholder="Buscar por número, producto o SKU…" value={busca} onChange={e => setBusca(e.target.value)}
             sx={{ minWidth: 280, flex: 1 }}
-            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: '#94A3B8' }} /></InputAdornment> }} />
+            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment> }} />
           <TextField select size="small" label="Estado" value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)} sx={{ minWidth: 190 }}>
             <MenuItem value="">Todos</MenuItem>
             {ESTADOS.map(e => <MenuItem key={e} value={e}>{e.replace(/_/g, ' ')}</MenuItem>)}
@@ -252,7 +252,7 @@ export default function MESOrdenes() {
         </Stack>
 
         {/* Tabla */}
-        <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
+        <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
               <TableRow>

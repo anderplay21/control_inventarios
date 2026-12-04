@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { Box, Chip, Stack, Tooltip, Typography, alpha } from '@mui/material'
 import { Bolt, CheckCircle, PauseCircle, Warning } from '@mui/icons-material'
+import { VAR } from '@/config/marca'
 
 export interface NodoEsquema {
   nodo_id: number
@@ -98,7 +99,7 @@ export function EsquemaLinea({
   return (
     <Box sx={{
       position: 'relative', overflow: 'auto', borderRadius: 3,
-      border: '1px solid #E2E8F0', bgcolor: '#F8FAFC',
+      border: '1px solid #E2E8F0', bgcolor: VAR.fondoSutil,
       // La cuadrícula da la sensación de plano de planta y ayuda a ubicar las
       // máquinas cuando el esquema es grande.
       backgroundImage:
@@ -114,7 +115,7 @@ export function EsquemaLinea({
           <defs>
             <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5"
                     markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="#94A3B8" />
+              <path d="M 0 0 L 10 5 L 0 10 z" fill={VAR.textoTerciario} />
             </marker>
           </defs>
           {conexiones.map((c, i) => {
@@ -163,7 +164,7 @@ export function EsquemaLinea({
                 sx={{
                   position: 'absolute', left: p.x, top: p.y,
                   width: ANCHO, height: ALTO,
-                  borderRadius: 2.5, bgcolor: '#fff', cursor: 'pointer',
+                  borderRadius: 2.5, bgcolor: VAR.superficie, cursor: 'pointer',
                   border: `2px solid ${activo ? color : alpha(color, .45)}`,
                   boxShadow: activo
                     ? `0 0 0 4px ${alpha(color, .18)}`
@@ -187,7 +188,7 @@ export function EsquemaLinea({
                   </Typography>
                   {n.parada_abierta ? <PauseCircle sx={{ fontSize: 17, color }} />
                     : n.estado === 'COMPLETADA' ? <CheckCircle sx={{ fontSize: 17, color }} />
-                    : n.es_cuello_botella ? <Bolt sx={{ fontSize: 17, color: '#B45309' }} />
+                    : n.es_cuello_botella ? <Bolt sx={{ fontSize: 17, color: VAR.alertaTexto }} />
                     : null}
                 </Stack>
 
@@ -206,7 +207,7 @@ export function EsquemaLinea({
                       {num(n.cantidad_producida)}
                     </Typography>
                     {n.cantidad_scrap > 0 && (
-                      <Typography sx={{ fontSize: 11, color: '#DC2626' }}>
+                      <Typography sx={{ fontSize: 11, color: VAR.peligro }}>
                         {num(n.cantidad_scrap)} scrap
                       </Typography>
                     )}

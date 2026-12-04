@@ -14,7 +14,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { exportarPDF, exportarExcel } from '@/utils/exportar'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const MES_COLOR = COLOR_MODULO
 const MES_DARK = COLOR_MODULO
 
@@ -178,7 +178,7 @@ export default function MESReportes() {
                       <CartesianGrid strokeDasharray="3 3" stroke="#EEF2F6" />
                       <XAxis dataKey="numero" fontSize={10} /><YAxis fontSize={11} />
                       <RTooltip /><Legend />
-                      <Bar dataKey="plan" name="Planificado" fill="#94A3B8" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="plan" name="Planificado" fill={VAR.textoTerciario} radius={[4, 4, 0, 0]} />
                       <Bar dataKey="producido" name="Producido" fill={MES_COLOR} radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -216,7 +216,7 @@ export default function MESReportes() {
                       <CartesianGrid strokeDasharray="3 3" stroke="#EEF2F6" />
                       <XAxis dataKey="causa" fontSize={10} /><YAxis fontSize={11} />
                       <RTooltip />
-                      <Bar dataKey="cantidad" name="Cantidad" fill="#DC2626" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="cantidad" name="Cantidad" fill={VAR.peligro} radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </Box>
@@ -315,7 +315,7 @@ export default function MESReportes() {
 // ─── Helpers de presentación ─────────────────────────────────────────────────
 function TablaWrap({ heads, children }: { heads: string[]; children: ReactNode }) {
   return (
-    <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
+    <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
       <Table size="small">
         <TableHead><TableRow>{heads.map(h => <TableCell key={h} sx={{ whiteSpace: 'nowrap' }}>{h}</TableCell>)}</TableRow></TableHead>
         <TableBody>{children}</TableBody>

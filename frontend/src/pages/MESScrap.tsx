@@ -15,7 +15,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { exportarPDF, exportarExcel } from '@/utils/exportar'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const MES_COLOR = COLOR_MODULO
 const MES_DARK = COLOR_MODULO
@@ -182,7 +182,7 @@ export default function MESScrap() {
                   border: `1px solid ${t.alerta ? '#DC2626' : '#E5E7EB'}`,
                   bgcolor: t.alerta ? '#FEF2F2' : '#FFFFFF' }}>
                 <Stack direction="row" justifyContent="center" alignItems="center" gap={0.5}>
-                  {t.alerta && <ReportProblemIcon sx={{ fontSize: 18, color: '#DC2626' }} />}
+                  {t.alerta && <ReportProblemIcon sx={{ fontSize: 18, color: VAR.peligro }} />}
                   <Typography fontSize={24} fontWeight={800} color={t.color} sx={{ fontVariantNumeric: 'tabular-nums' }}>
                     {t.valor}
                   </Typography>
@@ -199,7 +199,7 @@ export default function MESScrap() {
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={2}>
           <TextField size="small" placeholder="Buscar por causa…" value={busca} onChange={e => setBusca(e.target.value)}
             sx={{ minWidth: 260, flex: 1 }}
-            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: '#94A3B8' }} /></InputAdornment> }} />
+            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 18, color: VAR.textoTerciario }} /></InputAdornment> }} />
           <TextField select size="small" label="Orden" value={filtroOrden} onChange={e => setFiltroOrden(e.target.value)} sx={{ minWidth: 200 }}>
             <MenuItem value="">Todas las órdenes</MenuItem>
             {ordenes.map(o => <MenuItem key={o.id} value={String(o.id)}>{o.numero}</MenuItem>)}
@@ -211,7 +211,7 @@ export default function MESScrap() {
         </Stack>
 
         {/* Tabla */}
-        <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
+        <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -225,7 +225,7 @@ export default function MESScrap() {
                 const p = productoDeScrap(s)
                 return (
                   <TableRow key={s.id} hover>
-                    <TableCell sx={{ color: '#94A3B8' }}>#{s.id}</TableCell>
+                    <TableCell sx={{ color: VAR.textoTerciario }}>#{s.id}</TableCell>
                     <TableCell sx={{ fontWeight: 700, color: MES_DARK }}>{orden(s.orden_id)?.numero ?? `#${s.orden_id}`}</TableCell>
                     <TableCell>
                       <Typography fontSize={13} fontWeight={600}>{p?.nombre ?? '—'}</Typography>
@@ -323,7 +323,7 @@ export default function MESScrap() {
               </Grid>
               {costoVivo != null && costoVivo > 0 && (
                 <Grid size={{ xs: 12 }}>
-                  <Paper elevation={0} sx={{ p: 1.25, borderRadius: 2, border: '1px solid #E5E7EB', bgcolor: '#F8FAFC', textAlign: 'center' }}>
+                  <Paper elevation={0} sx={{ p: 1.25, borderRadius: 2, border: '1px solid #E5E7EB', bgcolor: VAR.fondoSutil, textAlign: 'center' }}>
                     <Typography fontSize={11} fontWeight={700} color="#94A3B8" textTransform="uppercase">Costo total calculado</Typography>
                     <Typography fontSize={18} fontWeight={800} color="#D97706" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                       ${costoVivo.toLocaleString('es-CO')}

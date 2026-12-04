@@ -23,6 +23,7 @@ import {
   BORDE, CRM_COLOR, COLOR_SEGMENTO, Encabezados, Estado, Panel,
   legible, num, pesos,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun',
                       'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -206,8 +207,8 @@ export default function CRMReportes() {
                       return (
                         <tr key={f.o.id} style={{ borderBottom: `1px solid ${BORDE}` }}>
                           <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>{f.o.ejecutivo}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{f.o.region || '—'}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(f.o.meta)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{f.o.region || '—'}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(f.o.meta)}</td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 800, color: CRM_COLOR, whiteSpace: 'nowrap' }}>{pesos(f.o.logrado)}</td>
                           <td style={{ padding: '10px 14px', minWidth: 140 }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -224,7 +225,7 @@ export default function CRMReportes() {
                           <td style={{ padding: '10px 14px', fontSize: 12.5, whiteSpace: 'nowrap' }}>
                             {f.activos} de {f.clientes}
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(f.embudo)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(f.embudo)}</td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 700,
                                        fontVariantNumeric: 'tabular-nums',
                                        color: f.tasa == null ? '#9CA3AF'
@@ -276,8 +277,8 @@ export default function CRMReportes() {
                             </Box>
                           </td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 800, color: CRM_COLOR, whiteSpace: 'nowrap' }}>{pesos(s.anual)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(s.mensual)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(s.anual / Math.max(1, s.n))}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(s.mensual)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(s.anual / Math.max(1, s.n))}</td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 800,
                                        fontVariantNumeric: 'tabular-nums',
                                        color: saludMedia == null ? '#9CA3AF'
@@ -315,7 +316,7 @@ export default function CRMReportes() {
                     alignItems: 'center', height: '100%', justifyContent: 'flex-end',
                     position: 'relative',
                   }}>
-                    <Typography sx={{ fontSize: 10, fontWeight: 700, color: '#059669',
+                    <Typography sx={{ fontSize: 10, fontWeight: 700, color: VAR.exito,
                                       mb: 0.25 }}>
                       {s.tasa.toFixed(0)}%
                     </Typography>

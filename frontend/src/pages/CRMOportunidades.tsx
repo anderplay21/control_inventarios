@@ -28,6 +28,7 @@ import {
   BORDE, CRM_COLOR, COLOR_ETAPA, Encabezados, Estado, Panel,
   fecha, legible, num, pesos,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const ETAPAS = ['IDENTIFICACION', 'CALIFICACION', 'PROPUESTA', 'NEGOCIACION',
                 'CIERRE_GANADO', 'CIERRE_PERDIDO']
@@ -230,7 +231,7 @@ export default function CRMOportunidades() {
                         }} />
                         {total > 0 && (
                           <Chip label={pesos(total)} size="small" sx={{
-                            bgcolor: '#F1F5F9', color: 'text.secondary',
+                            bgcolor: VAR.fondoSutil, color: 'text.secondary',
                             fontSize: 10, height: 18,
                           }} />
                         )}
@@ -310,8 +311,8 @@ export default function CRMOportunidades() {
                         <tr key={o.id} style={{ borderBottom: `1px solid ${BORDE}` }}>
                           <td style={{ padding: '10px 14px', fontSize: 11.5, color: CRM_COLOR, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{o.codigo}</td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 600 }}>{o.nombre}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{nombreCliente(o.cliente_id)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{o.servicio || '—'}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{nombreCliente(o.cliente_id)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{o.servicio || '—'}</td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 800, color: CRM_COLOR, whiteSpace: 'nowrap' }}>
                             {pesos(o.valor_contratado ?? o.valor_estimado)}
                           </td>
@@ -323,11 +324,11 @@ export default function CRMOportunidades() {
                             }} />
                           </td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 800, color }}>{o.probabilidad}%</td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>
                             {fecha(o.fecha_cierre ?? o.fecha_esperada)}
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{nombreEjecutivo(o.ejecutivo_id)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', maxWidth: 220 }}>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{nombreEjecutivo(o.ejecutivo_id)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, maxWidth: 220 }}>
                             {o.motivo_perdida ? (
                               <Tooltip title={o.motivo_perdida}>
                                 <span>{o.motivo_perdida.slice(0, 40)}

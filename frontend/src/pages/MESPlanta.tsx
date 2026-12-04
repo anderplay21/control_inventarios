@@ -30,7 +30,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Layout } from '@/components/layout/Layout'
-import { PALETA, COLOR_MODULO } from '@/config/marca'
+import { PALETA, COLOR_MODULO, VAR } from '@/config/marca'
 import { apiClient as api } from '@/api/client'
 import { DisenadorFlujo } from '@/components/mes/DisenadorFlujo'
 
@@ -155,7 +155,7 @@ function TarjetaLinea({ linea, onAbrirEsquema }: {
             sx={{ height: 6, borderRadius: 3, bgcolor: `${color}22`,
               '& .MuiLinearProgress-bar': { bgcolor: color } }} />
           {linea.scrap_pct != null && linea.scrap_pct > 0 && (
-            <Typography sx={{ fontSize: 10.5, color: '#DC2626', mt: 0.4 }}>
+            <Typography sx={{ fontSize: 10.5, color: VAR.peligro, mt: 0.4 }}>
               {linea.scrap_pct}% de scrap en lo producido
             </Typography>
           )}
@@ -178,7 +178,7 @@ function TarjetaLinea({ linea, onAbrirEsquema }: {
         </Button>
         {!linea.tiene_esquema && (
           <Tooltip title="Sin esquema no se sabe por dónde entra el material ni en qué orden lo recorre">
-            <WarningAmber sx={{ fontSize: 17, color: '#D97706' }} />
+            <WarningAmber sx={{ fontSize: 17, color: VAR.alerta }} />
           </Tooltip>
         )}
       </Stack>

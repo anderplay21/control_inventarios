@@ -14,7 +14,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const MES_COLOR = COLOR_MODULO
 const MES_DARK = COLOR_MODULO
@@ -255,7 +255,7 @@ export default function MESBOM() {
                   </Paper>
                 )}
                 {!cargandoBoms && boms.length === 0 && (
-                  <Paper elevation={0} sx={{ p: 3, borderRadius: '14px', border: '1px dashed #CBD5E1', textAlign: 'center', bgcolor: '#FFFFFF' }}>
+                  <Paper elevation={0} sx={{ p: 3, borderRadius: '14px', border: '1px dashed #CBD5E1', textAlign: 'center', bgcolor: VAR.superficie }}>
                     <Typography color="text.secondary" fontSize={13}>
                       Sin listas de materiales. Cree la primera con "Nueva BOM".
                     </Typography>
@@ -267,7 +267,7 @@ export default function MESBOM() {
                   const activa = bomSel?.id === b.id
                   return (
                     <Card key={b.id} elevation={0} onClick={() => seleccionarBom(b)}
-                      sx={{ cursor: 'pointer', borderRadius: '14px', bgcolor: '#FFFFFF',
+                      sx={{ cursor: 'pointer', borderRadius: '14px', bgcolor: VAR.superficie,
                         border: `2px solid ${activa ? MES_COLOR : '#E5E7EB'}`,
                         transition: 'border-color .15s, box-shadow .15s',
                         '&:hover': { borderColor: activa ? MES_COLOR : alpha(MES_COLOR, 0.45), boxShadow: '0 4px 14px rgba(0,0,0,0.06)' } }}>
@@ -298,7 +298,7 @@ export default function MESBOM() {
             {/* Panel derecho: componentes de la BOM seleccionada */}
             <Grid size={{ xs: 12, md: 7 }}>
               {!bomSel ? (
-                <Paper elevation={0} sx={{ p: 6, borderRadius: '14px', border: '2px dashed #CBD5E1', textAlign: 'center', bgcolor: '#FFFFFF' }}>
+                <Paper elevation={0} sx={{ p: 6, borderRadius: '14px', border: '2px dashed #CBD5E1', textAlign: 'center', bgcolor: VAR.superficie }}>
                   <TreeIcon sx={{ fontSize: 40, color: '#CBD5E1', mb: 1 }} />
                   <Typography color="text.secondary" fontWeight={600}>Seleccione una BOM</Typography>
                   <Typography fontSize={12} color="text.secondary">
@@ -306,7 +306,7 @@ export default function MESBOM() {
                   </Typography>
                 </Paper>
               ) : (
-                <Paper elevation={0} sx={{ borderRadius: '14px', border: '1px solid #E5E7EB', bgcolor: '#FFFFFF', overflow: 'hidden' }}>
+                <Paper elevation={0} sx={{ borderRadius: '14px', border: '1px solid #E5E7EB', bgcolor: VAR.superficie, overflow: 'hidden' }}>
                   {/* Encabezado del detalle */}
                   <Box sx={{ px: 2.5, py: 1.75, borderBottom: '1px solid #E5E7EB', bgcolor: alpha(MES_COLOR, 0.04) }}>
                     <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
@@ -391,7 +391,7 @@ export default function MESBOM() {
                               </TableCell>
                               <TableCell>
                                 <Chip size="small" label={`N${d.nivel}`}
-                                  sx={{ fontWeight: 700, fontSize: 10, color: '#475569', bgcolor: '#F1F5F9' }} />
+                                  sx={{ fontWeight: 700, fontSize: 10, color: VAR.textoSecundario, bgcolor: VAR.fondoSutil }} />
                               </TableCell>
                               <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                                 {d.cantidad.toLocaleString('es-CO')} <Typography component="span" fontSize={11} color="text.secondary">{d.unidad_medida}</Typography>
@@ -420,7 +420,7 @@ export default function MESBOM() {
 
         {/* ── Tab 1: Recetas ───────────────────────────────────────────────── */}
         {tab === 1 && (
-          <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
+          <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
             <Table size="small">
               <TableHead>
                 <TableRow>

@@ -24,6 +24,7 @@ import {
   BORDE, CRM_COLOR, COLOR_SEGMENTO, Encabezados, Estado, Panel,
   legible, num, pesos,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun',
                       'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -212,7 +213,7 @@ export default function CRMRentabilidad() {
                             {f.c.segmento
                               ? <Chip label={legible(f.c.segmento)} size="small"
                                   sx={{ bgcolor: alpha(sc, 0.12), color: sc, fontSize: 9.5 }} />
-                              : <span style={{ color: '#9CA3AF' }}>—</span>}
+                              : <span style={{ color: VAR.textoTerciario }}>—</span>}
                           </td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 800, color: CRM_COLOR, whiteSpace: 'nowrap' }}>{pesos(f.anual)}</td>
                           <td style={{ padding: '10px 14px', minWidth: 120 }}>
@@ -227,9 +228,9 @@ export default function CRMRentabilidad() {
                               </Typography>
                             </Box>
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(f.mensual)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(f.mensual)}</td>
                           <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{f.contratos}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(f.comprometido)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(f.comprometido)}</td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 800,
                                        color: f.salud > 0 ? colSalud : '#9CA3AF',
                                        fontVariantNumeric: 'tabular-nums' }}>
@@ -283,8 +284,8 @@ export default function CRMRentabilidad() {
                               </Typography>
                             </Box>
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(s.mensual)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(s.anual / s.n)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(s.mensual)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(s.anual / s.n)}</td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 800,
                                        fontVariantNumeric: 'tabular-nums',
                                        color: saludMedia == null ? '#9CA3AF'

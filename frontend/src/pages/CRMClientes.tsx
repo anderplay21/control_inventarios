@@ -29,6 +29,7 @@ import {
   BarraSalud, Encabezados, Estado, Indicador, Panel,
   fecha, fechaHora, legible, num, pesos, porcentaje,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const ESTADOS = ['Todos', 'CLIENTE_ACTIVO', 'LEAD', 'PROSPECTO', 'CLIENTE_INACTIVO']
 
@@ -191,7 +192,7 @@ export default function CRMClientes() {
                             style={{ borderBottom: '1px solid #F9FAFB', cursor: 'pointer' }}>
                             <td style={{ padding: '10px 14px', fontSize: 11.5, color: CRM_COLOR, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{c.codigo}</td>
                             <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>{c.razon_social}</td>
-                            <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', fontFamily: 'monospace' }}>{c.nit || '—'}</td>
+                            <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, fontFamily: 'monospace' }}>{c.nit || '—'}</td>
                             <td style={{ padding: '10px 14px' }}>
                               <Chip label={legible(c.estado)} size="small" sx={{
                                 bgcolor: alpha(ec, 0.15), color: ec,
@@ -203,15 +204,15 @@ export default function CRMClientes() {
                               {c.segmento
                                 ? <Chip label={legible(c.segmento)} size="small"
                                     sx={{ bgcolor: alpha(sc, 0.12), color: sc, fontSize: 10 }} />
-                                : <span style={{ color: '#9CA3AF' }}>—</span>}
+                                : <span style={{ color: VAR.textoTerciario }}>—</span>}
                             </td>
-                            <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{c.industria || '—'}</td>
+                            <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{c.industria || '—'}</td>
                             <td style={{ padding: '10px 14px' }}><BarraSalud score={c.health_score} /></td>
                             <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', color: num(c.ingresos_ytd) > 0 ? CRM_COLOR : '#9CA3AF' }}>
                               {pesos(c.ingresos_ytd)}
                             </td>
-                            <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{nombreEjecutivo(c.ejecutivo_id)}</td>
-                            <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{c.ciudad || '—'}</td>
+                            <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{nombreEjecutivo(c.ejecutivo_id)}</td>
+                            <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{c.ciudad || '—'}</td>
                             <td style={{ padding: '4px 8px' }}>
                               <crud.Acciones registro={c} />
                             </td>
@@ -330,7 +331,7 @@ function Vista360({ clienteId, volver, ejecutivo }: {
                   }} />
                 )}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75,
-                           px: 1.5, py: 0.5, bgcolor: '#F1F5F9', borderRadius: 1 }}>
+                           px: 1.5, py: 0.5, bgcolor: VAR.fondoSutil, borderRadius: 1 }}>
                   <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>Salud</Typography>
                   <BarraSalud score={c!.health_score} />
                 </Box>
@@ -381,7 +382,7 @@ function Vista360({ clienteId, volver, ejecutivo }: {
               hint="Se crean al ganar una oportunidad.">
               {contratos.data?.map(k => (
                 <Box key={k.id} sx={{
-                  p: 1.5, mb: 1, bgcolor: '#F9FAFB', borderRadius: 1.5,
+                  p: 1.5, mb: 1, bgcolor: VAR.fondoSutil, borderRadius: 1.5,
                   border: `1px solid ${BORDE}`,
                 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
@@ -411,7 +412,7 @@ function Vista360({ clienteId, volver, ejecutivo }: {
               hint="Buena señal: este cliente no ha tenido que reclamar.">
               {tickets.data?.slice(0, 6).map(t => (
                 <Box key={t.id} sx={{
-                  p: 1.5, mb: 1, bgcolor: '#F9FAFB', borderRadius: 1.5,
+                  p: 1.5, mb: 1, bgcolor: VAR.fondoSutil, borderRadius: 1.5,
                   border: `1px solid ${BORDE}`,
                 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
@@ -448,7 +449,7 @@ function Vista360({ clienteId, volver, ejecutivo }: {
                 .map(h => (
                   <Box key={h.id} sx={{
                     display: 'flex', gap: 1.5, mb: 1.5, p: 1.5,
-                    bgcolor: '#F9FAFB', borderRadius: 1.5,
+                    bgcolor: VAR.fondoSutil, borderRadius: 1.5,
                   }}>
                     <Box sx={{ textAlign: 'center', flexShrink: 0, minWidth: 92 }}>
                       <Chip label={legible(h.tipo)} size="small" sx={{

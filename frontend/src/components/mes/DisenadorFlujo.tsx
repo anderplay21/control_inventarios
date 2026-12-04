@@ -35,7 +35,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { apiClient as api } from '@/api/client'
-import { PALETA, COLOR_MODULO } from '@/config/marca'
+import { PALETA, COLOR_MODULO, VAR } from '@/config/marca'
 
 /* ── Tipos ─────────────────────────────────────────────────────────────────── */
 
@@ -203,7 +203,7 @@ function Caja({
       sx={{
         position: 'absolute', left: nodo.pos_x, top: nodo.pos_y,
         width: ANCHO_NODO, height: ALTO_NODO, px: 1.1, py: 0.85,
-        borderRadius: 2, bgcolor: '#fff', cursor: 'grab', touchAction: 'none',
+        borderRadius: 2, bgcolor: VAR.superficie, cursor: 'grab', touchAction: 'none',
         userSelect: 'none', zIndex: seleccionado ? 4 : 3,
         border: `2px solid ${seleccionado ? aspecto.color : `${aspecto.color}55`}`,
         boxShadow: seleccionado
@@ -224,7 +224,7 @@ function Caja({
         </Typography>
         {nodo.es_cuello_botella && (
           <Tooltip title="Marca el ritmo de la línea">
-            <Bolt sx={{ fontSize: 13, color: '#DC2626', ml: 'auto' }} />
+            <Bolt sx={{ fontSize: 13, color: VAR.peligro, ml: 'auto' }} />
           </Tooltip>
         )}
       </Stack>
@@ -245,7 +245,7 @@ function Caja({
           sx={{
             position: 'absolute', right: -9, top: ALTO_NODO / 2 - 9,
             width: 18, height: 18, borderRadius: '50%', cursor: 'crosshair',
-            bgcolor: '#fff', border: `2px solid ${aspecto.color}`, zIndex: 5,
+            bgcolor: VAR.superficie, border: `2px solid ${aspecto.color}`, zIndex: 5,
             display: 'grid', placeItems: 'center', touchAction: 'none',
             '&:hover': { bgcolor: aspecto.color, transform: 'scale(1.2)' },
             transition: 'transform .12s ease, background-color .12s ease',
@@ -1093,7 +1093,7 @@ export function DisenadorFlujo({ lineaId }: { lineaId: number }) {
               </Box>
               {flujo?.resumen && nodos.length > 0 && (
                 <Box sx={{ p: 1.25, borderTop: `1px solid ${PALETA.niebla}`,
-                  bgcolor: '#F8FAFC' }}>
+                  bgcolor: VAR.fondoSutil }}>
                   <Typography sx={{ fontSize: 10.5, fontWeight: 800, mb: 0.5,
                     color: PALETA.grafito, letterSpacing: '.06em' }}>
                     LO GUARDADO

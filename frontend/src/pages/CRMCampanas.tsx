@@ -25,6 +25,7 @@ import {
   BORDE, CRM_COLOR, Encabezados, Estado, Panel,
   fecha, legible, num, pesos,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const COLOR_TIPO: Record<string, string> = {
   EMAIL_MARKETING: '#0EA5E9', EVENTO: '#7C3AED',
@@ -170,7 +171,7 @@ export default function CRMCampanas() {
                             {c.activa && (
                               <Chip label="en curso" size="small" sx={{
                                 ml: 1, height: 17, fontSize: 9,
-                                bgcolor: alpha('#059669', 0.15), color: '#059669',
+                                bgcolor: alpha('#059669', 0.15), color: VAR.exito,
                               }} />
                             )}
                           </td>
@@ -179,12 +180,12 @@ export default function CRMCampanas() {
                               bgcolor: alpha(col, 0.12), color: col, fontSize: 9.5,
                             }} />
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>
                             {fecha(c.fecha_inicio)} — {fecha(c.fecha_fin)}
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(c.presupuesto)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(c.presupuesto)}</td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{c.leads_generados}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 700, color: '#059669', fontVariantNumeric: 'tabular-nums' }}>{c.conversiones}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 700, color: VAR.exito, fontVariantNumeric: 'tabular-nums' }}>{c.conversiones}</td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 800, color: CRM_COLOR, whiteSpace: 'nowrap' }}>{pesos(c.ingresos_generados)}</td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap',
                                        color: r == null ? '#9CA3AF' : r >= 0 ? '#059669' : '#EF4444' }}>

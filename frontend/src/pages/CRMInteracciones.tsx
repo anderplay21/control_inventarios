@@ -23,6 +23,7 @@ import type { CampoEntidad } from '@/components/datos/FormularioEntidad'
 import {
   BORDE, CRM_COLOR, Estado, Panel, fechaHora, legible,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const CFG_TIPO: Record<string, { color: string; icono: JSX.Element }> = {
   LLAMADA:    { color: '#059669', icono: <Phone sx={{ fontSize: 16 }} /> },
@@ -148,7 +149,7 @@ export default function CRMInteracciones() {
                                 fontVariantNumeric: 'tabular-nums' }}>
                 {minutos >= 60 ? `${Math.round(minutos / 60)} h` : `${minutos} min`}
               </Typography>
-              <Typography sx={{ fontSize: 11, color: '#7C3AED', fontWeight: 600, mt: 0.25 }}>
+              <Typography sx={{ fontSize: 11, color: VAR.cat[3], fontWeight: 600, mt: 0.25 }}>
                 Tiempo dedicado
               </Typography>
             </Box>
@@ -217,7 +218,7 @@ export default function CRMInteracciones() {
               return (
                 <Box key={i.id} sx={{
                   display: 'flex', gap: 1.75, p: 1.75, mb: 1.25, borderRadius: 1.5,
-                  border: `1px solid ${BORDE}`, bgcolor: '#F9FAFB',
+                  border: `1px solid ${BORDE}`, bgcolor: VAR.fondoSutil,
                 }}>
                   <Box sx={{
                     width: 36, height: 36, borderRadius: '10px', flexShrink: 0,
@@ -250,7 +251,7 @@ export default function CRMInteracciones() {
                     <Box sx={{ display: 'flex', gap: 1, mt: 0.75, flexWrap: 'wrap' }}>
                       {i.resultado && (
                         <Chip label={i.resultado} size="small" sx={{
-                          bgcolor: alpha('#059669', 0.12), color: '#059669',
+                          bgcolor: alpha('#059669', 0.12), color: VAR.exito,
                           fontSize: 10.5, height: 20,
                         }} />
                       )}

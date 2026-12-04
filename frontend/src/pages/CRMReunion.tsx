@@ -27,6 +27,7 @@ import { useAuthStore } from '@/store/authStore'
 import { mensajeDeError } from '@/utils/errorApi'
 import { GrabadorReunion, TextoVivo, type EstadoGrabador } from '@/utils/grabadorReunion'
 import { ChipEstadoReunion } from './CRMReuniones'
+import { VAR } from '@/config/marca'
 
 const COLOR_TIPO: Record<string, string> = { COMPROMISO: CRM_COLOR, ACUERDO: '#059669', RIESGO: '#B91C1C' }
 const TEXTO_TIPO: Record<string, string> = { COMPROMISO: 'Compromisos', ACUERDO: 'Acuerdos', RIESGO: 'Riesgos' }
@@ -162,7 +163,7 @@ function Captura({ r, recargar }: { r: ReunionDetalle; recargar: () => void }) {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
         {estadoG.grabando ? (
           <>
-            <FiberManualRecord sx={{ color: '#DC2626', animation: 'pulse 1.2s infinite',
+            <FiberManualRecord sx={{ color: VAR.peligro, animation: 'pulse 1.2s infinite',
               '@keyframes pulse': { '50%': { opacity: 0.3 } } }} />
             <Typography sx={{ fontSize: 22, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>
               {minutoTexto(estadoG.segundos)}

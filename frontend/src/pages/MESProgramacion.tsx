@@ -15,7 +15,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const MES_COLOR = COLOR_MODULO
 const MES_DARK = COLOR_MODULO
@@ -211,7 +211,7 @@ export default function MESProgramacion() {
     const enCurso = o.estado === 'EN_EJECUCION'
     return (
       <Paper elevation={0} className="hover-lift"
-        sx={{ p: 1.25, borderRadius: '10px', minWidth: 220, flexShrink: 0, bgcolor: '#FFFFFF',
+        sx={{ p: 1.25, borderRadius: '10px', minWidth: 220, flexShrink: 0, bgcolor: VAR.superficie,
           border: enCurso ? '2px solid #16A34A' : '1px solid #E5E7EB' }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" mb={0.5}>
           <Typography fontSize={12.5} fontWeight={800} color={MES_DARK}>{o.numero}</Typography>
@@ -221,7 +221,7 @@ export default function MESProgramacion() {
           {p?.nombre ?? `Producto #${o.producto_id}`}
         </Typography>
         <Stack direction="row" alignItems="center" gap={0.5} my={0.5}>
-          <ScheduleIcon sx={{ fontSize: 13, color: '#94A3B8' }} />
+          <ScheduleIcon sx={{ fontSize: 13, color: VAR.textoTerciario }} />
           <Typography fontSize={11} color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
             {fmtFecha(o.fecha_inicio_plan)}–{fmtHora(o.fecha_fin_plan)}
           </Typography>
@@ -266,7 +266,7 @@ export default function MESProgramacion() {
           {KPIS.map(k => (
             <Grid key={k.label} size={{ xs: 6, sm: 3 }}>
               <Paper elevation={0} className="hover-lift"
-                sx={{ p: 1.5, borderRadius: '12px', border: '1px solid #E5E7EB', bgcolor: '#FFFFFF',
+                sx={{ p: 1.5, borderRadius: '12px', border: '1px solid #E5E7EB', bgcolor: VAR.superficie,
                   display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Box sx={{ width: 40, height: 40, borderRadius: '10px', display: 'grid', placeItems: 'center',
                   color: k.color, bgcolor: alpha(k.color, 0.12) }}>
@@ -286,7 +286,7 @@ export default function MESProgramacion() {
         </Grid>
 
         {/* ── Cola de programación ── */}
-        <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', mb: 2.5, overflow: 'hidden' }}>
+        <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', mb: 2.5, overflow: 'hidden' }}>
           <Box sx={{ px: 2, pt: 1.75, pb: 1.25, borderBottom: '1px solid #F1F5F9' }}>
             <Typography fontWeight={800} fontSize={14.5} color={MES_DARK}>Cola de programación</Typography>
             <Typography fontSize={11.5} color="text.secondary">
@@ -331,7 +331,7 @@ export default function MESProgramacion() {
                           </Tooltip>
                           {o.estado === 'PLANEADA' && (
                             <Tooltip title="Liberar a producción">
-                              <IconButton size="small" onClick={() => setLiberar(o)} sx={{ color: '#2563EB' }}>
+                              <IconButton size="small" onClick={() => setLiberar(o)} sx={{ color: VAR.informacion }}>
                                 <RocketLaunch sx={{ fontSize: 17 }} />
                               </IconButton>
                             </Tooltip>
@@ -354,7 +354,7 @@ export default function MESProgramacion() {
         </Paper>
 
         {/* ── Tablero por línea ── */}
-        <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflow: 'hidden' }}>
+        <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflow: 'hidden' }}>
           <Box sx={{ px: 2, pt: 1.75, pb: 1.25, borderBottom: '1px solid #F1F5F9' }}>
             <Typography fontWeight={800} fontSize={14.5} color={MES_DARK}>Tablero por línea</Typography>
             <Typography fontSize={11.5} color="text.secondary">
@@ -373,7 +373,7 @@ export default function MESProgramacion() {
               {lineas.map(l => {
                 const items = porLinea.get(l.id) ?? []
                 return (
-                  <Box key={l.id} sx={{ border: '1px solid #E5E7EB', borderRadius: '12px', p: 1.5, bgcolor: '#F8FAFC' }}>
+                  <Box key={l.id} sx={{ border: '1px solid #E5E7EB', borderRadius: '12px', p: 1.5, bgcolor: VAR.fondoSutil }}>
                     <Stack direction="row" alignItems="center" gap={1} mb={items.length ? 1 : 0} flexWrap="wrap">
                       <Typography fontWeight={800} fontSize={13} color={MES_DARK}>
                         {l.codigo} — {l.nombre}
@@ -401,9 +401,9 @@ export default function MESProgramacion() {
 
             {/* Sin línea o sin fechas */}
             {sinUbicar.length > 0 && (
-              <Box sx={{ mt: 2, border: '1px dashed #F59E0B', borderRadius: '12px', p: 1.5, bgcolor: '#FFFBEB' }}>
+              <Box sx={{ mt: 2, border: '1px dashed #F59E0B', borderRadius: '12px', p: 1.5, bgcolor: VAR.alertaSuave }}>
                 <Stack direction="row" alignItems="center" gap={0.75} mb={1}>
-                  <WarningAmber sx={{ fontSize: 18, color: '#D97706' }} />
+                  <WarningAmber sx={{ fontSize: 18, color: VAR.alerta }} />
                   <Typography fontWeight={800} fontSize={13} color="#92400E">
                     Sin línea o sin fechas ({sinUbicar.length})
                   </Typography>
@@ -413,7 +413,7 @@ export default function MESProgramacion() {
                     const p = producto(o.producto_id)
                     return (
                       <Paper key={o.id} elevation={0}
-                        sx={{ p: 1.25, borderRadius: '10px', minWidth: 210, flexShrink: 0, bgcolor: '#FFFFFF', border: '1px solid #FDE68A' }}>
+                        sx={{ p: 1.25, borderRadius: '10px', minWidth: 210, flexShrink: 0, bgcolor: VAR.superficie, border: '1px solid #FDE68A' }}>
                         <Stack direction="row" justifyContent="space-between" alignItems="center" mb={0.5}>
                           <Typography fontSize={12.5} fontWeight={800} color={MES_DARK}>{o.numero}</Typography>
                           <ChipPrioridad p={o.prioridad} />
@@ -448,7 +448,7 @@ export default function MESProgramacion() {
             {programar && (
               <Grid container spacing={2} sx={{ pt: 0.5 }}>
                 <Grid size={{ xs: 12 }}>
-                  <Paper elevation={0} sx={{ p: 1.5, borderRadius: '10px', bgcolor: '#F8FAFC', border: '1px solid #E5E7EB' }}>
+                  <Paper elevation={0} sx={{ p: 1.5, borderRadius: '10px', bgcolor: VAR.fondoSutil, border: '1px solid #E5E7EB' }}>
                     <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
                       <Box>
                         <Typography fontSize={13.5} fontWeight={800} color={MES_DARK}>{programar.numero}</Typography>

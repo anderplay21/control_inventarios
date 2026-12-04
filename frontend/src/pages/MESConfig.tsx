@@ -15,7 +15,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import AccountTreeIcon from '@mui/icons-material/AccountTree'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import { AccionesMaestro, type CampoMaestro } from '@/components/mes/AccionesMaestro'
@@ -78,8 +78,8 @@ const enumChip = (valor: string, color: string, label?: string) => (
 
 const activoChip = (activo?: boolean) =>
   activo === false
-    ? <Chip size="small" label="Inactivo" sx={{ fontWeight: 700, fontSize: 10, color: '#DC2626', bgcolor: '#FEF2F2' }} />
-    : <Chip size="small" label="Activo" sx={{ fontWeight: 700, fontSize: 10, color: '#16A34A', bgcolor: '#F0FDF4' }} />
+    ? <Chip size="small" label="Inactivo" sx={{ fontWeight: 700, fontSize: 10, color: VAR.peligro, bgcolor: VAR.peligroSuave }} />
+    : <Chip size="small" label="Activo" sx={{ fontWeight: 700, fontSize: 10, color: VAR.exito, bgcolor: VAR.exitoSuave }} />
 
 const num = (v?: number | null) => (v == null ? '—' : v.toLocaleString('es-CO'))
 
@@ -87,7 +87,7 @@ function TablaEncabezado({ columnas }: { columnas: string[] }) {
   return (
     <TableHead>
       <TableRow>
-        {columnas.map(c => <TableCell key={c} sx={{ whiteSpace: 'nowrap', fontWeight: 700, fontSize: 11.5, color: '#64748B' }}>{c}</TableCell>)}
+        {columnas.map(c => <TableCell key={c} sx={{ whiteSpace: 'nowrap', fontWeight: 700, fontSize: 11.5, color: VAR.textoSecundario }}>{c}</TableCell>)}
       </TableRow>
     </TableHead>
   )
@@ -780,7 +780,7 @@ function TabProductos() {
                 <TableCell>
                   {p.requiere_lote
                     ? <Chip size="small" label="Con lote" sx={{ fontWeight: 700, fontSize: 10, color: MES_DARK, bgcolor: alpha(MES_COLOR, 0.12) }} />
-                    : <Chip size="small" label="Sin lote" sx={{ fontWeight: 700, fontSize: 10, color: '#64748B', bgcolor: '#F1F5F9' }} />}
+                    : <Chip size="small" label="Sin lote" sx={{ fontWeight: 700, fontSize: 10, color: VAR.textoSecundario, bgcolor: VAR.fondoSutil }} />}
                 </TableCell>
                 <TableCell>{activoChip(p.activo)}</TableCell>
                 <TableCell align="right">
@@ -1072,7 +1072,7 @@ function TabOperaciones() {
                 <TableCell>{o.tiempo_std_min != null ? `${num(o.tiempo_std_min)} min` : '—'}</TableCell>
                 <TableCell>
                   {o.requiere_inspeccion
-                    ? <Chip size="small" label="Exige" sx={{ height: 18, fontSize: 10, fontWeight: 700, color: '#D97706', bgcolor: '#FFFBEB' }} />
+                    ? <Chip size="small" label="Exige" sx={{ height: 18, fontSize: 10, fontWeight: 700, color: VAR.alerta, bgcolor: VAR.alertaSuave }} />
                     : '—'}
                 </TableCell>
                 <TableCell>{activoChip(o.activo)}</TableCell>
@@ -1125,11 +1125,11 @@ export default function MESConfig() {
         </Stack>
 
         {/* Tabs */}
-        <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', mb: 2 }}>
+        <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', mb: 2 }}>
           <Tabs value={tab} onChange={(_e, v: number) => setTab(v)} variant="scrollable" scrollButtons="auto"
             sx={{
               px: 1,
-              '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, fontSize: 13, minHeight: 48, color: '#64748B' },
+              '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, fontSize: 13, minHeight: 48, color: VAR.textoSecundario },
               '& .Mui-selected': { color: `${MES_DARK} !important` },
               '& .MuiTabs-indicator': { bgcolor: MES_COLOR, height: 3, borderRadius: 1.5 },
             }}>

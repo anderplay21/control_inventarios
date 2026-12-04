@@ -24,12 +24,13 @@ import type { CampoEntidad } from '@/components/datos/FormularioEntidad'
 import {
   BORDE, CRM_COLOR, Encabezados, Estado, Panel, legible, num, pesos,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const INFO_ESTADO: Record<string, { color: string; icono: JSX.Element | null }> = {
   CALIENTE:   { color: CRM_COLOR, icono: <Whatshot sx={{ fontSize: 16, color: CRM_COLOR }} /> },
-  TIBIO:      { color: '#F59E0B', icono: <Thermostat sx={{ fontSize: 16, color: '#F59E0B' }} /> },
+  TIBIO:      { color: '#F59E0B', icono: <Thermostat sx={{ fontSize: 16, color: VAR.alerta }} /> },
   FRIO:       { color: '#0EA5E9', icono: <AcUnit sx={{ fontSize: 16, color: '#0EA5E9' }} /> },
-  CONVERTIDO: { color: '#059669', icono: <TrendingUp sx={{ fontSize: 16, color: '#059669' }} /> },
+  CONVERTIDO: { color: '#059669', icono: <TrendingUp sx={{ fontSize: 16, color: VAR.exito }} /> },
   DESCARTADO: { color: '#6B7280', icono: null },
 }
 const ESTADOS = ['Todos', 'CALIENTE', 'TIBIO', 'FRIO', 'CONVERTIDO', 'DESCARTADO']
@@ -265,9 +266,9 @@ export default function CRMLeads() {
                       <tr key={l.id} style={{ borderBottom: `1px solid ${BORDE}` }}>
                         <td style={{ padding: '10px 14px', fontSize: 11.5, color: CRM_COLOR, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{l.codigo}</td>
                         <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>{l.empresa}</td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{l.contacto || '—'}</td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{l.industria || '—'}</td>
-                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{l.fuente || '—'}</td>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{l.contacto || '—'}</td>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{l.industria || '—'}</td>
+                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{l.fuente || '—'}</td>
                         <td style={{ padding: '10px 14px' }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                             {info.icono}
@@ -281,7 +282,7 @@ export default function CRMLeads() {
                         <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 700, color: CRM_COLOR, whiteSpace: 'nowrap' }}>
                           {pesos(l.potencial)}
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>
                           {nombreEjecutivo(l.ejecutivo_id)}
                         </td>
                         <td style={{ padding: '4px 8px' }}>

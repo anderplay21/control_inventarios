@@ -13,7 +13,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const MES_COLOR = COLOR_MODULO
 const MES_DARK = COLOR_MODULO
 
@@ -195,7 +195,7 @@ export default function MESInventario() {
               <MenuItem value="">Todas las celdas</MenuItem>
               {celdas.map(c => <MenuItem key={c.id} value={String(c.id)}>{c.codigo} — {c.nombre}</MenuItem>)}
             </TextField>
-            <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
+            <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead><TableRow>{['Fecha', 'Orden', 'Celda', 'Producto', 'Tipo', 'Cantidad', 'Observaciones'].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead>
                 <TableBody>
@@ -227,7 +227,7 @@ export default function MESInventario() {
               <MenuItem value="">Todas las órdenes</MenuItem>
               {ordenes.map(o => <MenuItem key={o.id} value={String(o.id)}>{o.numero}</MenuItem>)}
             </TextField>
-            <Paper elevation={0} sx={{ bgcolor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
+            <Paper elevation={0} sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: '14px', overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead><TableRow>{['Fecha', 'Orden', 'Insumo', 'Plan', 'Real', 'Cumplimiento', 'Operario'].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead>
                 <TableBody>

@@ -24,6 +24,7 @@ import {
   BORDE, CRM_COLOR, COLOR_ETAPA, Estado, Panel,
   legible, num, pesos,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const ETAPAS_EMBUDO = [
   'IDENTIFICACION', 'CALIFICACION', 'PROPUESTA', 'NEGOCIACION', 'CIERRE_GANADO',
@@ -231,7 +232,7 @@ export default function CRMDashboard() {
                     const col = COLOR_ETAPA[o.estado] || CRM_COLOR
                     return (
                       <Box key={o.id} sx={{
-                        mb: 1.5, p: 1.5, bgcolor: '#F8FAFC', borderRadius: 1.5,
+                        mb: 1.5, p: 1.5, bgcolor: VAR.fondoSutil, borderRadius: 1.5,
                         border: `1px solid ${BORDE}`,
                       }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, gap: 1 }}>

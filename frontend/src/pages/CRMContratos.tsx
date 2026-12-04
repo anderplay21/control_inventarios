@@ -28,6 +28,7 @@ import {
   BORDE, CRM_COLOR, Encabezados, Estado, Panel,
   fecha, legible, num, pesos,
 } from '@/components/crm/comunes'
+import { VAR } from '@/config/marca'
 
 const COLOR_ESTADO: Record<string, string> = {
   ACTIVO: '#059669', BORRADOR: '#94A3B8', VENCIDO: '#EF4444',
@@ -200,27 +201,27 @@ export default function CRMContratos() {
                         <tr key={c.id} style={{ borderBottom: `1px solid ${BORDE}` }}>
                           <td style={{ padding: '10px 14px', fontSize: 11.5, color: CRM_COLOR, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{c.codigo}</td>
                           <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>{nombreCliente(c.cliente_id)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280' }}>{c.nombre}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario }}>{c.nombre}</td>
                           <td style={{ padding: '10px 14px' }}>
                             <Chip label={legible(c.estado)} size="small" sx={{
                               bgcolor: alpha(col, 0.15), color: col,
                               fontSize: 9.5, fontWeight: 700,
                             }} />
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{fecha(c.fecha_inicio)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{fecha(c.fecha_inicio)}</td>
                           <td style={{ padding: '10px 14px', fontSize: 11.5, whiteSpace: 'nowrap',
                                        color: dias != null && dias >= 0 && dias <= 90 ? '#F59E0B' : '#6B7280',
                                        fontWeight: dias != null && dias >= 0 && dias <= 90 ? 700 : 400 }}>
                             {fecha(c.fecha_fin)}
                           </td>
                           <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 700, color: CRM_COLOR, whiteSpace: 'nowrap' }}>{pesos(c.valor_mensual)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{pesos(c.valor_total)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{pesos(c.valor_total)}</td>
                           <td style={{ padding: '10px 14px' }}>
                             {c.auto_renovacion ? (
                               <Chip icon={<Autorenew sx={{ fontSize: 13 }} />} label="Automática"
                                 size="small" sx={{
-                                  bgcolor: alpha('#059669', 0.12), color: '#059669',
-                                  fontSize: 9.5, '& .MuiChip-icon': { color: '#059669' },
+                                  bgcolor: alpha('#059669', 0.12), color: VAR.exito,
+                                  fontSize: 9.5, '& .MuiChip-icon': { color: VAR.exito },
                                 }} />
                             ) : (
                               <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>
@@ -228,7 +229,7 @@ export default function CRMContratos() {
                               </Typography>
                             )}
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{nombreEjecutivo(c.ejecutivo_id)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{nombreEjecutivo(c.ejecutivo_id)}</td>
                           <td style={{ padding: '4px 8px' }}>
                             <crud.Acciones registro={c} />
                           </td>
@@ -369,7 +370,7 @@ function IndicadoresDelContrato({ id }: { id: number }) {
                     <Box sx={{ height: '100%', width: `${avance}%`, bgcolor: col, borderRadius: 3 }} />
                   </Box>
                   {!cumple && s.penalizacion && (
-                    <Typography sx={{ fontSize: 11, color: '#B91C1C', mt: 1 }}>
+                    <Typography sx={{ fontSize: 11, color: VAR.peligroTexto, mt: 1 }}>
                       Penalización pactada: {s.penalizacion}
                     </Typography>
                   )}
