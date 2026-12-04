@@ -45,7 +45,7 @@ import { listaDe } from '@/utils/listaApi'
 import { MapaSeguimiento } from '@/components/mapa/MapaSeguimiento'
 import { avanceSobreRuta, retrasoMinutos, duracionLegible } from '@/utils/geo'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const TMS_COLOR = COLOR_MODULO
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -218,9 +218,9 @@ function paradaConfig(estado: EstadoParada) {
     case 'PENDIENTE':
       return { color: '#6b7280', icon: <RadioButtonUnchecked sx={{ fontSize: 18 }} /> }
     case 'EN_CURSO':
-      return { color: '#d97706', icon: <FiberManualRecord sx={{ fontSize: 18, color: '#d97706' }} /> }
+      return { color: '#d97706', icon: <FiberManualRecord sx={{ fontSize: 18, color: VAR.alerta }} /> }
     case 'COMPLETADA':
-      return { color: '#16a34a', icon: <CheckCircle sx={{ fontSize: 18, color: '#16a34a' }} /> }
+      return { color: '#16a34a', icon: <CheckCircle sx={{ fontSize: 18, color: VAR.exito }} /> }
   }
 }
 
@@ -279,18 +279,18 @@ function TripCard({ viaje, selected, onClick }: { viaje: ViajeTracking; selected
       </Stack>
 
       <Stack direction="row" alignItems="center" spacing={0.5} mb={0.4}>
-        <PersonPin sx={{ fontSize: 13, color: '#64748B' }} />
+        <PersonPin sx={{ fontSize: 13, color: VAR.textoSecundario }} />
         <Typography variant="caption" sx={{ color: '#334155', fontSize: 11 }}>
           {viaje.conductor}
         </Typography>
       </Stack>
 
       <Stack direction="row" alignItems="center" spacing={0.5} mb={0.8}>
-        <Typography variant="caption" sx={{ color: '#1E293B', fontWeight: 600, fontSize: 12 }}>
+        <Typography variant="caption" sx={{ color: VAR.textoPrincipal, fontWeight: 600, fontSize: 12 }}>
           {viaje.origen}
         </Typography>
-        <ArrowForward sx={{ fontSize: 12, color: '#64748B' }} />
-        <Typography variant="caption" sx={{ color: '#1E293B', fontWeight: 600, fontSize: 12 }}>
+        <ArrowForward sx={{ fontSize: 12, color: VAR.textoSecundario }} />
+        <Typography variant="caption" sx={{ color: VAR.textoPrincipal, fontWeight: 600, fontSize: 12 }}>
           {viaje.destino}
         </Typography>
       </Stack>
@@ -302,7 +302,7 @@ function TripCard({ viaje, selected, onClick }: { viaje: ViajeTracking; selected
               viajes en la lista— así que esto es lo que DEBERÍA llevar según el
               reloj, no lo que lleva. El avance real, medido sobre el mapa, está
               en el detalle. */}
-          <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>
+          <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>
             Previsto por horario
           </Typography>
           <Typography variant="caption" sx={{ color: '#334155', fontWeight: 700, fontSize: 10 }}>
@@ -322,9 +322,9 @@ function TripCard({ viaje, selected, onClick }: { viaje: ViajeTracking; selected
       </Box>
 
       <Stack direction="row" alignItems="center" spacing={0.5}>
-        <Schedule sx={{ fontSize: 12, color: '#64748B' }} />
-        <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>
-          ETA: <strong style={{ color: '#1E293B' }}>{viaje.etaEstimada}</strong>
+        <Schedule sx={{ fontSize: 12, color: VAR.textoSecundario }} />
+        <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>
+          ETA: <strong style={{ color: VAR.textoPrincipal }}>{viaje.etaEstimada}</strong>
         </Typography>
       </Stack>
     </Box>
@@ -341,14 +341,14 @@ function EmptyDetail() {
         justifyContent: 'center',
         height: '100%',
         gap: 2,
-        color: '#64748B',
+        color: VAR.textoSecundario,
       }}
     >
       <MapIcon sx={{ fontSize: 72, color: alpha(TMS_COLOR, 0.25) }} />
-      <Typography variant="h6" sx={{ color: '#1E293B', fontWeight: 500 }}>
+      <Typography variant="h6" sx={{ color: VAR.textoPrincipal, fontWeight: 500 }}>
         Selecciona un viaje para ver el tracking
       </Typography>
-      <Typography variant="body2" sx={{ color: '#64748B', textAlign: 'center', maxWidth: 300 }}>
+      <Typography variant="body2" sx={{ color: VAR.textoSecundario, textAlign: 'center', maxWidth: 300 }}>
         Haz clic en cualquier viaje de la lista para visualizar su posición actual, eventos y paradas programadas.
       </Typography>
     </Box>
@@ -456,11 +456,11 @@ function MapaDelViaje({ viaje, eventos, paradas, entregaPrevista }: {
 
       <Stack direction="row" alignItems="center" justifyContent="space-between"
              sx={{ mt: 1.5 }}>
-        <Typography sx={{ color: '#94A3B8', fontSize: 11 }}>
+        <Typography sx={{ color: VAR.textoTerciario, fontSize: 11 }}>
           Avance medido sobre la distancia entre origen y destino, desde la
           última posición reportada.
         </Typography>
-        <Typography sx={{ color: '#94A3B8', fontSize: 11 }}>
+        <Typography sx={{ color: VAR.textoTerciario, fontSize: 11 }}>
           {viaje.ultimaActualizacion}
         </Typography>
       </Stack>
@@ -471,7 +471,7 @@ function MapaDelViaje({ viaje, eventos, paradas, entregaPrevista }: {
 function EventTimeline({ eventos }: { eventos: EventoTracking[] }) {
   return (
     <Box>
-      <Typography variant="subtitle2" sx={{ color: '#1E293B', fontWeight: 700, mb: 1.5, fontSize: 13 }}>
+      <Typography variant="subtitle2" sx={{ color: VAR.textoPrincipal, fontWeight: 700, mb: 1.5, fontSize: 13 }}>
         Línea de Eventos
       </Typography>
       <Stack spacing={0}>
@@ -505,14 +505,14 @@ function EventTimeline({ eventos }: { eventos: EventoTracking[] }) {
                       fontSize: 9, height: 18, border: `1px solid ${alpha(cfg.color, 0.3)}`,
                     }}
                   />
-                  <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>
+                  <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>
                     {ev.timestamp}
                   </Typography>
                 </Stack>
                 <Typography variant="body2" sx={{ color: '#334155', fontSize: 12, mt: 0.3, lineHeight: 1.4 }}>
                   {ev.descripcion}
                 </Typography>
-                <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>
+                <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>
                   {ev.lat.toFixed(4)}, {ev.lng.toFixed(4)}
                 </Typography>
               </Box>
@@ -527,7 +527,7 @@ function EventTimeline({ eventos }: { eventos: EventoTracking[] }) {
 function TripStops({ paradas }: { paradas: Parada[] }) {
   return (
     <Box>
-      <Typography variant="subtitle2" sx={{ color: '#1E293B', fontWeight: 700, mb: 1.5, fontSize: 13 }}>
+      <Typography variant="subtitle2" sx={{ color: VAR.textoPrincipal, fontWeight: 700, mb: 1.5, fontSize: 13 }}>
         Paradas del Viaje
       </Typography>
       <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
@@ -539,7 +539,7 @@ function TripStops({ paradas }: { paradas: Parada[] }) {
               sx={{
                 flex: '1 1 140px',
                 minWidth: 130,
-                bgcolor: '#F8FAFC',
+                bgcolor: VAR.fondoSutil,
                 border: '1px solid',
                 borderColor: alpha(cfg.color, 0.3),
                 borderRadius: 2,
@@ -548,7 +548,7 @@ function TripStops({ paradas }: { paradas: Parada[] }) {
             >
               <Stack direction="row" alignItems="center" spacing={0.8} mb={0.5}>
                 <Box sx={{ color: cfg.color, lineHeight: 1 }}>{cfg.icon}</Box>
-                <Typography variant="caption" sx={{ color: '#1E293B', fontWeight: 700, fontSize: 12 }}>
+                <Typography variant="caption" sx={{ color: VAR.textoPrincipal, fontWeight: 700, fontSize: 12 }}>
                   {p.ciudad}
                 </Typography>
               </Stack>
@@ -560,7 +560,7 @@ function TripStops({ paradas }: { paradas: Parada[] }) {
                   fontWeight: 600, fontSize: 9, height: 18, mb: 0.8,
                 }}
               />
-              <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10, display: 'block' }}>
                 Est.: {p.horaEstimada}
               </Typography>
               {p.horaReal && (
@@ -645,17 +645,17 @@ function TripDetail({ viaje, viajeId, entregaPrevista }: {
               </Box>
             </Stack>
             <Stack direction="row" alignItems="center" spacing={1}>
-              <Typography variant="h6" sx={{ color: '#1E293B', fontWeight: 700 }}>
+              <Typography variant="h6" sx={{ color: VAR.textoPrincipal, fontWeight: 700 }}>
                 {viaje.origen}
               </Typography>
               <ArrowForward sx={{ color: TMS_COLOR }} />
-              <Typography variant="h6" sx={{ color: '#1E293B', fontWeight: 700 }}>
+              <Typography variant="h6" sx={{ color: VAR.textoPrincipal, fontWeight: 700 }}>
                 {viaje.destino}
               </Typography>
             </Stack>
           </Box>
           <Box sx={{ textAlign: 'right' }}>
-            <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>Última actualización</Typography>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>Última actualización</Typography>
             <Typography variant="body2" sx={{ color: '#334155', fontSize: 12 }}>{conDatos.ultimaActualizacion}</Typography>
           </Box>
         </Stack>
@@ -667,10 +667,10 @@ function TripDetail({ viaje, viajeId, entregaPrevista }: {
             { icon: <Schedule sx={{ fontSize: 14 }} />, label: 'ETA', value: viaje.etaEstimada },
           ].map((item, i) => (
             <Stack key={i} direction="row" alignItems="center" spacing={0.5}
-              sx={{ bgcolor: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: 1.5, px: 1.5, py: 0.8 }}>
-              <Box sx={{ color: '#64748B' }}>{item.icon}</Box>
-              <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>{item.label}:</Typography>
-              <Typography variant="caption" sx={{ color: '#1E293B', fontWeight: 600, fontSize: 11 }}>{item.value}</Typography>
+              sx={{ bgcolor: VAR.fondoSutil, border: '1px solid #E5E7EB', borderRadius: 1.5, px: 1.5, py: 0.8 }}>
+              <Box sx={{ color: VAR.textoSecundario }}>{item.icon}</Box>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>{item.label}:</Typography>
+              <Typography variant="caption" sx={{ color: VAR.textoPrincipal, fontWeight: 600, fontSize: 11 }}>{item.value}</Typography>
             </Stack>
           ))}
         </Stack>
@@ -679,7 +679,7 @@ function TripDetail({ viaje, viajeId, entregaPrevista }: {
       <MapaDelViaje viaje={conDatos} eventos={eventos} paradas={paradas}
                     entregaPrevista={entregaPrevista} />
       <EventTimeline eventos={linea} />
-      <Divider sx={{ borderColor: '#E5E7EB' }} />
+      <Divider sx={{ borderColor: VAR.divisor }} />
       <TripStops paradas={listaParadas} />
     </Stack>
   )
@@ -739,7 +739,7 @@ export default function TMSTracking() {
     <Layout>
       <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', bgcolor: '#F0F2F5', p: 0 }}>
         {/* Page Header */}
-        <Box sx={{ px: 3, pt: 2.5, pb: 1.5, borderBottom: '1px solid', borderColor: '#E5E7EB' }}>
+        <Box sx={{ px: 3, pt: 2.5, pb: 1.5, borderBottom: '1px solid', borderColor: VAR.divisor }}>
           <Stack direction="row" alignItems="center" spacing={1.5} mb={0.3}>
             <Box
               sx={{
@@ -750,10 +750,10 @@ export default function TMSTracking() {
               <Route sx={{ color: TMS_COLOR, fontSize: 20 }} />
             </Box>
             <Box>
-              <Typography variant="h6" sx={{ color: '#1E293B', fontWeight: 700, lineHeight: 1.2 }}>
+              <Typography variant="h6" sx={{ color: VAR.textoPrincipal, fontWeight: 700, lineHeight: 1.2 }}>
                 Tracking en Tiempo Real
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
                 {viajes.length} viajes en tránsito · TMS — Módulo de Seguimiento
               </Typography>
             </Box>
@@ -769,13 +769,13 @@ export default function TMSTracking() {
               minWidth: 280,
               maxWidth: 400,
               borderRight: '1px solid',
-              borderColor: '#E5E7EB',
+              borderColor: VAR.divisor,
               display: 'flex',
               flexDirection: 'column',
               bgcolor: 'background.paper',
             }}
           >
-            <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: '#E5E7EB' }}>
+            <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: VAR.divisor }}>
               <TextField
                 fullWidth
                 size="small"
@@ -785,7 +785,7 @@ export default function TMSTracking() {
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
-                      <Search sx={{ fontSize: 16, color: '#64748B' }} />
+                      <Search sx={{ fontSize: 16, color: VAR.textoSecundario }} />
                     </InputAdornment>
                   ),
                   sx: {
@@ -800,11 +800,11 @@ export default function TMSTracking() {
             <Box sx={{ flex: 1, overflowY: 'auto', p: 1.5 }}>
               <Stack spacing={1}>
                 {isLoading ? (
-                  <Typography variant="body2" sx={{ color: '#64748B', textAlign: 'center', mt: 4 }}>
+                  <Typography variant="body2" sx={{ color: VAR.textoSecundario, textAlign: 'center', mt: 4 }}>
                     Cargando viajes…
                   </Typography>
                 ) : filtered.length === 0 ? (
-                  <Typography variant="body2" sx={{ color: '#64748B', textAlign: 'center', mt: 4 }}>
+                  <Typography variant="body2" sx={{ color: VAR.textoSecundario, textAlign: 'center', mt: 4 }}>
                     {search
                       ? 'No se encontraron viajes con ese criterio'
                       : 'Ningún viaje en tránsito en este momento'}

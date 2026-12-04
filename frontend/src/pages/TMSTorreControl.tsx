@@ -28,7 +28,7 @@ import { Layout } from '@/components/layout/Layout';
 import { apiClient as api } from '@/api/client';
 import { listaDe } from '@/utils/listaApi';
 
-import { COLOR_MODULO } from '@/config/marca';
+import { COLOR_MODULO, VAR } from '@/config/marca';
 // ─── Interfaces ────────────────────────────────────────────────────────────────
 
 interface VehiculoEnRuta {
@@ -329,7 +329,7 @@ export default function TMSTorreControl() {
             <Typography variant="h5" sx={{ color: '#F1F5F9', fontWeight: 700, letterSpacing: 0.5 }}>
               Torre de Control TMS
             </Typography>
-            <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+            <Typography variant="caption" sx={{ color: VAR.textoTerciario }}>
               Monitoreo ejecutivo en tiempo real — la compañía
             </Typography>
           </Box>
@@ -385,7 +385,7 @@ export default function TMSTorreControl() {
               >
                 Mapa Operacional
               </Typography>
-              <Typography sx={{ color: '#475569', fontSize: 11 }}>
+              <Typography sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
                 Última actualización: {timestamp}
               </Typography>
             </Box>
@@ -393,7 +393,7 @@ export default function TMSTorreControl() {
               size="small"
               variant="outlined"
               sx={{
-                color: '#94A3B8',
+                color: VAR.textoTerciario,
                 borderColor: '#334155',
                 fontSize: 11,
                 py: 0.3,
@@ -419,7 +419,7 @@ export default function TMSTorreControl() {
               >
                 <Typography
                   sx={{
-                    color: '#64748B',
+                    color: VAR.textoSecundario,
                     fontSize: 10,
                     fontWeight: 700,
                     letterSpacing: 1.5,
@@ -473,7 +473,7 @@ export default function TMSTorreControl() {
                       </Typography>
                       <Typography
                         noWrap
-                        sx={{ color: '#475569', fontSize: 10 }}
+                        sx={{ color: VAR.textoSecundario, fontSize: 10 }}
                       >
                         {v.origen} → {v.destino}
                       </Typography>
@@ -506,7 +506,7 @@ export default function TMSTorreControl() {
               >
                 <Typography
                   sx={{
-                    color: '#64748B',
+                    color: VAR.textoSecundario,
                     fontSize: 10,
                     fontWeight: 700,
                     letterSpacing: 1.5,
@@ -526,7 +526,7 @@ export default function TMSTorreControl() {
                       }}
                     >
                       <Typography
-                        sx={{ color: '#94A3B8', fontSize: 10, width: 76, flexShrink: 0 }}
+                        sx={{ color: VAR.textoTerciario, fontSize: 10, width: 76, flexShrink: 0 }}
                       >
                         {v.origen}
                       </Typography>
@@ -554,13 +554,13 @@ export default function TMSTorreControl() {
                         />
                       </Box>
                       <Typography
-                        sx={{ color: '#94A3B8', fontSize: 10, width: 76, flexShrink: 0, textAlign: 'right' }}
+                        sx={{ color: VAR.textoTerciario, fontSize: 10, width: 76, flexShrink: 0, textAlign: 'right' }}
                       >
                         {v.destino}
                       </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.3 }}>
-                      <Typography sx={{ color: '#475569', fontSize: 9 }}>
+                      <Typography sx={{ color: VAR.textoSecundario, fontSize: 9 }}>
                         {v.porcentaje}% completado
                       </Typography>
                     </Box>
@@ -587,7 +587,7 @@ export default function TMSTorreControl() {
               <Box sx={{ height: '100%', p: 2, overflowY: 'auto' }}>
                 <Typography
                   sx={{
-                    color: '#64748B',
+                    color: VAR.textoSecundario,
                     fontSize: 10,
                     fontWeight: 700,
                     letterSpacing: 1.5,
@@ -622,12 +622,12 @@ export default function TMSTorreControl() {
                           color={getPrioridadColor(a.prioridad) as 'error' | 'warning' | 'default'}
                           sx={{ height: 16, fontSize: 9, fontWeight: 700 }}
                         />
-                        <Typography sx={{ color: '#475569', fontSize: 9 }}>{a.hora}</Typography>
+                        <Typography sx={{ color: VAR.textoSecundario, fontSize: 9 }}>{a.hora}</Typography>
                       </Box>
                       <Typography sx={{ color: '#CBD5E1', fontSize: 11, lineHeight: 1.3 }}>
                         {a.mensaje}
                       </Typography>
-                      <Typography sx={{ color: '#475569', fontSize: 10, mt: 0.3 }}>
+                      <Typography sx={{ color: VAR.textoSecundario, fontSize: 10, mt: 0.3 }}>
                         {a.viaje}
                       </Typography>
                     </Box>
@@ -653,7 +653,7 @@ export default function TMSTorreControl() {
               }}
             >
               <CardContent sx={{ p: 2.5 }}>
-                <Typography sx={{ color: '#64748B', fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
+                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
                   OTIF Rate
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
@@ -672,7 +672,7 @@ export default function TMSTorreControl() {
                     </Typography>
                   </Box>
                 </Box>
-                <Typography sx={{ color: '#475569', fontSize: 11, mt: 0.5 }}>
+                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, mt: 0.5 }}>
                   últimas 24h
                 </Typography>
                 <Sparkline data={sparklineData} color={TMS_COLOR} />
@@ -691,7 +691,7 @@ export default function TMSTorreControl() {
               }}
             >
               <CardContent sx={{ p: 2.5 }}>
-                <Typography sx={{ color: '#64748B', fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
+                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
                   Viajes en Tránsito
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
@@ -705,7 +705,7 @@ export default function TMSTorreControl() {
                     </Typography>
                   </Box>
                 </Box>
-                <Typography sx={{ color: '#475569', fontSize: 11, mt: 0.5 }}>
+                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, mt: 0.5 }}>
                   activos ahora
                 </Typography>
                 <Sparkline data={[15, 20, 18, 25, 22, 28, 24]} color='#38BDF8' />
@@ -724,7 +724,7 @@ export default function TMSTorreControl() {
               }}
             >
               <CardContent sx={{ p: 2.5 }}>
-                <Typography sx={{ color: '#64748B', fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
+                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
                   Cumplimiento On Time
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
@@ -735,7 +735,7 @@ export default function TMSTorreControl() {
                     <TrendingUpIcon sx={{ color: '#4ADE80', fontSize: 18 }} />
                   </Box>
                 </Box>
-                <Typography sx={{ color: '#475569', fontSize: 11, mt: 0.5 }}>
+                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, mt: 0.5 }}>
                   este mes
                 </Typography>
                 <Sparkline data={[20, 24, 22, 30, 28, 32, 30]} color='#4ADE80' />
@@ -754,7 +754,7 @@ export default function TMSTorreControl() {
               }}
             >
               <CardContent sx={{ p: 2.5 }}>
-                <Typography sx={{ color: '#64748B', fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
+                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 0.5 }}>
                   Costo del Día
                 </Typography>
                 <Typography sx={{ color: '#F1F5F9', fontSize: 30, fontWeight: 800, lineHeight: 1.1 }}>
@@ -768,7 +768,7 @@ export default function TMSTorreControl() {
                     {(kpi?.km_recorridos_mes ?? 0).toLocaleString('es-CO')} km este mes
                   </Typography>
                 </Box>
-                <Typography sx={{ color: '#475569', fontSize: 11 }}>
+                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
                   costo por kilómetro
                 </Typography>
                 <Sparkline data={sparklineCost} color='#F97316' />
@@ -804,7 +804,7 @@ export default function TMSTorreControl() {
                   borderBottom: '1px solid #3B1A1A',
                 }}
               >
-                <WarningAmberIcon sx={{ color: '#EF4444', fontSize: 18 }} />
+                <WarningAmberIcon sx={{ color: VAR.peligro, fontSize: 18 }} />
                 <Typography sx={{ color: '#FCA5A5', fontSize: 12, fontWeight: 700, letterSpacing: 0.5 }}>
                   Viajes Críticos
                 </Typography>
@@ -829,7 +829,7 @@ export default function TMSTorreControl() {
                         <TableCell
                           key={h}
                           sx={{
-                            color: '#475569',
+                            color: VAR.textoSecundario,
                             fontSize: 10,
                             fontWeight: 700,
                             letterSpacing: 0.5,
@@ -864,7 +864,7 @@ export default function TMSTorreControl() {
                           </Typography>
                         </TableCell>
                         <TableCell sx={{ px: 1.5, py: 1 }}>
-                          <Typography noWrap sx={{ color: '#94A3B8', fontSize: 10, maxWidth: 100 }}>
+                          <Typography noWrap sx={{ color: VAR.textoTerciario, fontSize: 10, maxWidth: 100 }}>
                             {vc.ruta}
                           </Typography>
                         </TableCell>
@@ -888,7 +888,7 @@ export default function TMSTorreControl() {
                           />
                         </TableCell>
                         <TableCell sx={{ px: 1.5, py: 1 }}>
-                          <Typography sx={{ color: '#EF4444', fontSize: 11, fontWeight: 700 }}>
+                          <Typography sx={{ color: VAR.peligro, fontSize: 11, fontWeight: 700 }}>
                             {vc.minutosRetraso} min
                           </Typography>
                         </TableCell>
@@ -925,7 +925,7 @@ export default function TMSTorreControl() {
                 <Typography sx={{ color: '#93C5FD', fontSize: 12, fontWeight: 700, letterSpacing: 0.5 }}>
                   Próximas Entregas
                 </Typography>
-                <Typography sx={{ color: '#475569', fontSize: 11, ml: 0.5 }}>
+                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, ml: 0.5 }}>
                   — próximas 4 horas
                 </Typography>
                 <Chip
@@ -990,7 +990,7 @@ export default function TMSTorreControl() {
                       <Typography noWrap sx={{ color: '#F1F5F9', fontSize: 12, fontWeight: 600 }}>
                         {pe.cliente}
                       </Typography>
-                      <Typography sx={{ color: '#475569', fontSize: 10 }}>
+                      <Typography sx={{ color: VAR.textoSecundario, fontSize: 10 }}>
                         {pe.ciudad} · {pe.viaje.replace('VJ-20240619-', 'VJ-')}
                       </Typography>
                     </Box>
@@ -1038,7 +1038,7 @@ export default function TMSTorreControl() {
                 <Typography sx={{ color: '#93C5FD', fontSize: 12, fontWeight: 700, letterSpacing: 0.5 }}>
                   Resumen Diario
                 </Typography>
-                <Typography sx={{ color: '#475569', fontSize: 11, ml: 0.5 }}>
+                <Typography sx={{ color: VAR.textoSecundario, fontSize: 11, ml: 0.5 }}>
                   — {new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
                 </Typography>
               </Box>
@@ -1080,7 +1080,7 @@ export default function TMSTorreControl() {
                         i < arr.length - 1 ? '1px solid #1F2937' : 'none',
                     }}
                   >
-                    <Typography sx={{ color: '#94A3B8', fontSize: 12 }}>
+                    <Typography sx={{ color: VAR.textoTerciario, fontSize: 12 }}>
                       {row.label}
                     </Typography>
                     <Typography

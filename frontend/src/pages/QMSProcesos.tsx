@@ -22,7 +22,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { qmsApi, nombreDeUsuario, type Proceso, type Procedimiento } from '@/api/qms'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const QMS_COLOR = COLOR_MODULO
 
 interface TabPanelProps { children?: React.ReactNode; index: number; value: number }
@@ -245,7 +245,7 @@ export default function QMSProcesos() {
                       <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar ${p.nombre}`} onClick={() => abrirProceso(p)}><Edit sx={{ fontSize: 15 }} /></IconButton></Tooltip>
                       <Tooltip title="Retirar del mapa"><IconButton size="small" aria-label={`Retirar ${p.nombre}`}
                         onClick={() => { if (window.confirm(`¿Retirar el proceso «${p.nombre}»?`)) borrarProceso.mutate(p.id) }}>
-                        <DeleteForever sx={{ fontSize: 15, color: '#DC2626' }} /></IconButton></Tooltip>
+                        <DeleteForever sx={{ fontSize: 15, color: VAR.peligro }} /></IconButton></Tooltip>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -278,7 +278,7 @@ export default function QMSProcesos() {
                       <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar ${p.nombre}`} onClick={() => abrirProc(p)}><Edit sx={{ fontSize: 15 }} /></IconButton></Tooltip>
                       <Tooltip title="Eliminar"><IconButton size="small" aria-label={`Eliminar ${p.nombre}`}
                         onClick={() => { if (window.confirm(`¿Eliminar el procedimiento «${p.nombre}»?`)) borrarProc.mutate(p.id) }}>
-                        <DeleteForever sx={{ fontSize: 15, color: '#DC2626' }} /></IconButton></Tooltip>
+                        <DeleteForever sx={{ fontSize: 15, color: VAR.peligro }} /></IconButton></Tooltip>
                     </TableCell>
                   </TableRow>
                 ))}

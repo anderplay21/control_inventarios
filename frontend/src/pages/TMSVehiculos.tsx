@@ -62,7 +62,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { CircularProgress } from '@mui/material'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const TMS_COLOR = COLOR_MODULO
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -237,7 +237,7 @@ function KPICard({ label, value, color, icon }: { label: string; value: number; 
             <Typography variant="h5" sx={{ color, fontWeight: 800, lineHeight: 1.1 }}>
               {value}
             </Typography>
-            <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
               {label}
             </Typography>
           </Box>
@@ -267,9 +267,9 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{
-      sx: { bgcolor: 'background.paper', border: '1px solid', borderColor: '#E5E7EB', borderRadius: 3 }
+      sx: { bgcolor: 'background.paper', border: '1px solid', borderColor: VAR.divisor, borderRadius: 3 }
     }}>
-      <DialogTitle sx={{ color: '#1E293B', pb: 0 }}>
+      <DialogTitle sx={{ color: VAR.textoPrincipal, pb: 0 }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between">
           <Stack direction="row" alignItems="center" spacing={1.5}>
             <Box
@@ -281,17 +281,17 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
               <LocalShipping sx={{ color: TMS_COLOR, fontSize: 22 }} />
             </Box>
             <Box>
-              <Typography variant="h6" sx={{ color: '#1E293B', fontWeight: 700, lineHeight: 1.2 }}>
+              <Typography variant="h6" sx={{ color: VAR.textoPrincipal, fontWeight: 700, lineHeight: 1.2 }}>
                 {vehiculo.placa}
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748B' }}>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>
                 {tipoLabel(vehiculo.tipoVehiculo)} · {vehiculo.marca} {vehiculo.modelo}
               </Typography>
             </Box>
           </Stack>
           <Stack direction="row" alignItems="center" spacing={1}>
             <Chip label={est.label} size="small" sx={{ bgcolor: est.bg, color: est.color, fontWeight: 700 }} />
-            <IconButton onClick={onClose} sx={{ color: '#64748B' }}><Close /></IconButton>
+            <IconButton onClick={onClose} sx={{ color: VAR.textoSecundario }}><Close /></IconButton>
           </Stack>
         </Stack>
       </DialogTitle>
@@ -301,7 +301,7 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
           value={tab}
           onChange={(_, v) => setTab(v)}
           sx={{
-            '& .MuiTab-root': { color: '#64748B', fontSize: 13, textTransform: 'none', minHeight: 40 },
+            '& .MuiTab-root': { color: VAR.textoSecundario, fontSize: 13, textTransform: 'none', minHeight: 40 },
             '& .Mui-selected': { color: TMS_COLOR },
             '& .MuiTabs-indicator': { bgcolor: TMS_COLOR },
           }}
@@ -310,7 +310,7 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
           <Tab icon={<History sx={{ fontSize: 16 }} />} iconPosition="start" label="Historial de Viajes" />
           <Tab icon={<Description sx={{ fontSize: 16 }} />} iconPosition="start" label="Documentos" />
         </Tabs>
-        <Divider sx={{ borderColor: '#E5E7EB' }} />
+        <Divider sx={{ borderColor: VAR.divisor }} />
       </Box>
 
       <DialogContent sx={{ px: 3, pt: 1 }}>
@@ -332,9 +332,9 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
               { label: 'Configuración', value: vehiculo.configuracion },
             ].map((item) => (
               <Grid key={item.label} size={{ xs: 12, sm: 6, md: 4 }}>
-                <Box sx={{ bgcolor: '#F8FAFC', borderRadius: 1.5, p: 1.5 }}>
-                  <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>{item.label}</Typography>
-                  <Typography variant="body2" sx={{ color: '#1E293B', fontWeight: 600, mt: 0.2 }}>{item.value}</Typography>
+                <Box sx={{ bgcolor: VAR.fondoSutil, borderRadius: 1.5, p: 1.5 }}>
+                  <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>{item.label}</Typography>
+                  <Typography variant="body2" sx={{ color: VAR.textoPrincipal, fontWeight: 600, mt: 0.2 }}>{item.value}</Typography>
                 </Box>
               </Grid>
             ))}
@@ -351,9 +351,9 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
               { label: 'Peso Bruto', value: formatNum(vehiculo.pesoBrutoKg) + ' kg' },
             ].map((item) => (
               <Grid key={item.label} size={{ xs: 12, sm: 6, md: 3 }}>
-                <Box sx={{ bgcolor: '#F8FAFC', borderRadius: 1.5, p: 1.5 }}>
-                  <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>{item.label}</Typography>
-                  <Typography variant="body2" sx={{ color: '#1E293B', fontWeight: 600, mt: 0.2 }}>{item.value}</Typography>
+                <Box sx={{ bgcolor: VAR.fondoSutil, borderRadius: 1.5, p: 1.5 }}>
+                  <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>{item.label}</Typography>
+                  <Typography variant="body2" sx={{ color: VAR.textoPrincipal, fontWeight: 600, mt: 0.2 }}>{item.value}</Typography>
                 </Box>
               </Grid>
             ))}
@@ -364,14 +364,14 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
               </Typography>
             </Grid>
             <Grid size={{ xs: 12, sm: 8 }}>
-              <Box sx={{ bgcolor: '#F8FAFC', borderRadius: 1.5, p: 1.5 }}>
-                <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>Empresa / Propietario</Typography>
-                <Typography variant="body2" sx={{ color: '#1E293B', fontWeight: 600, mt: 0.2 }}>{vehiculo.empresa}</Typography>
+              <Box sx={{ bgcolor: VAR.fondoSutil, borderRadius: 1.5, p: 1.5 }}>
+                <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>Empresa / Propietario</Typography>
+                <Typography variant="body2" sx={{ color: VAR.textoPrincipal, fontWeight: 600, mt: 0.2 }}>{vehiculo.empresa}</Typography>
               </Box>
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Box sx={{ bgcolor: '#F8FAFC', borderRadius: 1.5, p: 1.5 }}>
-                <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>Estado Operativo</Typography>
+              <Box sx={{ bgcolor: VAR.fondoSutil, borderRadius: 1.5, p: 1.5 }}>
+                <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>Estado Operativo</Typography>
                 <Box sx={{ mt: 0.4 }}>
                   <Chip label={est.label} size="small" sx={{ bgcolor: est.bg, color: est.color, fontWeight: 700, fontSize: 11 }} />
                 </Box>
@@ -383,7 +383,7 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
         {/* Tab 1: Historial */}
         <TabPanel value={tab} index={1}>
           {vehiculo.viajesHistorico.length === 0 ? (
-            <Typography variant="body2" sx={{ color: '#64748B', textAlign: 'center', mt: 4 }}>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario, textAlign: 'center', mt: 4 }}>
               Sin historial de viajes registrado
             </Typography>
           ) : (
@@ -392,7 +392,7 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
                 <TableHead>
                   <TableRow>
                     {['Código', 'Origen', 'Destino', 'Fecha', 'Conductor', 'Estado'].map((h) => (
-                      <TableCell key={h} sx={{ color: '#64748B', fontSize: 11, fontWeight: 700, borderBottom: `1px solid #E5E7EB`, py: 1 }}>
+                      <TableCell key={h} sx={{ color: VAR.textoSecundario, fontSize: 11, fontWeight: 700, borderBottom: `1px solid #E5E7EB`, py: 1 }}>
                         {h}
                       </TableCell>
                     ))}
@@ -402,13 +402,13 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
                   {vehiculo.viajesHistorico.map((v) => {
                     const ec = viajeEstadoChip(v.estado)
                     return (
-                      <TableRow key={v.codigo} sx={{ '&:hover': { bgcolor: '#F8FAFC' } }}>
+                      <TableRow key={v.codigo} sx={{ '&:hover': { bgcolor: VAR.fondoSutil } }}>
                         <TableCell sx={{ color: TMS_COLOR, fontWeight: 700, fontSize: 12, borderBottom: `1px solid #E5E7EB` }}>
                           {v.codigo}
                         </TableCell>
                         <TableCell sx={{ color: '#334155', fontSize: 12, borderBottom: `1px solid #E5E7EB` }}>{v.origen}</TableCell>
                         <TableCell sx={{ color: '#334155', fontSize: 12, borderBottom: `1px solid #E5E7EB` }}>{v.destino}</TableCell>
-                        <TableCell sx={{ color: '#64748B', fontSize: 11, borderBottom: `1px solid #E5E7EB` }}>{v.fecha}</TableCell>
+                        <TableCell sx={{ color: VAR.textoSecundario, fontSize: 11, borderBottom: `1px solid #E5E7EB` }}>{v.fecha}</TableCell>
                         <TableCell sx={{ color: '#334155', fontSize: 12, borderBottom: `1px solid #E5E7EB` }}>{v.conductor}</TableCell>
                         <TableCell sx={{ borderBottom: `1px solid #E5E7EB` }}>
                           <Chip
@@ -436,7 +436,7 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
                   key={i}
                   sx={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    bgcolor: '#F8FAFC', borderRadius: 2, p: 1.5,
+                    bgcolor: VAR.fondoSutil, borderRadius: 2, p: 1.5,
                     border: '1px solid', borderColor: alpha(dc.color, 0.2),
                   }}
                 >
@@ -451,10 +451,10 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
                       <Description sx={{ fontSize: 18 }} />
                     </Box>
                     <Box>
-                      <Typography variant="body2" sx={{ color: '#1E293B', fontWeight: 700, fontSize: 13 }}>
+                      <Typography variant="body2" sx={{ color: VAR.textoPrincipal, fontWeight: 700, fontSize: 13 }}>
                         {doc.tipo}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+                      <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
                         N°: {doc.numero}
                       </Typography>
                     </Box>
@@ -467,8 +467,8 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
                       sx={{ bgcolor: dc.bg, color: dc.color, fontWeight: 700, fontSize: 10, height: 22 }}
                     />
                     <Stack direction="row" alignItems="center" spacing={0.4}>
-                      <CalendarToday sx={{ fontSize: 11, color: '#64748B' }} />
-                      <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>
+                      <CalendarToday sx={{ fontSize: 11, color: VAR.textoSecundario }} />
+                      <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>
                         Vence: {doc.vencimiento}
                       </Typography>
                     </Stack>
@@ -482,7 +482,7 @@ function VerVehiculoDialog({ vehiculo, open, onClose }: { vehiculo: Vehiculo | n
 
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
         <Button onClick={onClose} variant="outlined" size="small"
-          sx={{ color: '#64748B', borderColor: '#E5E7EB', '&:hover': { borderColor: '#64748B', bgcolor: '#F8FAFC' } }}>
+          sx={{ color: VAR.textoSecundario, borderColor: VAR.divisor, '&:hover': { borderColor: '#64748B', bgcolor: VAR.fondoSutil } }}>
           Cerrar
         </Button>
       </DialogActions>
@@ -534,17 +534,17 @@ function FormVehiculoDialog({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{
-      sx: { bgcolor: 'background.paper', border: '1px solid', borderColor: '#E5E7EB', borderRadius: 3 }
+      sx: { bgcolor: 'background.paper', border: '1px solid', borderColor: VAR.divisor, borderRadius: 3 }
     }}>
-      <DialogTitle sx={{ color: '#1E293B' }}>
+      <DialogTitle sx={{ color: VAR.textoPrincipal }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between">
           <Stack direction="row" alignItems="center" spacing={1.5}>
             <Box sx={{ width: 36, height: 36, borderRadius: 2, bgcolor: alpha(TMS_COLOR, 0.2), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <LocalShipping sx={{ color: TMS_COLOR, fontSize: 20 }} />
             </Box>
-            <Typography variant="h6" sx={{ color: '#1E293B', fontWeight: 700 }}>{title}</Typography>
+            <Typography variant="h6" sx={{ color: VAR.textoPrincipal, fontWeight: 700 }}>{title}</Typography>
           </Stack>
-          <IconButton onClick={onClose} sx={{ color: '#64748B' }}><Close /></IconButton>
+          <IconButton onClick={onClose} sx={{ color: VAR.textoSecundario }}><Close /></IconButton>
         </Stack>
       </DialogTitle>
 
@@ -655,7 +655,7 @@ function FormVehiculoDialog({
 
       <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
         <Button onClick={onClose} variant="outlined" size="small"
-          sx={{ color: '#64748B', borderColor: '#E5E7EB', '&:hover': { borderColor: '#64748B', bgcolor: '#F8FAFC' } }}>
+          sx={{ color: VAR.textoSecundario, borderColor: VAR.divisor, '&:hover': { borderColor: '#64748B', bgcolor: VAR.fondoSutil } }}>
           Cancelar
         </Button>
         <Button
@@ -691,12 +691,12 @@ function CambiarEstadoDialog({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth PaperProps={{
-      sx: { bgcolor: 'background.paper', border: '1px solid', borderColor: '#E5E7EB', borderRadius: 3 }
+      sx: { bgcolor: 'background.paper', border: '1px solid', borderColor: VAR.divisor, borderRadius: 3 }
     }}>
-      <DialogTitle sx={{ color: '#1E293B' }}>
+      <DialogTitle sx={{ color: VAR.textoPrincipal }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between">
           <Typography variant="h6" sx={{ fontWeight: 700 }}>Cambiar Estado — {vehiculo.placa}</Typography>
-          <IconButton onClick={onClose} sx={{ color: '#64748B' }}><Close /></IconButton>
+          <IconButton onClick={onClose} sx={{ color: VAR.textoSecundario }}><Close /></IconButton>
         </Stack>
       </DialogTitle>
       <DialogContent>
@@ -726,7 +726,7 @@ function CambiarEstadoDialog({
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
         <Button onClick={onClose} variant="outlined" size="small"
-          sx={{ color: '#64748B', borderColor: '#E5E7EB', '&:hover': { borderColor: '#64748B', bgcolor: '#F8FAFC' } }}>
+          sx={{ color: VAR.textoSecundario, borderColor: VAR.divisor, '&:hover': { borderColor: '#64748B', bgcolor: VAR.fondoSutil } }}>
           Cancelar
         </Button>
         <Button
@@ -872,10 +872,10 @@ export default function TMSVehiculos() {
                 <LocalShipping sx={{ color: TMS_COLOR, fontSize: 20 }} />
               </Box>
               <Box>
-                <Typography variant="h6" sx={{ color: '#1E293B', fontWeight: 700, lineHeight: 1.2 }}>
+                <Typography variant="h6" sx={{ color: VAR.textoPrincipal, fontWeight: 700, lineHeight: 1.2 }}>
                   Gestión de Vehículos
                 </Typography>
-                <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+                <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
                   TMS — Administración de Flota Vehicular
                 </Typography>
               </Box>
@@ -896,7 +896,7 @@ export default function TMSVehiculos() {
 
         {/* Selector de vista */}
         <Tabs value={vista} onChange={(_, v) => setVista(v)} sx={{ mb: 2,
-          '& .MuiTab-root': { color: '#64748B', fontWeight: 600, fontSize: 13, textTransform: 'none' },
+          '& .MuiTab-root': { color: VAR.textoSecundario, fontWeight: 600, fontSize: 13, textTransform: 'none' },
           '& .Mui-selected': { color: TMS_COLOR }, '& .MuiTabs-indicator': { bgcolor: TMS_COLOR } }}>
           <Tab label="Flota TMS" />
           <Tab label="Flota combinada (propia + externa)" />
@@ -924,7 +924,7 @@ export default function TMSVehiculos() {
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <Search sx={{ fontSize: 16, color: '#64748B' }} />
+                  <Search sx={{ fontSize: 16, color: VAR.textoSecundario }} />
                 </InputAdornment>
               ),
             }}
@@ -963,18 +963,18 @@ export default function TMSVehiculos() {
         <Paper
           sx={{
             bgcolor: 'background.paper', border: '1px solid',
-            borderColor: '#E5E7EB', borderRadius: 2, overflow: 'hidden',
+            borderColor: VAR.divisor, borderRadius: 2, overflow: 'hidden',
           }}
         >
           <TableContainer>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ bgcolor: '#F8FAFC' }}>
+                <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                   {['Placa', 'Tipo Vehículo', 'Carrocería', 'Marca / Modelo / Año', 'Capacidad', 'Estado', 'Empresa / Propietario', 'Acciones'].map((h) => (
                     <TableCell
                       key={h}
                       sx={{
-                        color: '#64748B', fontSize: 11, fontWeight: 700, textTransform: 'uppercase',
+                        color: VAR.textoSecundario, fontSize: 11, fontWeight: 700, textTransform: 'uppercase',
                         letterSpacing: 0.5, borderBottom: `1px solid #E5E7EB`,
                         py: 1.2, px: 2, whiteSpace: 'nowrap',
                       }}
@@ -991,7 +991,7 @@ export default function TMSVehiculos() {
                   </TableRow>
                 ) : filtered.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} sx={{ textAlign: 'center', py: 5, color: '#64748B', borderBottom: 'none' }}>
+                    <TableCell colSpan={8} sx={{ textAlign: 'center', py: 5, color: VAR.textoSecundario, borderBottom: 'none' }}>
                       {vehiculos.length === 0 ? 'Aún no hay vehículos registrados. Usa “Registrar Vehículo”.' : 'No se encontraron vehículos con los filtros aplicados'}
                     </TableCell>
                   </TableRow>
@@ -1004,7 +1004,7 @@ export default function TMSVehiculos() {
                         onClick={() => handleVer(v)}
                         sx={{
                           cursor: 'pointer',
-                          '&:hover': { bgcolor: '#F8FAFC' },
+                          '&:hover': { bgcolor: VAR.fondoSutil },
                           '&:last-child td': { borderBottom: 'none' },
                         }}
                       >
@@ -1018,14 +1018,14 @@ export default function TMSVehiculos() {
                         <TableCell sx={{ color: '#334155', fontSize: 12, borderBottom: `1px solid #E5E7EB`, px: 2, py: 1.2, whiteSpace: 'nowrap' }}>
                           {tipoLabel(v.tipoVehiculo)}
                         </TableCell>
-                        <TableCell sx={{ color: '#64748B', fontSize: 12, borderBottom: `1px solid #E5E7EB`, px: 2, py: 1.2 }}>
+                        <TableCell sx={{ color: VAR.textoSecundario, fontSize: 12, borderBottom: `1px solid #E5E7EB`, px: 2, py: 1.2 }}>
                           {v.tipoCarroceria}
                         </TableCell>
                         <TableCell sx={{ borderBottom: `1px solid #E5E7EB`, px: 2, py: 1.2 }}>
-                          <Typography variant="body2" sx={{ color: '#1E293B', fontWeight: 600, fontSize: 12 }}>
+                          <Typography variant="body2" sx={{ color: VAR.textoPrincipal, fontWeight: 600, fontSize: 12 }}>
                             {v.marca} {v.modelo}
                           </Typography>
-                          <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>{v.anio} · {v.configuracion}</Typography>
+                          <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>{v.anio} · {v.configuracion}</Typography>
                         </TableCell>
                         <TableCell sx={{ color: '#334155', fontSize: 12, borderBottom: `1px solid #E5E7EB`, px: 2, py: 1.2, whiteSpace: 'nowrap' }}>
                           {formatNum(v.capacidadKg)} kg
@@ -1037,9 +1037,9 @@ export default function TMSVehiculos() {
                             sx={{ bgcolor: est.bg, color: est.color, fontWeight: 700, fontSize: 11, height: 22 }}
                           />
                         </TableCell>
-                        <TableCell sx={{ color: '#64748B', fontSize: 12, borderBottom: `1px solid #E5E7EB`, px: 2, py: 1.2 }}>
+                        <TableCell sx={{ color: VAR.textoSecundario, fontSize: 12, borderBottom: `1px solid #E5E7EB`, px: 2, py: 1.2 }}>
                           <Stack direction="row" alignItems="center" spacing={0.5}>
-                            <Business sx={{ fontSize: 13, color: '#64748B' }} />
+                            <Business sx={{ fontSize: 13, color: VAR.textoSecundario }} />
                             <span>{v.empresa}</span>
                           </Stack>
                         </TableCell>
@@ -1053,13 +1053,13 @@ export default function TMSVehiculos() {
                             </Tooltip>
                             <Tooltip title="Editar">
                               <IconButton size="small" onClick={() => handleEditar(v)}
-                                sx={{ color: '#64748B', '&:hover': { bgcolor: alpha('#64748B', 0.1) }, width: 28, height: 28 }}>
+                                sx={{ color: VAR.textoSecundario, '&:hover': { bgcolor: alpha('#64748B', 0.1) }, width: 28, height: 28 }}>
                                 <Edit sx={{ fontSize: 15 }} />
                               </IconButton>
                             </Tooltip>
                             <Tooltip title="Cambiar estado">
                               <IconButton size="small" onClick={() => handleCambiarEstado(v)}
-                                sx={{ color: '#d97706', '&:hover': { bgcolor: alpha('#d97706', 0.1) }, width: 28, height: 28 }}>
+                                sx={{ color: VAR.alerta, '&:hover': { bgcolor: alpha('#d97706', 0.1) }, width: 28, height: 28 }}>
                                 <SwapHoriz sx={{ fontSize: 15 }} />
                               </IconButton>
                             </Tooltip>
@@ -1075,7 +1075,7 @@ export default function TMSVehiculos() {
 
           {filtered.length > 0 && (
             <Box sx={{ px: 2, py: 1.2, borderTop: `1px solid #E5E7EB` }}>
-              <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
                 Mostrando {filtered.length} de {vehiculos.length} vehículos
               </Typography>
             </Box>

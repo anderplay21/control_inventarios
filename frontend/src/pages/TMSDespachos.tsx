@@ -29,7 +29,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { listaDe } from '@/utils/listaApi'
 import { mensajeDeError } from '@/utils/errorApi'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const TMS_COLOR = COLOR_MODULO
 
@@ -341,7 +341,7 @@ export default function TMSDespachos() {
 
   const encabezado = (cols: string[]) => (
     <TableHead>
-      <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+      <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
         {cols.map(c => (
           <TableCell key={c} sx={{ fontWeight: 700, fontSize: 12 }}>{c}</TableCell>
         ))}
@@ -373,14 +373,14 @@ export default function TMSDespachos() {
           </Box>
           {urgentes > 0 && (
             <Chip label={`${urgentes} cargan hoy o antes`}
-                  sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 700 }} />
+                  sx={{ bgcolor: VAR.peligroSuave, color: VAR.peligro, fontWeight: 700 }} />
           )}
         </Stack>
 
         <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '14px',
                                    overflow: 'hidden' }}>
           <Tabs value={tab} onChange={(_, v) => setTab(v)}
-                sx={{ px: 2, borderBottom: '1px solid #F3F4F6', bgcolor: '#F9FAFB' }}>
+                sx={{ px: 2, borderBottom: '1px solid #F3F4F6', bgcolor: VAR.fondoSutil }}>
             <Tab label={`Por Despachar (${pendientes.length})`}
                  sx={{ fontSize: 13, fontWeight: 600 }} />
             <Tab label={`En Ruta (${enTransito.length})`}
@@ -407,7 +407,7 @@ export default function TMSDespachos() {
                           </Typography>
                           {esUrgente(v) && (
                             <Chip label="Urgente" size="small"
-                                  sx={{ bgcolor: '#FEE2E2', color: '#DC2626',
+                                  sx={{ bgcolor: VAR.peligroSuave, color: VAR.peligro,
                                         fontWeight: 700, fontSize: 10, height: 18 }} />
                           )}
                         </TableCell>
@@ -495,7 +495,7 @@ export default function TMSDespachos() {
                                 </IconButton>
                               </Tooltip>
                               <Tooltip title="Seguir en el mapa">
-                                <IconButton size="small" sx={{ color: '#0369A1' }}
+                                <IconButton size="small" sx={{ color: VAR.informacion }}
                                             onClick={() => navegar('/tms/tracking')}>
                                   <Place sx={{ fontSize: 16 }} />
                                 </IconButton>
@@ -534,7 +534,7 @@ export default function TMSDespachos() {
                         <TableCell>
                           {v.otif_on_time === false ? (
                             <Chip label="TARDE" size="small"
-                                  sx={{ bgcolor: '#FEE2E2', color: '#B91C1C',
+                                  sx={{ bgcolor: VAR.peligroSuave, color: VAR.peligroTexto,
                                         fontWeight: 700, fontSize: 10 }} />
                           ) : v.otif_in_full === false ? (
                             <Chip label="INCOMPLETA" size="small"
@@ -542,7 +542,7 @@ export default function TMSDespachos() {
                                         fontWeight: 700, fontSize: 10 }} />
                           ) : (
                             <Chip label="ON TIME" size="small"
-                                  sx={{ bgcolor: '#DCFCE7', color: '#15803D',
+                                  sx={{ bgcolor: VAR.exitoSuave, color: VAR.exitoTexto,
                                         fontWeight: 700, fontSize: 10 }} />
                           )}
                         </TableCell>

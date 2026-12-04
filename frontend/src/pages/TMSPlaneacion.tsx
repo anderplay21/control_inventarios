@@ -26,7 +26,7 @@ import { Layout } from '@/components/layout/Layout'
 import { tmsApi, type Planeacion } from '@/api/tms'
 import { RecogidasReencauche } from '@/components/tms/RecogidasReencauche'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const TMS_COLOR = COLOR_MODULO
 const fmt = (n?: number | null) => (n == null ? '—' : new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n))
 const kg = (n?: number | null) => (n == null ? '—' : `${n.toLocaleString('es-CO')} kg`)
@@ -85,7 +85,7 @@ export default function TMSPlaneacion() {
             <Typography variant="h5" fontWeight={800} color={TMS_COLOR}>Planificación de Transporte</Typography>
             <Typography variant="body2" color="text.secondary">{pendientes.length} viajes programados esperando vehículo y conductor</Typography>
           </Box>
-          {urgentesHoy > 0 && <Chip icon={<Schedule />} label={`${urgentesHoy} para hoy o atrasados`} sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 700 }} />}
+          {urgentesHoy > 0 && <Chip icon={<Schedule />} label={`${urgentesHoy} para hoy o atrasados`} sx={{ bgcolor: VAR.peligroSuave, color: VAR.peligro, fontWeight: 700 }} />}
         </Stack>
         {isLoading && <LinearProgress sx={{ mb: 2 }} />}
 

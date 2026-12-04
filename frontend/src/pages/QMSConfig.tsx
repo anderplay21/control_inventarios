@@ -20,7 +20,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { qmsApi, type Certificacion, type ParametroQMS } from '@/api/qms'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import { mensajeDeError } from '@/utils/errorApi'
 const QMS_COLOR = COLOR_MODULO
@@ -213,11 +213,11 @@ function CertificacionesConfig() {
                       <IconButton size="small" aria-label={`Editar ${n.norma}`} onClick={() => abrir(n)}><Edit sx={{ fontSize: 15 }} /></IconButton>
                       <IconButton size="small" aria-label={`Retirar ${n.norma}`}
                         onClick={() => { if (window.confirm(`¿Retirar la certificación ${n.norma}?`)) borrar.mutate(n.id) }}>
-                        <DeleteForever sx={{ fontSize: 15, color: '#DC2626' }} />
+                        <DeleteForever sx={{ fontSize: 15, color: VAR.peligro }} />
                       </IconButton>
                     </Box>
                   </Box>
-                  <Divider sx={{ borderColor: '#F1F5F9', mb: 1.5 }} />
+                  <Divider sx={{ borderColor: VAR.divisor, mb: 1.5 }} />
                   <Grid container spacing={1}>
                     {[['Certificadora', n.certificadora || '—'], ['Otorgada', n.fecha_otorgamiento || '—'], ['Vence', vence]].map(([l, v]) => (
                       <Grid key={l} size={{ xs: 4 }}>
@@ -227,7 +227,7 @@ function CertificacionesConfig() {
                     ))}
                   </Grid>
                   {n.alcance && (
-                    <Box sx={{ mt: 1.5, p: 1, borderRadius: 1, bgcolor: '#F9FAFB' }}>
+                    <Box sx={{ mt: 1.5, p: 1, borderRadius: 1, bgcolor: VAR.fondoSutil }}>
                       <Typography sx={{ fontSize: 10, color: 'text.disabled', mb: 0.25 }}>ALCANCE</Typography>
                       <Typography sx={{ fontSize: 11, color: 'text.secondary', lineHeight: 1.4 }}>{n.alcance}</Typography>
                     </Box>

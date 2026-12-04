@@ -26,7 +26,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { qmsApi, aNumero, aUmbrales, type EvaluacionProveedor } from '@/api/qms'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const QMS_COLOR = COLOR_MODULO
 
 interface TabPanelProps { children?: React.ReactNode; index: number; value: number }
@@ -47,7 +47,7 @@ function ScoreBar({ value }: { value: number }) {
   const color = colorPuntaje(value)
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <Box sx={{ flex: 1, height: 6, borderRadius: 3, bgcolor: '#F1F5F9' }}>
+      <Box sx={{ flex: 1, height: 6, borderRadius: 3, bgcolor: VAR.fondoSutil }}>
         <Box sx={{ width: `${Math.min(value, 100)}%`, height: '100%', borderRadius: 3, bgcolor: color }} />
       </Box>
       <Typography sx={{ fontSize: 11, fontWeight: 700, color, minWidth: 30, textAlign: 'right' }}>{value}</Typography>
@@ -175,7 +175,7 @@ export default function QMSProveedores() {
           <Paper sx={{ bgcolor: 'transparent' }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ '& th': { borderColor: '#E5E7EB', color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
+                <TableRow sx={{ '& th': { borderColor: VAR.divisor, color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
                   <TableCell>Proveedor</TableCell><TableCell>NIT</TableCell><TableCell>Período</TableCell><TableCell>Calidad</TableCell><TableCell>Cumplimiento</TableCell><TableCell>Servicio</TableCell><TableCell>Tiempos</TableCell><TableCell>Total</TableCell><TableCell>Clasificación</TableCell><TableCell />
                 </TableRow>
               </TableHead>
@@ -187,7 +187,7 @@ export default function QMSProveedores() {
                   const clasif = e.clasificacion ?? clasificar(aNumero(e.puntaje_total))
                   const c = CLASIF_COLOR[clasif] ?? '#6B7280'
                   return (
-                    <TableRow key={e.id} sx={{ '& td': { borderColor: '#E5E7EB', color: 'text.primary', fontSize: 12 } }}>
+                    <TableRow key={e.id} sx={{ '& td': { borderColor: VAR.divisor, color: 'text.primary', fontSize: 12 } }}>
                       <TableCell sx={{ maxWidth: 180 }}><Typography sx={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.proveedor_nombre}</Typography></TableCell>
                       <TableCell sx={{ fontSize: 11 }}>{e.proveedor_nit || '—'}</TableCell>
                       <TableCell sx={{ fontSize: 11 }}>{e.periodo}</TableCell>
@@ -198,7 +198,7 @@ export default function QMSProveedores() {
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                           <Typography sx={{ fontWeight: 800, color: c, fontSize: 14 }}>{aNumero(e.puntaje_total).toFixed(1)}</Typography>
-                          {bajoMinimo(e) && <Tooltip title={`Por debajo del mínimo (${minimo})`}><WarningAmber sx={{ fontSize: 15, color: '#DC2626' }} /></Tooltip>}
+                          {bajoMinimo(e) && <Tooltip title={`Por debajo del mínimo (${minimo})`}><WarningAmber sx={{ fontSize: 15, color: VAR.peligro }} /></Tooltip>}
                         </Box>
                       </TableCell>
                       <TableCell><Chip label={`${CLASIF_MEDAL[clasif] ?? ''} ${clasif}`} size="small" sx={{ fontSize: 9, height: 20, bgcolor: alpha(c, 0.15), color: c, fontWeight: 700 }} /></TableCell>

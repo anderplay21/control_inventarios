@@ -27,6 +27,7 @@ import {
   BORDE, DMS_COLOR, Encabezados, Estado, Panel,
   IconoArchivo, fechaHora, legible,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 /** Cada acción con su icono y su color: el rojo es lo que hay que mirar. */
 const ACCIONES: Record<string, { color: string; icono: JSX.Element }> = {
@@ -120,7 +121,7 @@ export default function DMSAuditoria() {
                                 fontVariantNumeric: 'tabular-nums' }}>
                 {sensibles.length}
               </Typography>
-              <Typography sx={{ fontSize: 11, color: '#EF4444', fontWeight: 600, mt: 0.25 }}>
+              <Typography sx={{ fontSize: 11, color: VAR.peligro, fontWeight: 600, mt: 0.25 }}>
                 Descargas, impresiones y borrados
               </Typography>
             </Box>
@@ -204,7 +205,7 @@ export default function DMSAuditoria() {
                     const d = doc(r.documento_id)
                     return (
                       <tr key={r.id} style={{ borderBottom: `1px solid ${BORDE}` }}>
-                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>
                           {fechaHora(r.created_at)}
                         </td>
                         <td style={{ padding: '10px 14px' }}>
@@ -221,15 +222,15 @@ export default function DMSAuditoria() {
                         <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 600, maxWidth: 260 }}>
                           {d?.nombre ?? (r.documento_id ? `Documento #${r.documento_id}` : '—')}
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', maxWidth: 320 }}>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, maxWidth: 320 }}>
                           {r.detalle || '—'}
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 11,
-                                     fontFamily: 'ui-monospace, monospace', color: '#6B7280',
+                                     fontFamily: 'ui-monospace, monospace', color: VAR.textoSecundario,
                                      whiteSpace: 'nowrap' }}>
                           {r.ip_origen || '—'}
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 11, color: '#9CA3AF', maxWidth: 200 }}>
+                        <td style={{ padding: '10px 14px', fontSize: 11, color: VAR.textoTerciario, maxWidth: 200 }}>
                           {r.user_agent ? (
                             <Tooltip title={r.user_agent}>
                               <span>{r.user_agent.split(')')[0].split('(').pop() || r.user_agent}</span>

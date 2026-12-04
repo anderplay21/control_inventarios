@@ -24,7 +24,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { Encabezado, Cifra, Etiqueta } from '@/components/comun/Registro'
 import { CartaControl, num, type PuntoCarta } from '@/components/analitica/Analitica'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const C = COLOR_MODULO
 const R = '/grc/analitica'
@@ -60,9 +60,9 @@ function CurvaResolucion({ filas }: { filas: Resolucion[] }) {
   const y = (s: number) => 8 + s * (h - pb - 8)
   return (
     <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Curva de resolución">
-      <line x1={pl} x2={w - 8} y1={h - pb} y2={h - pb} stroke="#CBD5E1" />
-      <text x={2} y={12} fontSize={9} fill="#64748B">100 %</text><text x={2} y={h - pb} fontSize={9} fill="#64748B">0 %</text>
-      <text x={w - 8} y={h - 4} fontSize={9} fill="#64748B" textAnchor="end">{num(max)} días</text>
+      <line x1={pl} x2={w - 8} y1={h - pb} y2={h - pb} stroke={VAR.borde} />
+      <text x={2} y={12} fontSize={9} fill={VAR.textoSecundario}>100 %</text><text x={2} y={h - pb} fontSize={9} fill={VAR.textoSecundario}>0 %</text>
+      <text x={w - 8} y={h - 4} fontSize={9} fill={VAR.textoSecundario} textAnchor="end">{num(max)} días</text>
       {validas.map(f => {
         let d = `M${x(0)},${y(1)}`
         let prev = 1

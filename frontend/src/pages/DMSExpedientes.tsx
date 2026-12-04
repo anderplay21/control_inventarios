@@ -32,6 +32,7 @@ import {
   BORDE, DMS_COLOR, COLOR_EXPEDIENTE, Estado, Panel,
   IconoArchivo, fecha, legible,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 /**
  * Qué documentos exige cada clase de expediente.
@@ -272,8 +273,8 @@ function QueFalta({ expediente }: { expediente: Expediente }) {
   if (!faltan.length) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-        <CheckCircle sx={{ fontSize: 15, color: '#059669' }} />
-        <Typography sx={{ fontSize: 11.5, color: '#059669', fontWeight: 600 }}>
+        <CheckCircle sx={{ fontSize: 15, color: VAR.exito }} />
+        <Typography sx={{ fontSize: 11.5, color: VAR.exito, fontWeight: 600 }}>
           No le falta nada
         </Typography>
       </Box>
@@ -289,8 +290,8 @@ function QueFalta({ expediente }: { expediente: Expediente }) {
           <Chip key={t} icon={<RemoveCircleOutline sx={{ fontSize: 13 }} />}
             label={t} size="small" sx={{
               height: 20, fontSize: 10.5,
-              bgcolor: alpha('#EF4444', 0.1), color: '#B91C1C',
-              '& .MuiChip-icon': { color: '#B91C1C' },
+              bgcolor: alpha('#EF4444', 0.1), color: VAR.peligroTexto,
+              '& .MuiChip-icon': { color: VAR.peligroTexto },
             }} />
         ))}
       </Box>
@@ -365,7 +366,7 @@ function Contenido({ expediente, onCerrar }: {
           {adjuntos.data?.map(a => (
             <Box key={a.id} sx={{
               display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, mb: 1,
-              borderRadius: 1.5, border: `1px solid ${BORDE}`, bgcolor: '#F9FAFB',
+              borderRadius: 1.5, border: `1px solid ${BORDE}`, bgcolor: VAR.fondoSutil,
             }}>
               <IconoArchivo nombre={nombreDoc(a.documento_id)} />
               <Box sx={{ flex: 1, minWidth: 0 }}>

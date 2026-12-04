@@ -30,6 +30,7 @@ import {
   BORDE, DMS_COLOR, COLOR_INSTANCIA, Encabezados, Estado, Panel,
   fecha, fechaHora, legible,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 export default function DMSWorkflow() {
   const qc = useQueryClient()
@@ -180,7 +181,7 @@ export default function DMSWorkflow() {
                         {!w.activo && (
                           <Chip label="inactivo" size="small" sx={{
                             height: 18, fontSize: 9.5, mr: 0.5,
-                            bgcolor: '#F1F5F9', color: '#6B7280',
+                            bgcolor: VAR.fondoSutil, color: VAR.textoSecundario,
                           }} />
                         )}
                         <crud.Acciones registro={w} />
@@ -219,11 +220,11 @@ export default function DMSWorkflow() {
                         <tr key={i.id} style={{ borderBottom: `1px solid ${BORDE}` }}>
                           <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 600, maxWidth: 280 }}>
                             {d?.nombre ?? `Documento #${i.documento_id}`}
-                            <Box component="div" sx={{ fontSize: 11, color: '#6B7280', fontWeight: 400 }}>
+                            <Box component="div" sx={{ fontSize: 11, color: VAR.textoSecundario, fontWeight: 400 }}>
                               {d?.codigo}
                             </Box>
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280' }}>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario }}>
                             {flujo?.nombre ?? '—'}
                           </td>
                           <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 600 }}>
@@ -235,7 +236,7 @@ export default function DMSWorkflow() {
                               fontSize: 9.5, fontWeight: 700,
                             }} />
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>
                             {fecha(i.fecha_inicio)}
                           </td>
                           <td style={{ padding: '10px 14px', fontSize: 11.5, whiteSpace: 'nowrap',
@@ -263,7 +264,7 @@ export default function DMSWorkflow() {
                             )}
                             {i.comentario_cierre && (
                               <Tooltip title={i.comentario_cierre}>
-                                <Typography sx={{ fontSize: 11, color: '#6B7280', maxWidth: 180 }} noWrap>
+                                <Typography sx={{ fontSize: 11, color: VAR.textoSecundario, maxWidth: 180 }} noWrap>
                                   {i.comentario_cierre}
                                 </Typography>
                               </Tooltip>
@@ -332,7 +333,7 @@ function PasosDelFlujo({ id }: { id: number }) {
   }
   if (!pasos.data?.length) {
     return (
-      <Typography sx={{ fontSize: 11.5, color: '#B45309' }}>
+      <Typography sx={{ fontSize: 11.5, color: VAR.alertaTexto }}>
         Sin pasos: este flujo no hace nada todavía.
       </Typography>
     )
@@ -406,7 +407,7 @@ function Pasos({ flujo, onCerrar }: { flujo: Workflow | null; onCerrar: () => vo
           {pasos.data?.slice().sort((a, b) => a.orden - b.orden).map(p => (
             <Box key={p.id} sx={{
               display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, mb: 1,
-              borderRadius: 1.5, border: `1px solid ${BORDE}`, bgcolor: '#F9FAFB',
+              borderRadius: 1.5, border: `1px solid ${BORDE}`, bgcolor: VAR.fondoSutil,
             }}>
               <DragIndicator sx={{ fontSize: 16, color: 'text.disabled' }} />
               <Box sx={{
@@ -421,7 +422,7 @@ function Pasos({ flujo, onCerrar }: { flujo: Workflow | null; onCerrar: () => vo
                   {!p.es_obligatorio && (
                     <Chip label="opcional" size="small" sx={{
                       ml: 1, height: 17, fontSize: 9,
-                      bgcolor: '#F1F5F9', color: '#6B7280',
+                      bgcolor: VAR.fondoSutil, color: VAR.textoSecundario,
                     }} />
                   )}
                 </Typography>

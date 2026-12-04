@@ -34,6 +34,7 @@ import {
   BORDE, DMS_COLOR, COLOR_ESTADO, Encabezados, Estado, Panel,
   BarraVigencia, ChipEstado, IconoArchivo, fecha, fechaHora, legible, vigencia,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 const ESTADOS = ['BORRADOR', 'EN_REVISION', 'APROBADO', 'PUBLICADO',
                  'OBSOLETO', 'ARCHIVADO']
@@ -230,7 +231,7 @@ export default function DMSDocumentos() {
                       </td>
                       <td style={{ padding: '10px 14px', fontSize: 11.5, color: DMS_COLOR, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{d.codigo || '—'}</td>
                       <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 600, maxWidth: 320 }}>{d.nombre}</td>
-                      <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{d.tipo_nombre || '—'}</td>
+                      <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{d.tipo_nombre || '—'}</td>
                       <td style={{ padding: '10px 14px', fontSize: 12, fontFamily: 'monospace' }}>v{d.version_actual}</td>
                       <td style={{ padding: '10px 14px' }}>
                         <Box onClick={e => setMenu({ el: e.currentTarget as HTMLElement, d })}
@@ -241,8 +242,8 @@ export default function DMSDocumentos() {
                       <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
                         <BarraVigencia fin={d.fecha_vigencia_fin} />
                       </td>
-                      <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{d.propietario_nombre || '—'}</td>
-                      <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{fecha(d.created_at)}</td>
+                      <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{d.propietario_nombre || '—'}</td>
+                      <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{fecha(d.created_at)}</td>
                       <td style={{ padding: '4px 8px' }}>
                         <crud.Acciones registro={d} extra={<>
                           <Tooltip title="Ficha de metadatos">

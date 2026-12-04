@@ -25,7 +25,7 @@ import { useQuery, useQueryClient, useIsFetching } from '@tanstack/react-query'
 import { Layout } from '@/components/layout/Layout'
 import { qmsApi, aNumero, aUmbrales } from '@/api/qms'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const QMS_COLOR = COLOR_MODULO
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
@@ -195,7 +195,7 @@ export default function QMSDashboard() {
                         <Typography sx={{ fontSize: 12, color: 'text.secondary', fontWeight: 600 }}>{s.norma}</Typography>
                         <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>
                           {s.completadas}/{s.total} completadas
-                          {s.abiertos > 0 && <Box component="span" sx={{ color: '#DC2626', fontWeight: 700 }}> · {s.abiertos} hallazgo{s.abiertos === 1 ? '' : 's'} abierto{s.abiertos === 1 ? '' : 's'}</Box>}
+                          {s.abiertos > 0 && <Box component="span" sx={{ color: VAR.peligro, fontWeight: 700 }}> · {s.abiertos} hallazgo{s.abiertos === 1 ? '' : 's'} abierto{s.abiertos === 1 ? '' : 's'}</Box>}
                         </Typography>
                       </Box>
                       <LinearProgress variant="determinate" value={pct}
@@ -214,7 +214,7 @@ export default function QMSDashboard() {
                 <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 110, px: 1 }}>
                   {tendencia.map(d => (
                     <Box key={d.clave} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5 }}>
-                      <Typography sx={{ fontSize: 10, color: '#DC2626', fontWeight: 700 }}>{d.nc}</Typography>
+                      <Typography sx={{ fontSize: 10, color: VAR.peligro, fontWeight: 700 }}>{d.nc}</Typography>
                       <Box sx={{ width: '100%', height: `${(d.nc / maxNC) * 80}px`, minHeight: 2, bgcolor: alpha('#DC2626', 0.7), borderRadius: '4px 4px 0 0' }} />
                       <Typography sx={{ fontSize: 10, color: 'text.disabled' }}>{d.mes}</Typography>
                     </Box>
@@ -234,7 +234,7 @@ export default function QMSDashboard() {
                     <ListItem key={i} disablePadding sx={{ mb: 1, flexDirection: 'column', alignItems: 'flex-start' }}>
                       <Chip label={a.nivel} size="small" sx={{ bgcolor: alpha(NIVEL_COLOR[a.nivel], 0.15), color: NIVEL_COLOR[a.nivel], fontSize: 9, fontWeight: 700, height: 18 }} />
                       <Typography sx={{ fontSize: 11.5, color: 'text.secondary', mt: 0.25, pl: 0.5 }}>{a.texto}</Typography>
-                      {i < alertas.length - 1 && <Divider sx={{ mt: 1, width: '100%', borderColor: '#F1F5F9' }} />}
+                      {i < alertas.length - 1 && <Divider sx={{ mt: 1, width: '100%', borderColor: VAR.divisor }} />}
                     </ListItem>
                   ))}
                 </List>
@@ -249,7 +249,7 @@ export default function QMSDashboard() {
             <Paper sx={{ bgcolor: 'transparent' }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ '& th': { borderColor: '#F1F5F9', color: 'text.disabled', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' } }}>
+                  <TableRow sx={{ '& th': { borderColor: VAR.divisor, color: 'text.disabled', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' } }}>
                     <TableCell>Código</TableCell><TableCell>Nombre</TableCell><TableCell>Tipo</TableCell><TableCell>Fecha</TableCell><TableCell>Estado</TableCell>
                   </TableRow>
                 </TableHead>
@@ -264,7 +264,7 @@ export default function QMSDashboard() {
                       <TableCell><Chip label={a.tipo} size="small" sx={{ fontSize: 10, height: 20 }} /></TableCell>
                       <TableCell>{a.fecha_inicio_plan?.slice(0, 10) ?? '—'}</TableCell>
                       <TableCell>
-                        <Chip label={a.estado.replace('_', ' ')} size="small" sx={{ fontSize: 10, height: 20, fontWeight: 700, bgcolor: alpha('#D97706', 0.15), color: '#D97706' }} />
+                        <Chip label={a.estado.replace('_', ' ')} size="small" sx={{ fontSize: 10, height: 20, fontWeight: 700, bgcolor: alpha('#D97706', 0.15), color: VAR.alerta }} />
                       </TableCell>
                     </TableRow>
                   ))}

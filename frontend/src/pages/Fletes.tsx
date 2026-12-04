@@ -25,6 +25,7 @@ import toast from 'react-hot-toast'
 import { useAuthStore } from '@/store/authStore'
 
 import { mensajeDeError } from '@/utils/errorApi'
+import { VAR } from '@/config/marca'
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
 const TIPOS_VEHICULO = [
@@ -147,7 +148,7 @@ function FletaCard({
       <Stack direction="row" alignItems="flex-start" justifyContent="space-between" mb={1.5}>
         <Box>
           <Stack direction="row" alignItems="center" gap={1} mb={0.5}>
-            <RouteIcon sx={{ fontSize: 16, color: '#6B7280' }} />
+            <RouteIcon sx={{ fontSize: 16, color: VAR.textoSecundario }} />
             <Typography fontWeight={700} fontSize={15}>
               {flete.ciudad_origen} → {flete.ciudad_destino}
             </Typography>
@@ -813,7 +814,7 @@ function TabEnturnamiento({ conductores, fletesPendientes }: {
                     display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                   }}
                 >
-                  <TruckIcon sx={{ fontSize: 20, color: '#1A1A1A' }} />
+                  <TruckIcon sx={{ fontSize: 20, color: VAR.textoPrincipal }} />
                 </Box>
                 <Box flex={1} minWidth={0}>
                   <Typography fontWeight={700} fontSize={13}>
@@ -991,7 +992,7 @@ export default function Fletes() {
           sx={{
             borderBottom: '1px solid #E5E7EB',
             '& .MuiTab-root': { textTransform: 'none', fontSize: 13.5, fontWeight: 500, minHeight: 52 },
-            '& .Mui-selected': { fontWeight: 700, color: '#1A1A1A' },
+            '& .Mui-selected': { fontWeight: 700, color: VAR.textoPrincipal },
             '& .MuiTabs-indicator': { bgcolor: '#1A1A1A' },
           }}
         >

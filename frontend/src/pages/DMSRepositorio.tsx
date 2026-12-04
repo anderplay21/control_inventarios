@@ -26,6 +26,7 @@ import {
   BORDE, DMS_COLOR, Encabezados, Estado, Panel,
   BarraVigencia, ChipEstado, IconoArchivo, fecha,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 export default function DMSRepositorio() {
   const [actual, setActual] = useState<Carpeta | null>(null)
@@ -112,7 +113,7 @@ export default function DMSRepositorio() {
                                                    : 'Restringida'}>
                         {c.es_publica
                           ? <Public sx={{ fontSize: 13, color: 'text.disabled' }} />
-                          : <Lock sx={{ fontSize: 13, color: '#F59E0B' }} />}
+                          : <Lock sx={{ fontSize: 13, color: VAR.alerta }} />}
                       </Tooltip>
                     </Box>
                     <Typography sx={{ fontSize: 12.5, fontWeight: 600 }} noWrap>
@@ -161,13 +162,13 @@ export default function DMSRepositorio() {
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 11.5, color: DMS_COLOR, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{d.codigo || '—'}</td>
                         <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 600, maxWidth: 340 }}>{d.nombre}</td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{d.tipo_nombre || '—'}</td>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{d.tipo_nombre || '—'}</td>
                         <td style={{ padding: '10px 14px', fontSize: 12, fontFamily: 'monospace' }}>v{d.version_actual}</td>
                         <td style={{ padding: '10px 14px' }}><ChipEstado estado={d.estado} /></td>
                         <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
                           <BarraVigencia fin={d.fecha_vigencia_fin} />
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{fecha(d.created_at)}</td>
+                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{fecha(d.created_at)}</td>
                       </tr>
                     ))}
                   </tbody>

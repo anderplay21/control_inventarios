@@ -19,7 +19,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const FT_COLOR = COLOR_MODULO
 
@@ -189,12 +189,12 @@ export default function FletesGeneradores() {
                   <Stack direction="row" gap={0.5}>
                     <Tooltip title="Editar">
                       <IconButton size="small" onClick={() => handleOpen(gen)}>
-                        <EditIcon fontSize="small" sx={{ color: '#9CA3AF' }} />
+                        <EditIcon fontSize="small" sx={{ color: VAR.textoTerciario }} />
                       </IconButton>
                     </Tooltip>
                     <Tooltip title="Eliminar">
                       <IconButton size="small" onClick={() => setDeleteConfirm(gen)}>
-                        <DeleteIcon fontSize="small" sx={{ color: '#EF4444' }} />
+                        <DeleteIcon fontSize="small" sx={{ color: VAR.peligro }} />
                       </IconButton>
                     </Tooltip>
                   </Stack>
@@ -203,19 +203,19 @@ export default function FletesGeneradores() {
                 <Stack gap={0.75}>
                   {gen.ciudad && (
                     <Stack direction="row" alignItems="center" gap={0.75}>
-                      <CityIcon sx={{ fontSize: 14, color: '#9CA3AF' }} />
+                      <CityIcon sx={{ fontSize: 14, color: VAR.textoTerciario }} />
                       <Typography fontSize={12} color="text.secondary">{gen.ciudad}</Typography>
                     </Stack>
                   )}
                   {gen.telefono && (
                     <Stack direction="row" alignItems="center" gap={0.75}>
-                      <PhoneIcon sx={{ fontSize: 14, color: '#9CA3AF' }} />
+                      <PhoneIcon sx={{ fontSize: 14, color: VAR.textoTerciario }} />
                       <Typography fontSize={12} color="text.secondary">{gen.telefono}</Typography>
                     </Stack>
                   )}
                   {gen.email && (
                     <Stack direction="row" alignItems="center" gap={0.75}>
-                      <EmailIcon sx={{ fontSize: 14, color: '#9CA3AF' }} />
+                      <EmailIcon sx={{ fontSize: 14, color: VAR.textoTerciario }} />
                       <Typography fontSize={12} color="text.secondary">{gen.email}</Typography>
                     </Stack>
                   )}

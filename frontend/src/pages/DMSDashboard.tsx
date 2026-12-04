@@ -25,6 +25,7 @@ import {
   BORDE, DMS_COLOR, Estado, Panel, BarraVigencia, ChipEstado, IconoArchivo,
   fecha, legible,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 export default function DMSDashboard() {
   const tablero = useQuery({
@@ -160,7 +161,7 @@ export default function DMSDashboard() {
                     sx={{
                       display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, mb: 1,
                       borderRadius: 1.5, border: `1px solid ${BORDE}`,
-                      bgcolor: '#F9FAFB', textDecoration: 'none', color: 'inherit',
+                      bgcolor: VAR.fondoSutil, textDecoration: 'none', color: 'inherit',
                       '&:hover': { borderColor: DMS_COLOR },
                     }}>
                     <IconoArchivo nombre={d.nombre} />
@@ -245,7 +246,7 @@ export default function DMSDashboard() {
                       borderRadius: 1.25, bgcolor: alpha('#F59E0B', 0.06),
                       border: `1px solid ${alpha('#F59E0B', 0.25)}`,
                     }}>
-                      <Draw sx={{ fontSize: 15, color: '#F59E0B' }} />
+                      <Draw sx={{ fontSize: 15, color: VAR.alerta }} />
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography sx={{ fontSize: 12, fontWeight: 600 }} noWrap>
                           {doc?.nombre ?? `Documento #${f.documento_id}`}

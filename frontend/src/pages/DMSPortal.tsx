@@ -24,6 +24,7 @@ import {
   BORDE, DMS_COLOR, Estado, Panel,
   BarraVigencia, ChipEstado, IconoArchivo, fechaHora, legible,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 export default function DMSPortal() {
   const qc = useQueryClient()
@@ -99,14 +100,14 @@ export default function DMSPortal() {
           <Grid size={{ xs: 12, lg: 7 }}>
             <Panel sx={{ p: 2.5, mb: 2 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                <Draw sx={{ fontSize: 18, color: '#F59E0B' }} />
+                <Draw sx={{ fontSize: 18, color: VAR.alerta }} />
                 <Typography sx={{ fontSize: 14, fontWeight: 700 }}>
                   Esperando su firma
                 </Typography>
                 {!!pendientes.length && (
                   <Chip label={pendientes.length} size="small" sx={{
                     height: 19, fontSize: 10, fontWeight: 800,
-                    bgcolor: alpha('#F59E0B', 0.15), color: '#B45309',
+                    bgcolor: alpha('#F59E0B', 0.15), color: VAR.alertaTexto,
                   }} />
                 )}
               </Box>
@@ -175,7 +176,7 @@ export default function DMSPortal() {
                 {mios.slice(0, 15).map(d => (
                   <Box key={d.id} sx={{
                     display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, mb: 0.75,
-                    borderRadius: 1.5, border: `1px solid ${BORDE}`, bgcolor: '#F9FAFB',
+                    borderRadius: 1.5, border: `1px solid ${BORDE}`, bgcolor: VAR.fondoSutil,
                   }}>
                     <IconoArchivo nombre={d.nombre} />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -203,7 +204,7 @@ export default function DMSPortal() {
           <Grid size={{ xs: 12, lg: 5 }}>
             <Panel sx={{ p: 2.5 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                <NotificationsActive sx={{ fontSize: 18, color: '#7C3AED' }} />
+                <NotificationsActive sx={{ fontSize: 18, color: VAR.cat[3] }} />
                 <Typography sx={{ fontSize: 14, fontWeight: 700, flex: 1 }}>
                   Avisos
                 </Typography>

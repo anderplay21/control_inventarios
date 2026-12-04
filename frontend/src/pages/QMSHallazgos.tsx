@@ -22,7 +22,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const QMS_COLOR = COLOR_MODULO
 
 // Enum de la base: no es configurable.
@@ -246,7 +246,7 @@ export default function QMSHallazgos() {
           <Paper sx={{ bgcolor: 'transparent' }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ '& th': { borderColor: '#E5E7EB', color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
+                <TableRow sx={{ '& th': { borderColor: VAR.divisor, color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
                   <TableCell>Código</TableCell><TableCell>Descripción</TableCell>
                   <TableCell>Tipo</TableCell><TableCell>Impacto</TableCell>
                   <TableCell>Proceso</TableCell><TableCell>Responsable</TableCell>
@@ -256,7 +256,7 @@ export default function QMSHallazgos() {
               </TableHead>
               <TableBody>
                 {filtrados.map(h => (
-                  <TableRow key={h.id} hover sx={{ '& td': { borderColor: '#E5E7EB', fontSize: 12 } }}>
+                  <TableRow key={h.id} hover sx={{ '& td': { borderColor: VAR.divisor, fontSize: 12 } }}>
                     <TableCell>
                       <Typography sx={{ fontSize: 11, fontFamily: 'monospace', color: QMS_COLOR }}>
                         {h.codigo ?? `H-${h.id}`}
@@ -296,7 +296,7 @@ export default function QMSHallazgos() {
                       <IconButton size="small" onClick={() => {
                         if (window.confirm('¿Eliminar este hallazgo?')) mutBorrar.mutate(h.id)
                       }}>
-                        <DeleteForever sx={{ fontSize: 14, color: '#DC2626' }} />
+                        <DeleteForever sx={{ fontSize: 14, color: VAR.peligro }} />
                       </IconButton>
                     </TableCell>
                   </TableRow>

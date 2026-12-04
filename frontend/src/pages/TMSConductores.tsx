@@ -51,7 +51,7 @@ import { apiClient } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const TMS_COLOR = COLOR_MODULO
 
 // ─── Types (reales, desde /hcm/conductores y /tms/viajes) ─────────────────────
@@ -186,7 +186,7 @@ function KPICard({
             <Typography variant="h5" sx={{ color, fontWeight: 800, lineHeight: 1.1 }}>
               {value}
             </Typography>
-            <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
               {label}
             </Typography>
           </Box>
@@ -235,9 +235,9 @@ function AsignarViajeDialog({
       onClose={onClose}
       maxWidth="sm"
       fullWidth
-      PaperProps={{ sx: { bgcolor: 'background.paper', border: '1px solid', borderColor: '#E5E7EB', borderRadius: 3 } }}
+      PaperProps={{ sx: { bgcolor: 'background.paper', border: '1px solid', borderColor: VAR.divisor, borderRadius: 3 } }}
     >
-      <DialogTitle sx={{ color: '#1E293B', pb: 1 }}>
+      <DialogTitle sx={{ color: VAR.textoPrincipal, pb: 1 }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between">
           <Stack direction="row" alignItems="center" spacing={1.5}>
             <Box
@@ -248,31 +248,31 @@ function AsignarViajeDialog({
             >
               <Assignment sx={{ color: TMS_COLOR, fontSize: 20 }} />
             </Box>
-            <Typography variant="h6" sx={{ color: '#1E293B', fontWeight: 700 }}>
+            <Typography variant="h6" sx={{ color: VAR.textoPrincipal, fontWeight: 700 }}>
               Asignar a Viaje
             </Typography>
           </Stack>
-          <IconButton onClick={onClose} sx={{ color: '#64748B' }}>
+          <IconButton onClick={onClose} sx={{ color: VAR.textoSecundario }}>
             <Close />
           </IconButton>
         </Stack>
       </DialogTitle>
 
       <DialogContent sx={{ px: 3 }}>
-        <Box sx={{ bgcolor: '#F8FAFC', border: '1px solid', borderColor: '#E5E7EB', borderRadius: 2, p: 2, mb: 3 }}>
+        <Box sx={{ bgcolor: VAR.fondoSutil, border: '1px solid', borderColor: VAR.divisor, borderRadius: 2, p: 2, mb: 3 }}>
           <Stack direction="row" alignItems="center" spacing={2}>
             <Avatar sx={{ width: 48, height: 48, bgcolor: TMS_COLOR, color: '#fff', fontWeight: 700, fontSize: 16 }}>
               {getInitials(conductor.colaborador_nombre || '—')}
             </Avatar>
             <Box sx={{ flex: 1 }}>
-              <Typography variant="body1" sx={{ color: '#1E293B', fontWeight: 700 }}>
+              <Typography variant="body1" sx={{ color: VAR.textoPrincipal, fontWeight: 700 }}>
                 {conductor.colaborador_nombre}
               </Typography>
               <Chip
                 label={`Cat. ${conductor.tipo_licencia}`}
                 size="small"
                 variant="outlined"
-                sx={{ fontSize: 10, color: '#64748B', borderColor: '#E5E7EB', height: 20, mt: 0.4 }}
+                sx={{ fontSize: 10, color: VAR.textoSecundario, borderColor: VAR.divisor, height: 20, mt: 0.4 }}
               />
             </Box>
           </Stack>
@@ -294,7 +294,7 @@ function AsignarViajeDialog({
                     <Typography variant="body2" sx={{ fontWeight: 700, color: TMS_COLOR, fontSize: 13 }}>
                       {v.codigo}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+                    <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
                       {v.origen_ciudad ?? '—'} → {v.destino_ciudad ?? '—'} · Cargue: {fmtFecha(v.fecha_programada_cargue)}
                     </Typography>
                   </Stack>
@@ -306,7 +306,7 @@ function AsignarViajeDialog({
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-        <Button onClick={onClose} variant="outlined" size="small" sx={{ color: '#64748B', borderColor: '#E5E7EB' }}>
+        <Button onClick={onClose} variant="outlined" size="small" sx={{ color: VAR.textoSecundario, borderColor: VAR.divisor }}>
           Cancelar
         </Button>
         <Button
@@ -354,7 +354,7 @@ function DetalleConductorDialog({
             </Avatar>
             <Box>
               <Typography variant="h6" sx={{ fontWeight: 700 }}>{conductor.colaborador_nombre}</Typography>
-              <Typography variant="caption" sx={{ color: '#64748B' }}>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>
                 {conductor.colaborador_codigo ?? '—'} · CC {conductor.colaborador_documento ?? '—'}
               </Typography>
             </Box>
@@ -380,7 +380,7 @@ function DetalleConductorDialog({
             { label: 'Documentos registrados', value: String(conductor.documentos_count) },
           ].map((f) => (
             <Grid key={f.label} size={{ xs: 6 }}>
-              <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>{f.label}</Typography>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario, display: 'block' }}>{f.label}</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{f.value}</Typography>
             </Grid>
           ))}
@@ -388,7 +388,7 @@ function DetalleConductorDialog({
 
         {conductor.vehiculos_tipos.length > 0 && (
           <Box mb={2}>
-            <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 0.5 }}>Habilitado para conducir</Typography>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario, display: 'block', mb: 0.5 }}>Habilitado para conducir</Typography>
             <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
               {conductor.vehiculos_tipos.map((t) => <Chip key={t} label={t.replace(/_/g, ' ')} size="small" variant="outlined" />)}
             </Stack>
@@ -399,7 +399,7 @@ function DetalleConductorDialog({
           <Box sx={{ bgcolor: alpha(TMS_COLOR, 0.06), border: '1px solid', borderColor: alpha(TMS_COLOR, 0.2), borderRadius: 2, p: 1.5, mb: 2 }}>
             <Typography variant="caption" sx={{ color: TMS_COLOR, fontWeight: 700, display: 'block', mb: 0.3 }}>Viaje en curso</Typography>
             <Typography variant="body2" sx={{ fontWeight: 700 }}>{viajeActual.codigo}</Typography>
-            <Typography variant="caption" sx={{ color: '#64748B' }}>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>
               {viajeActual.origen_ciudad ?? '—'} → {viajeActual.destino_ciudad ?? '—'} · {viajeActual.vehiculo_placa ?? '—'}
             </Typography>
           </Box>
@@ -408,13 +408,13 @@ function DetalleConductorDialog({
         <Divider sx={{ my: 1.5 }} />
         <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>Últimos viajes</Typography>
         {historial.length === 0 ? (
-          <Typography variant="body2" sx={{ color: '#94A3B8', py: 1 }}>Sin viajes registrados aún</Typography>
+          <Typography variant="body2" sx={{ color: VAR.textoTerciario, py: 1 }}>Sin viajes registrados aún</Typography>
         ) : (
           <Stack spacing={0.75}>
             {historial.slice(0, 5).map((v) => (
               <Stack key={v.id} direction="row" justifyContent="space-between" alignItems="center" sx={{ fontSize: 12 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, color: TMS_COLOR, fontSize: 12 }}>{v.codigo}</Typography>
-                <Typography variant="caption" sx={{ color: '#64748B' }}>
+                <Typography variant="caption" sx={{ color: VAR.textoSecundario }}>
                   {v.origen_ciudad ?? '—'} → {v.destino_ciudad ?? '—'}
                 </Typography>
                 <Chip label={v.estado.replace(/_/g, ' ')} size="small" sx={{ fontSize: 10, height: 20 }} />
@@ -454,7 +454,7 @@ function ConductorCard({
       sx={{
         bgcolor: 'background.paper',
         border: '1px solid',
-        borderColor: '#E5E7EB',
+        borderColor: VAR.divisor,
         borderRadius: 2.5,
         height: '100%',
         cursor: 'pointer',
@@ -468,10 +468,10 @@ function ConductorCard({
             {getInitials(conductor.colaborador_nombre || '—')}
           </Avatar>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="body1" sx={{ color: '#1E293B', fontWeight: 700, fontSize: 14, lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <Typography variant="body1" sx={{ color: VAR.textoPrincipal, fontWeight: 700, fontSize: 14, lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {conductor.colaborador_nombre ?? `Conductor #${conductor.id}`}
             </Typography>
-            <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
               {conductor.colaborador_codigo ?? '—'} · CC {conductor.colaborador_documento ?? '—'}
             </Typography>
             <Stack direction="row" alignItems="center" spacing={0.8} mt={0.8} flexWrap="wrap" useFlexGap>
@@ -481,33 +481,33 @@ function ConductorCard({
           </Box>
         </Stack>
 
-        <Divider sx={{ borderColor: '#E5E7EB', mb: 1.5 }} />
+        <Divider sx={{ borderColor: VAR.divisor, mb: 1.5 }} />
 
         <Stack spacing={1} mb={1.5}>
           <Stack direction="row" alignItems="center" spacing={1}>
-            <DirectionsCar sx={{ fontSize: 14, color: '#6b7280', flexShrink: 0 }} />
-            <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+            <DirectionsCar sx={{ fontSize: 14, color: VAR.textoSecundario, flexShrink: 0 }} />
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
               {conductor.anos_experiencia} años de experiencia
             </Typography>
           </Stack>
 
           <Stack direction="row" alignItems="center" spacing={1}>
-            <LocationOn sx={{ fontSize: 14, color: '#6b7280', flexShrink: 0 }} />
-            <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+            <LocationOn sx={{ fontSize: 14, color: VAR.textoSecundario, flexShrink: 0 }} />
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
               {conductor.colaborador_ciudad ?? '—'}
             </Typography>
           </Stack>
 
           <Stack direction="row" alignItems="center" spacing={1}>
-            <Phone sx={{ fontSize: 14, color: '#6b7280', flexShrink: 0 }} />
-            <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+            <Phone sx={{ fontSize: 14, color: VAR.textoSecundario, flexShrink: 0 }} />
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
               {conductor.colaborador_telefono ?? '—'}
             </Typography>
           </Stack>
 
           <Stack direction="row" alignItems="center" spacing={1}>
-            <CalendarToday sx={{ fontSize: 14, color: '#6b7280', flexShrink: 0 }} />
-            <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+            <CalendarToday sx={{ fontSize: 14, color: VAR.textoSecundario, flexShrink: 0 }} />
+            <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
               Licencia vence: {fmtFecha(conductor.fecha_vencimiento_licencia)}
             </Typography>
             {expBadge && (
@@ -531,7 +531,7 @@ function ConductorCard({
             fullWidth
             disabled={estado === 'EN_RUTA'}
             onClick={() => onAsignar(conductor)}
-            sx={{ bgcolor: TMS_COLOR, '&:hover': { bgcolor: '#0284c7' }, '&.Mui-disabled': { bgcolor: '#E5E7EB', color: '#94A3B8' }, fontWeight: 700, fontSize: 11 }}
+            sx={{ bgcolor: TMS_COLOR, '&:hover': { bgcolor: '#0284c7' }, '&.Mui-disabled': { bgcolor: '#E5E7EB', color: VAR.textoTerciario }, fontWeight: 700, fontSize: 11 }}
           >
             Asignar a Viaje
           </Button>
@@ -541,7 +541,7 @@ function ConductorCard({
             fullWidth
             endIcon={<Badge sx={{ fontSize: 12 }} />}
             onClick={() => onVerDetalle(conductor)}
-            sx={{ color: '#64748B', borderColor: '#E5E7EB', '&:hover': { borderColor: '#64748B', bgcolor: '#F8FAFC' }, fontSize: 11 }}
+            sx={{ color: VAR.textoSecundario, borderColor: VAR.divisor, '&:hover': { borderColor: '#64748B', bgcolor: VAR.fondoSutil }, fontSize: 11 }}
           >
             Ver Detalle
           </Button>
@@ -675,10 +675,10 @@ export default function TMSConductores() {
                 <PersonOutline sx={{ color: TMS_COLOR, fontSize: 20 }} />
               </Box>
               <Box>
-                <Typography variant="h6" sx={{ color: '#1E293B', fontWeight: 700, lineHeight: 1.2 }}>
+                <Typography variant="h6" sx={{ color: VAR.textoPrincipal, fontWeight: 700, lineHeight: 1.2 }}>
                   Conductores TMS
                 </Typography>
-                <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+                <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
                   TMS — Gestión de Conductores · Integrado con HCM
                 </Typography>
               </Box>
@@ -688,7 +688,7 @@ export default function TMSConductores() {
 
         <Alert
           severity="info"
-          sx={{ mb: 3, bgcolor: alpha('#0ea5e9', 0.08), border: '1px solid', borderColor: alpha('#0ea5e9', 0.25), color: '#0369A1', '& .MuiAlert-icon': { color: '#0284c7' }, fontSize: 13 }}
+          sx={{ mb: 3, bgcolor: alpha('#0ea5e9', 0.08), border: '1px solid', borderColor: alpha('#0ea5e9', 0.25), color: VAR.informacion, '& .MuiAlert-icon': { color: VAR.informacion }, fontSize: 13 }}
         >
           Los conductores TMS provienen del módulo de Gestión Humana (HCM). Solo se muestran colaboradores con
           categoría <strong>Conductor</strong>.
@@ -707,7 +707,7 @@ export default function TMSConductores() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             sx={{ flex: 1, minWidth: 220 }}
-            InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 16, color: '#64748B' }} /></InputAdornment> }}
+            InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 16, color: VAR.textoSecundario }} /></InputAdornment> }}
           />
           <FormControl size="small" sx={{ minWidth: 190 }}>
             <InputLabel>Estado Laboral</InputLabel>
@@ -718,7 +718,7 @@ export default function TMSConductores() {
               <MenuItem value="INACTIVO" sx={{ fontSize: 13 }}>Inactivo</MenuItem>
             </Select>
           </FormControl>
-          <Typography variant="caption" sx={{ color: '#64748B', fontSize: 12, whiteSpace: 'nowrap' }}>
+          <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 12, whiteSpace: 'nowrap' }}>
             {filtered.length} de {conductores.length} conductores
           </Typography>
         </Stack>
@@ -727,7 +727,7 @@ export default function TMSConductores() {
           <Box sx={{ textAlign: 'center', py: 8 }}><CircularProgress size={28} /></Box>
         ) : filtered.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 8 }}>
-            <Typography variant="body2" sx={{ color: '#64748B' }}>
+            <Typography variant="body2" sx={{ color: VAR.textoSecundario }}>
               {conductores.length === 0 ? 'Aún no hay conductores registrados en HCM.' : 'No se encontraron conductores con los filtros aplicados'}
             </Typography>
           </Box>
@@ -751,13 +751,13 @@ export default function TMSConductores() {
         <Box mt={2}>
           <Stack direction="row" alignItems="center" spacing={1} mb={2}>
             <Box sx={{ width: 32, height: 32, borderRadius: 1.5, bgcolor: alpha('#d97706', 0.15), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Warning sx={{ color: '#d97706', fontSize: 18 }} />
+              <Warning sx={{ color: VAR.alerta, fontSize: 18 }} />
             </Box>
             <Box>
-              <Typography variant="subtitle1" sx={{ color: '#1E293B', fontWeight: 700, lineHeight: 1.2 }}>
+              <Typography variant="subtitle1" sx={{ color: VAR.textoPrincipal, fontWeight: 700, lineHeight: 1.2 }}>
                 Alertas de Documentos
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 11 }}>
                 Conductores con licencia próxima a vencer (menos de 60 días)
               </Typography>
             </Box>
@@ -766,20 +766,20 @@ export default function TMSConductores() {
           {alertasDocumentos.length === 0 ? (
             <Box sx={{ bgcolor: alpha('#16a34a', 0.06), border: '1px solid', borderColor: alpha('#16a34a', 0.2), borderRadius: 2, p: 2.5, textAlign: 'center' }}>
               <Stack direction="row" alignItems="center" justifyContent="center" spacing={1}>
-                <CheckCircle sx={{ color: '#16a34a', fontSize: 20 }} />
-                <Typography variant="body2" sx={{ color: '#16a34a', fontWeight: 600 }}>
+                <CheckCircle sx={{ color: VAR.exito, fontSize: 20 }} />
+                <Typography variant="body2" sx={{ color: VAR.exito, fontWeight: 600 }}>
                   Todos los documentos están en regla
                 </Typography>
               </Stack>
             </Box>
           ) : (
-            <Paper sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: '#E5E7EB', borderRadius: 2, overflow: 'hidden' }}>
+            <Paper sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: VAR.divisor, borderRadius: 2, overflow: 'hidden' }}>
               <TableContainer>
                 <Table size="small">
                   <TableHead>
-                    <TableRow sx={{ bgcolor: '#F8FAFC' }}>
+                    <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                       {['Conductor', 'Documento', 'Fecha Vencimiento', 'Días Restantes', 'Estado'].map((h) => (
-                        <TableCell key={h} sx={{ color: '#64748B', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: '1px solid #E5E7EB', py: 1.2, px: 2, whiteSpace: 'nowrap' }}>
+                        <TableCell key={h} sx={{ color: VAR.textoSecundario, fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: '1px solid #E5E7EB', py: 1.2, px: 2, whiteSpace: 'nowrap' }}>
                           {h}
                         </TableCell>
                       ))}
@@ -794,7 +794,7 @@ export default function TMSConductores() {
                         <TableRow
                           key={conductor.id}
                           onClick={() => handleVerDetalle(conductor)}
-                          sx={{ cursor: 'pointer', '&:hover': { bgcolor: '#F8FAFC' }, '&:last-child td': { borderBottom: 'none' } }}
+                          sx={{ cursor: 'pointer', '&:hover': { bgcolor: VAR.fondoSutil }, '&:last-child td': { borderBottom: 'none' } }}
                         >
                           <TableCell sx={{ borderBottom: '1px solid #E5E7EB', px: 2, py: 1.2 }}>
                             <Stack direction="row" alignItems="center" spacing={1.2}>
@@ -802,10 +802,10 @@ export default function TMSConductores() {
                                 {getInitials(conductor.colaborador_nombre || '—')}
                               </Avatar>
                               <Box>
-                                <Typography variant="body2" sx={{ color: '#1E293B', fontWeight: 600, fontSize: 12 }}>
+                                <Typography variant="body2" sx={{ color: VAR.textoPrincipal, fontWeight: 600, fontSize: 12 }}>
                                   {conductor.colaborador_nombre}
                                 </Typography>
-                                <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>
+                                <Typography variant="caption" sx={{ color: VAR.textoSecundario, fontSize: 10 }}>
                                   {conductor.colaborador_codigo ?? '—'}
                                 </Typography>
                               </Box>
@@ -813,19 +813,19 @@ export default function TMSConductores() {
                           </TableCell>
                           <TableCell sx={{ color: '#334155', fontSize: 12, borderBottom: '1px solid #E5E7EB', px: 2, py: 1.2 }}>
                             <Stack direction="row" alignItems="center" spacing={0.5}>
-                              <DirectionsCar sx={{ fontSize: 13, color: '#6b7280' }} />
+                              <DirectionsCar sx={{ fontSize: 13, color: VAR.textoSecundario }} />
                               <span>Licencia de Conducción Cat. {conductor.tipo_licencia}</span>
                             </Stack>
                           </TableCell>
-                          <TableCell sx={{ color: '#64748B', fontSize: 12, borderBottom: '1px solid #E5E7EB', px: 2, py: 1.2 }}>
+                          <TableCell sx={{ color: VAR.textoSecundario, fontSize: 12, borderBottom: '1px solid #E5E7EB', px: 2, py: 1.2 }}>
                             <Stack direction="row" alignItems="center" spacing={0.5}>
-                              <CalendarToday sx={{ fontSize: 12, color: '#6b7280' }} />
+                              <CalendarToday sx={{ fontSize: 12, color: VAR.textoSecundario }} />
                               <span>{fmtFecha(conductor.fecha_vencimiento_licencia)}</span>
                             </Stack>
                           </TableCell>
                           <TableCell sx={{ borderBottom: '1px solid #E5E7EB', px: 2, py: 1.2 }}>
                             <Stack direction="row" alignItems="center" spacing={0.5}>
-                              {dias < 0 ? <ErrorOutline sx={{ fontSize: 14, color: '#dc2626' }} /> : <Warning sx={{ fontSize: 14, color: chipColors.color }} />}
+                              {dias < 0 ? <ErrorOutline sx={{ fontSize: 14, color: VAR.peligro }} /> : <Warning sx={{ fontSize: 14, color: chipColors.color }} />}
                               <Typography variant="body2" sx={{ color: chipColors.color, fontWeight: 700, fontSize: 12 }}>
                                 {dias < 0 ? `Vencida hace ${Math.abs(dias)}d` : `${dias} días`}
                               </Typography>

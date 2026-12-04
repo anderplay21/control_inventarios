@@ -15,7 +15,7 @@ import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 import { exportarPDF } from '@/utils/exportar'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const TMS_COLOR = COLOR_MODULO
 const fmt = (n: number) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(n || 0)
 
@@ -156,7 +156,7 @@ export default function TMSLiquidaciones() {
 
   return (
     <Layout>
-      <Box sx={{ p: 3, bgcolor: '#F8FAFC', minHeight: '100vh' }}>
+      <Box sx={{ p: 3, bgcolor: VAR.fondoSutil, minHeight: '100vh' }}>
         {/* Header */}
         <Stack direction="row" alignItems="center" gap={1.5} mb={3}>
           <Box sx={{ bgcolor: alpha(TMS_COLOR, 0.1), borderRadius: 2, p: 1, display: 'flex' }}><CreditCard sx={{ color: TMS_COLOR, fontSize: 28 }} /></Box>
@@ -200,7 +200,7 @@ export default function TMSLiquidaciones() {
         <Paper elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 2 }}>
           <TableContainer>
             <Table size="small">
-              <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+              <TableHead sx={{ bgcolor: VAR.fondoSutil }}>
                 <TableRow>
                   {['ID', 'Viaje', 'Conductor', 'Período', 'Flete', 'Bonif.', 'Desc.', 'Anticipos', 'Total a Pagar', 'Estado', 'Acciones'].map((h, i) => (
                     <TableCell key={h} align={i >= 4 && i <= 8 ? 'right' : 'left'}><b>{h}</b></TableCell>

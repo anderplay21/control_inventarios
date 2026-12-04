@@ -59,7 +59,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const TMS_COLOR = COLOR_MODULO
 
@@ -198,7 +198,7 @@ function getEstadoChip(estado: Ruta['estado']) {
     <Chip
       label="Inactiva"
       size="small"
-      sx={{ fontWeight: 600, fontSize: 11, color: '#6B7280', bgcolor: alpha('#9CA3AF', 0.15) }}
+      sx={{ fontWeight: 600, fontSize: 11, color: VAR.textoSecundario, bgcolor: alpha('#9CA3AF', 0.15) }}
     />
   )
 }
@@ -980,7 +980,7 @@ export default function TMSRutas() {
               label: 'Rutas Activas',
               value: rutas.filter(r => r.estado === 'ACTIVA').length,
               suffix: '',
-              icon: <CheckCircle sx={{ fontSize: 24, color: '#16A34A' }} />,
+              icon: <CheckCircle sx={{ fontSize: 24, color: VAR.exito }} />,
               bg: alpha('#22C55E', 0.08),
               borderColor: alpha('#22C55E', 0.2),
             },
@@ -996,7 +996,7 @@ export default function TMSRutas() {
               label: 'Km Promedio',
               value: rutas.length ? Math.round(rutas.reduce((s, r) => s + r.distanciaKm, 0) / rutas.length) : 0,
               suffix: ' km',
-              icon: <Speed sx={{ fontSize: 24, color: '#7C3AED' }} />,
+              icon: <Speed sx={{ fontSize: 24, color: VAR.cat[3] }} />,
               bg: alpha('#7C3AED', 0.08),
               borderColor: alpha('#7C3AED', 0.2),
             },
@@ -1005,7 +1005,7 @@ export default function TMSRutas() {
               value: rutas.length ? Math.round(rutas.reduce((s, r) => s + r.costoReferencia, 0) / rutas.length) : 0,
               suffix: '',
               prefix: '$',
-              icon: <AttachMoney sx={{ fontSize: 24, color: '#D97706' }} />,
+              icon: <AttachMoney sx={{ fontSize: 24, color: VAR.alerta }} />,
               bg: alpha('#D97706', 0.08),
               borderColor: alpha('#D97706', 0.2),
             },
@@ -1031,7 +1031,7 @@ export default function TMSRutas() {
                         : kpi.value}{kpi.suffix}
                     </Typography>
                   </Box>
-                  <Box sx={{ p: 1, bgcolor: 'white', borderRadius: 1.5, boxShadow: 1 }}>
+                  <Box sx={{ p: 1, bgcolor: VAR.superficie, borderRadius: 1.5, boxShadow: 1 }}>
                     {kpi.icon}
                   </Box>
                 </Stack>
@@ -1142,7 +1142,7 @@ function VerRutaDialog({
             { label: 'Costo referencia', value: formatCOP(ruta.costoReferencia) },
           ].map((f) => (
             <Grid key={f.label} size={{ xs: 6 }}>
-              <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>{f.label}</Typography>
+              <Typography variant="caption" sx={{ color: VAR.textoSecundario, display: 'block' }}>{f.label}</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{f.value}</Typography>
             </Grid>
           ))}
@@ -1151,7 +1151,7 @@ function VerRutaDialog({
         <Divider sx={{ my: 1.5 }} />
         <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>Puntos de ruta</Typography>
         {puntos.length === 0 ? (
-          <Typography variant="body2" sx={{ color: '#94A3B8', py: 1 }}>Sin puntos intermedios definidos</Typography>
+          <Typography variant="body2" sx={{ color: VAR.textoTerciario, py: 1 }}>Sin puntos intermedios definidos</Typography>
         ) : (
           <Stack spacing={0.75}>
             {puntos.map((p, idx) => (

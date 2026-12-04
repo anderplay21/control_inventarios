@@ -21,7 +21,7 @@ import { Layout } from '@/components/layout/Layout'
 import { tmsApi, type ViajeResumen } from '@/api/tms'
 import { DocumentosTab, EntregaTab } from '@/components/tms/ViajeDetalle'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const TMS_COLOR = COLOR_MODULO
 const fmtFecha = (s?: string | null) => (s ? new Date(s).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 const VIVO = new Set(['PROGRAMADO', 'ASIGNADO', 'EN_TRANSITO', 'ENTREGADO'])
@@ -50,7 +50,7 @@ export default function TMSDocumentos() {
             <Typography variant="h5" fontWeight={700}>Documentos de transporte</Typography>
             <Typography variant="body2" color="text.secondary">Remesas, manifiestos, cumplidos y pruebas de entrega por viaje</Typography>
           </Box>
-          {pendientes.length > 0 && <Chip icon={<Warning />} label={`${pendientes.length} viajes con documentos pendientes`} sx={{ ml: 'auto', bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 700 }} />}
+          {pendientes.length > 0 && <Chip icon={<Warning />} label={`${pendientes.length} viajes con documentos pendientes`} sx={{ ml: 'auto', bgcolor: VAR.alertaSuave, color: VAR.alertaTexto, fontWeight: 700 }} />}
         </Stack>
 
         <Paper elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 2 }}>
@@ -96,7 +96,7 @@ export default function TMSDocumentos() {
               {cargandoPods && <LinearProgress />}
               <TableContainer>
                 <Table size="small">
-                  <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+                  <TableHead sx={{ bgcolor: VAR.fondoSutil }}>
                     <TableRow><TableCell><b>Viaje</b></TableCell><TableCell><b>Destino</b></TableCell><TableCell><b>Conductor</b></TableCell>
                       <TableCell><b>Recibió</b></TableCell><TableCell><b>Fecha y hora</b></TableCell><TableCell><b>Observaciones</b></TableCell><TableCell /></TableRow>
                   </TableHead>
@@ -127,7 +127,7 @@ export default function TMSDocumentos() {
               </Typography>
               <TableContainer>
                 <Table size="small">
-                  <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+                  <TableHead sx={{ bgcolor: VAR.fondoSutil }}>
                     <TableRow><TableCell><b>Viaje</b></TableCell><TableCell><b>Estado</b></TableCell><TableCell><b>Ruta</b></TableCell>
                       <TableCell><b>Cargue</b></TableCell><TableCell><b>Faltan</b></TableCell><TableCell /></TableRow>
                   </TableHead>

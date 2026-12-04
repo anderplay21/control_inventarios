@@ -28,7 +28,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { qmsApi, aNumero, type Encuesta, type RespuestaEncuesta } from '@/api/qms'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const QMS_COLOR = COLOR_MODULO
 
 interface TabPanelProps { children?: React.ReactNode; index: number; value: number }
@@ -241,7 +241,7 @@ export default function QMSEncuestas() {
                       </Box>
                       <Box sx={{ display: 'flex', gap: 2, mt: 1, alignItems: 'center' }}>
                         <Box sx={{ textAlign: 'center' }}>
-                          <Typography sx={{ fontSize: 20, fontWeight: 800, color: '#D97706' }}>{csat == null ? '—' : `${csat.toFixed(0)}%`}</Typography>
+                          <Typography sx={{ fontSize: 20, fontWeight: 800, color: VAR.alerta }}>{csat == null ? '—' : `${csat.toFixed(0)}%`}</Typography>
                           <Typography sx={{ fontSize: 9, color: 'text.disabled' }}>CSAT</Typography>
                         </Box>
                         <Box sx={{ textAlign: 'center' }}>
@@ -249,7 +249,7 @@ export default function QMSEncuestas() {
                           <Typography sx={{ fontSize: 9, color: 'text.disabled' }}>NPS</Typography>
                         </Box>
                         <Box sx={{ textAlign: 'center' }}>
-                          <Typography sx={{ fontSize: 20, fontWeight: 800, color: '#0369A1' }}>{e.total_respuestas ?? 0}</Typography>
+                          <Typography sx={{ fontSize: 20, fontWeight: 800, color: VAR.informacion }}>{e.total_respuestas ?? 0}</Typography>
                           <Typography sx={{ fontSize: 9, color: 'text.disabled' }}>Respuestas</Typography>
                         </Box>
                         <Box sx={{ flex: 1 }} />

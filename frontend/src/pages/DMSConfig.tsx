@@ -30,6 +30,7 @@ import { useAuthStore } from '@/store/authStore'
 import {
   BORDE, DMS_COLOR, Estado, Panel, legible,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 /** Qué le aporta cada módulo al archivo documental. */
 const ENLACES = [
@@ -154,17 +155,17 @@ export default function DMSConfig() {
               {tipoActual && (
                 <Box sx={{ display: 'flex', gap: 0.75, mb: 2, flexWrap: 'wrap' }}>
                   <Chip size="small" label={`Formatos: ${tipoActual.extensiones_permitidas || 'cualquiera'}`}
-                    sx={{ fontSize: 10.5, bgcolor: '#F1F5F9' }} />
+                    sx={{ fontSize: 10.5, bgcolor: VAR.fondoSutil }} />
                   <Chip size="small" label={tipoActual.dias_vigencia
                     ? `Vence a los ${tipoActual.dias_vigencia} días` : 'No vence'}
-                    sx={{ fontSize: 10.5, bgcolor: '#F1F5F9' }} />
+                    sx={{ fontSize: 10.5, bgcolor: VAR.fondoSutil }} />
                   {tipoActual.requiere_firma && (
                     <Chip size="small" label="Necesita firma" sx={{
-                      fontSize: 10.5, bgcolor: alpha('#7C3AED', 0.12), color: '#7C3AED' }} />
+                      fontSize: 10.5, bgcolor: alpha('#7C3AED', 0.12), color: VAR.cat[3] }} />
                   )}
                   {tipoActual.requiere_aprobacion && (
                     <Chip size="small" label="Necesita aprobación" sx={{
-                      fontSize: 10.5, bgcolor: alpha('#0EA5E9', 0.12), color: '#0369A1' }} />
+                      fontSize: 10.5, bgcolor: alpha('#0EA5E9', 0.12), color: VAR.informacion }} />
                   )}
                 </Box>
               )}
@@ -180,7 +181,7 @@ export default function DMSConfig() {
                 {campos.data?.slice().sort((a, b) => a.orden - b.orden).map(c => (
                   <Box key={c.id} sx={{
                     display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, mb: 1,
-                    borderRadius: 1.5, border: `1px solid ${BORDE}`, bgcolor: '#F9FAFB',
+                    borderRadius: 1.5, border: `1px solid ${BORDE}`, bgcolor: VAR.fondoSutil,
                   }}>
                     <DragIndicator sx={{ fontSize: 16, color: 'text.disabled' }} />
                     <Box sx={{
@@ -193,7 +194,7 @@ export default function DMSConfig() {
                       <Typography sx={{ fontSize: 12.5, fontWeight: 600 }}>
                         {c.etiqueta}
                         {c.requerido && (
-                          <Box component="span" sx={{ color: '#EF4444', ml: 0.5 }}>*</Box>
+                          <Box component="span" sx={{ color: VAR.peligro, ml: 0.5 }}>*</Box>
                         )}
                       </Typography>
                       <Typography sx={{ fontSize: 11, color: 'text.secondary',

@@ -54,7 +54,7 @@ import { ViajeDetalleDialog } from '@/components/tms/ViajeDetalle'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const TMS_COLOR = COLOR_MODULO
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -327,7 +327,7 @@ export default function TMSViajes() {
           <TableContainer>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+                <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                   {['Código', 'Tipo', 'Ruta', 'Conductor / Placa', 'Prog. Cargue', 'Prog. Entrega', 'Valor Flete', 'Estado', 'OTIF', 'Acciones'].map((h) => (
                     <TableCell key={h} sx={{ fontWeight: 700, fontSize: 12 }}>{h}</TableCell>
                   ))}
@@ -361,15 +361,15 @@ export default function TMSViajes() {
                       <TableCell><Chip label={e.label} size="small" sx={{ bgcolor: e.bg, color: e.color, fontWeight: 700, fontSize: 11 }} /></TableCell>
                       <TableCell>
                         <Stack direction="row" spacing={0.5}>
-                          <Tooltip title="On Time"><Box>{v.otif_on_time === true ? <CheckCircle sx={{ fontSize: 16, color: '#16A34A' }} /> : v.otif_on_time === false ? <CancelIcon sx={{ fontSize: 16, color: '#DC2626' }} /> : <Typography fontSize={11} color="text.disabled">—</Typography>}</Box></Tooltip>
-                          <Tooltip title="In Full"><Box>{v.otif_in_full === true ? <CheckCircle sx={{ fontSize: 16, color: '#16A34A' }} /> : v.otif_in_full === false ? <CancelIcon sx={{ fontSize: 16, color: '#DC2626' }} /> : <Typography fontSize={11} color="text.disabled">—</Typography>}</Box></Tooltip>
+                          <Tooltip title="On Time"><Box>{v.otif_on_time === true ? <CheckCircle sx={{ fontSize: 16, color: VAR.exito }} /> : v.otif_on_time === false ? <CancelIcon sx={{ fontSize: 16, color: VAR.peligro }} /> : <Typography fontSize={11} color="text.disabled">—</Typography>}</Box></Tooltip>
+                          <Tooltip title="In Full"><Box>{v.otif_in_full === true ? <CheckCircle sx={{ fontSize: 16, color: VAR.exito }} /> : v.otif_in_full === false ? <CancelIcon sx={{ fontSize: 16, color: VAR.peligro }} /> : <Typography fontSize={11} color="text.disabled">—</Typography>}</Box></Tooltip>
                         </Stack>
                       </TableCell>
                       <TableCell onClick={(ev) => ev.stopPropagation()}>
                         <Stack direction="row" spacing={0.25}>
                           <Tooltip title="Ver detalle"><IconButton size="small" onClick={() => setViajeVer(v)} sx={{ color: TMS_COLOR }}><Visibility sx={{ fontSize: 16 }} /></IconButton></Tooltip>
                           {['PROGRAMADO', 'ASIGNADO'].includes(v.estado) && (
-                            <Tooltip title="Cancelar"><IconButton size="small" sx={{ color: '#DC2626' }} onClick={() => handleAccion('CANCELADO', v.id)}><CancelIcon sx={{ fontSize: 16 }} /></IconButton></Tooltip>
+                            <Tooltip title="Cancelar"><IconButton size="small" sx={{ color: VAR.peligro }} onClick={() => handleAccion('CANCELADO', v.id)}><CancelIcon sx={{ fontSize: 16 }} /></IconButton></Tooltip>
                           )}
                         </Stack>
                       </TableCell>

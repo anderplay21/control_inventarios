@@ -15,7 +15,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { exportarPDF, exportarExcel } from '@/utils/exportar'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const QMS_COLOR = COLOR_MODULO
 const QMS_DARK = COLOR_MODULO
@@ -156,13 +156,13 @@ export default function QMSIndicadores() {
                         <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 0.5 }} noWrap>{ind.nombre}</Typography>
                         <Typography className="text-gradient" sx={{ fontSize: 24, fontWeight: 800, color, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{ind.valor_actual != null ? `${ind.valor_actual}${ind.unidad ?? ''}` : '—'}</Typography>
                         <Typography sx={{ fontSize: 11, color: 'text.secondary', mb: 1 }}>Meta: {ind.meta != null ? `${ind.meta}${ind.unidad ?? ''}` : '—'}{ind.periodo_actual ? ` · ${ind.periodo_actual}` : ''}</Typography>
-                        <LinearProgress variant="determinate" value={pct} sx={{ height: 4, borderRadius: 2, bgcolor: '#F1F5F9', mb: 1.5, '& .MuiLinearProgress-bar': { bgcolor: color } }} />
+                        <LinearProgress variant="determinate" value={pct} sx={{ height: 4, borderRadius: 2, bgcolor: VAR.fondoSutil, mb: 1.5, '& .MuiLinearProgress-bar': { bgcolor: color } }} />
                         <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 0.5, height: 24 }}>
                           {(ind.historico.length ? ind.historico : [0]).map((v, i, arr) => <Box key={i} sx={{ flex: 1, height: `${Math.max((v / spMax) * 24, 4)}px`, bgcolor: alpha(color, i === arr.length - 1 ? 0.85 : 0.35), borderRadius: '2px 2px 0 0' }} />)}
                         </Box>
                         {ind.variacion_pct != null && (
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.75 }}>
-                            {ind.variacion_pct >= 0 ? <TrendingUp sx={{ fontSize: 12, color: QMS_COLOR }} /> : <TrendingDown sx={{ fontSize: 12, color: '#DC2626' }} />}
+                            {ind.variacion_pct >= 0 ? <TrendingUp sx={{ fontSize: 12, color: QMS_COLOR }} /> : <TrendingDown sx={{ fontSize: 12, color: VAR.peligro }} />}
                             <Typography sx={{ fontSize: 10.5, color: ind.variacion_pct >= 0 ? QMS_COLOR : '#DC2626' }}>{ind.variacion_pct > 0 ? '+' : ''}{ind.variacion_pct}% vs ant.</Typography>
                           </Box>
                         )}
@@ -188,7 +188,7 @@ export default function QMSIndicadores() {
             <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: 2, overflowX: 'auto' }}>
               <Table size="small" stickyHeader>
                 <TableHead>
-                  <TableRow sx={{ '& th': { color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', bgcolor: '#F8FAFC', whiteSpace: 'nowrap' } }}>
+                  <TableRow sx={{ '& th': { color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', bgcolor: VAR.fondoSutil, whiteSpace: 'nowrap' } }}>
                     <TableCell sx={{ position: 'sticky', left: 0, zIndex: 3 }}>Indicador</TableCell>
                     <TableCell>Módulo</TableCell>
                     <TableCell align="center">Meta</TableCell>
@@ -199,7 +199,7 @@ export default function QMSIndicadores() {
                 <TableBody>
                   {(matriz?.filas ?? []).map(f => (
                     <TableRow key={f.id} hover>
-                      <TableCell sx={{ position: 'sticky', left: 0, bgcolor: '#FFF', fontWeight: 600, zIndex: 2 }}>
+                      <TableCell sx={{ position: 'sticky', left: 0, bgcolor: VAR.superficie, fontWeight: 600, zIndex: 2 }}>
                         {f.nombre}{f.auto && <Tooltip title="Se sincroniza automático del módulo"><CloudSync sx={{ fontSize: 12, color: QMS_COLOR, ml: 0.5, verticalAlign: 'middle' }} /></Tooltip>}
                       </TableCell>
                       <TableCell>{f.modulo_origen ? <Chip label={f.modulo_origen} size="small" sx={{ fontSize: 10 }} /> : '—'}</TableCell>

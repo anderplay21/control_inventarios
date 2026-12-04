@@ -24,7 +24,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { Encabezado, Cifra, Etiqueta } from '@/components/comun/Registro'
 import { CartaControl, num, type PuntoCarta } from '@/components/analitica/Analitica'
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 
 const C = COLOR_MODULO
 const R = '/qms/analitica'
@@ -198,7 +198,7 @@ function Proveedores() {
                 <TableCell><Mini serie={p.serie.map(s => s.puntaje)} color={ESTADO_PROV[p.estado][1]} /></TableCell>
                 <TableCell align="right">{num(p.ultimo, 1)}</TableCell>
                 <TableCell align="right">{p.suficiente ? <>{p.pendiente! > 0 ? '+' : ''}{num(p.pendiente, 2)} <Typography component="span" fontSize={10} color="text.secondary">({num(p.ic90![0], 2)} a {num(p.ic90![1], 2)})</Typography></> : '—'}</TableCell>
-                <TableCell align="right">{p.meses_para_minimo != null ? <b style={{ color: '#D97706' }}>~{num(p.meses_para_minimo, 0)} meses</b> : p.estado === 'BAJO_MINIMO' ? 'Ya está debajo' : '—'}</TableCell>
+                <TableCell align="right">{p.meses_para_minimo != null ? <b style={{ color: VAR.alerta }}>~{num(p.meses_para_minimo, 0)} meses</b> : p.estado === 'BAJO_MINIMO' ? 'Ya está debajo' : '—'}</TableCell>
               </TableRow>
             ))}
             {!data.proveedores.length && <TableRow><TableCell colSpan={6} sx={{ fontSize: 12, color: 'text.secondary' }}>Sin evaluaciones de proveedores registradas.</TableCell></TableRow>}

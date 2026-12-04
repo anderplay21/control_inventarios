@@ -23,7 +23,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { qmsApi, nombreDeUsuario, type Auditoria } from '@/api/qms'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const QMS_COLOR = COLOR_MODULO
 
 interface TabPanelProps { children?: React.ReactNode; index: number; value: number }
@@ -229,7 +229,7 @@ export default function QMSAuditorias() {
                         <Tooltip title="Editar"><IconButton size="small" aria-label={`Editar ${a.nombre}`} onClick={() => abrir(a)}><Edit sx={{ fontSize: 14 }} /></IconButton></Tooltip>
                         <Tooltip title="Eliminar"><IconButton size="small" aria-label={`Eliminar ${a.nombre}`}
                           onClick={() => { if (window.confirm(`¿Eliminar la auditoría «${a.nombre}»?`)) borrar.mutate(a.id) }}>
-                          <DeleteForever sx={{ fontSize: 14, color: '#DC2626' }} /></IconButton></Tooltip>
+                          <DeleteForever sx={{ fontSize: 14, color: VAR.peligro }} /></IconButton></Tooltip>
                       </TableCell>
                     </TableRow>
                   )
@@ -260,7 +260,7 @@ export default function QMSAuditorias() {
                       <TableCell><Typography sx={{ fontSize: 11, fontFamily: 'monospace', color: QMS_COLOR }}>{h.codigo || '—'}</Typography></TableCell>
                       <TableCell sx={{ maxWidth: 240 }}><Typography sx={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.descripcion}</Typography></TableCell>
                       <TableCell>{h.tipo ? <Chip label={HAL_TIPO_CORTO[h.tipo] ?? h.tipo} size="small" sx={{ fontSize: 9, height: 18, bgcolor: alpha(tc, 0.15), color: tc, fontWeight: 700 }} /> : '—'}</TableCell>
-                      <TableCell sx={{ fontSize: 11, color: '#D97706' }}>{codigoAuditoria(h.auditoria_id)}</TableCell>
+                      <TableCell sx={{ fontSize: 11, color: VAR.alerta }}>{codigoAuditoria(h.auditoria_id)}</TableCell>
                       <TableCell>{h.impacto ? <Chip label={h.impacto} size="small" sx={{ fontSize: 9, height: 18, bgcolor: alpha(ic, 0.15), color: ic, fontWeight: 700 }} /> : '—'}</TableCell>
                       <TableCell sx={{ fontSize: 11 }}>{nombreUsuario(h.responsable_id)}</TableCell>
                       <TableCell sx={{ fontSize: 11 }}>{soloFecha(h.fecha_limite)}</TableCell>

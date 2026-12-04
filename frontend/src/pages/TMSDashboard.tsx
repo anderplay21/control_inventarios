@@ -36,7 +36,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { listaDe } from '@/utils/listaApi'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const TMS_COLOR = COLOR_MODULO
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -268,7 +268,7 @@ export default function TMSDashboard() {
             icon={<Circle sx={{ fontSize: '10px !important', color: '#16A34A !important' }} />}
             label="EN VIVO"
             size="small"
-            sx={{ bgcolor: '#DCFCE7', color: '#16A34A', fontWeight: 700, fontSize: 11 }}
+            sx={{ bgcolor: VAR.exitoSuave, color: VAR.exito, fontWeight: 700, fontSize: 11 }}
           />
         </Stack>
 
@@ -295,7 +295,7 @@ export default function TMSDashboard() {
               <TableContainer>
                 <Table size="small">
                   <TableHead>
-                    <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+                    <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                       <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Código</TableCell>
                       <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Ruta</TableCell>
                       <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Conductor</TableCell>
@@ -350,7 +350,7 @@ export default function TMSDashboard() {
               <Box sx={{ px: 2.5, py: 2, borderBottom: '1px solid #F3F4F6' }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
                   <Typography fontWeight={700} fontSize={15}>Alertas Activas</Typography>
-                  <Chip label={`${criticalCount} críticas`} size="small" sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 700 }} />
+                  <Chip label={`${criticalCount} críticas`} size="small" sx={{ bgcolor: VAR.peligroSuave, color: VAR.peligro, fontWeight: 700 }} />
                 </Stack>
               </Box>
               <Stack spacing={0} divider={<Divider />}>
@@ -390,15 +390,15 @@ export default function TMSDashboard() {
             <Stack direction="row" justifyContent="space-between" alignItems="center">
               <Typography fontWeight={700} fontSize={15}>{tituloEntregas}</Typography>
               <Stack direction="row" spacing={1}>
-                <Chip label={`${entregas.filter(e => e.otif_on_time !== false).length} On Time`} size="small" sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: 11 }} />
-                <Chip label={`${entregas.filter(e => e.otif_on_time === false).length} Tarde`} size="small" sx={{ bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 700, fontSize: 11 }} />
+                <Chip label={`${entregas.filter(e => e.otif_on_time !== false).length} On Time`} size="small" sx={{ bgcolor: VAR.exitoSuave, color: VAR.exitoTexto, fontWeight: 700, fontSize: 11 }} />
+                <Chip label={`${entregas.filter(e => e.otif_on_time === false).length} Tarde`} size="small" sx={{ bgcolor: VAR.peligroSuave, color: VAR.peligroTexto, fontWeight: 700, fontSize: 11 }} />
               </Stack>
             </Stack>
           </Box>
           <TableContainer>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ bgcolor: '#F9FAFB' }}>
+                <TableRow sx={{ bgcolor: VAR.fondoSutil }}>
                   <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Viaje</TableCell>
                   <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Carga</TableCell>
                   <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>Destino</TableCell>

@@ -24,7 +24,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const QMS_COLOR = COLOR_MODULO
 
 // Valores fijos del modelo: son enums de la base, no catálogos.
@@ -330,7 +330,7 @@ export default function QMSNoConformidades() {
             <Paper sx={{ bgcolor: 'transparent' }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ '& th': { borderColor: '#E5E7EB', color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
+                  <TableRow sx={{ '& th': { borderColor: VAR.divisor, color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
                     <TableCell>Código</TableCell><TableCell>Título</TableCell>
                     <TableCell>Clasif.</TableCell><TableCell>Origen</TableCell>
                     <TableCell>Proceso</TableCell><TableCell>Área</TableCell>
@@ -343,7 +343,7 @@ export default function QMSNoConformidades() {
                   {ncFiltradas.map(nc => {
                     const capaDeNC = capas.find(c => c.nc_id === nc.id)
                     return (
-                      <TableRow key={nc.id} hover sx={{ '& td': { borderColor: '#E5E7EB', fontSize: 12 } }}>
+                      <TableRow key={nc.id} hover sx={{ '& td': { borderColor: VAR.divisor, fontSize: 12 } }}>
                         <TableCell>
                           <Typography sx={{ fontSize: 11, fontFamily: 'monospace', color: QMS_COLOR }}>
                             {nc.codigo ?? `NC-${nc.id}`}
@@ -385,7 +385,7 @@ export default function QMSNoConformidades() {
                           <IconButton size="small" onClick={() => {
                             if (window.confirm(`¿Eliminar "${nc.titulo}"?`)) mutBorrar.mutate(nc.id)
                           }}>
-                            <DeleteForever sx={{ fontSize: 14, color: '#DC2626' }} />
+                            <DeleteForever sx={{ fontSize: 14, color: VAR.peligro }} />
                           </IconButton>
                         </TableCell>
                       </TableRow>
@@ -406,7 +406,7 @@ export default function QMSNoConformidades() {
             <Paper sx={{ bgcolor: 'transparent' }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ '& th': { borderColor: '#E5E7EB', color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
+                  <TableRow sx={{ '& th': { borderColor: VAR.divisor, color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
                     <TableCell>Código</TableCell><TableCell>Tipo</TableCell>
                     <TableCell>Título</TableCell><TableCell>NC Origen</TableCell>
                     <TableCell>Responsable</TableCell><TableCell>Fecha Límite</TableCell>
@@ -417,9 +417,9 @@ export default function QMSNoConformidades() {
                   {capas.map(c => {
                     const avance = c.porcentaje_avance ?? 0
                     return (
-                      <TableRow key={c.id} hover sx={{ '& td': { borderColor: '#E5E7EB', fontSize: 12 } }}>
+                      <TableRow key={c.id} hover sx={{ '& td': { borderColor: VAR.divisor, fontSize: 12 } }}>
                         <TableCell>
-                          <Typography sx={{ fontSize: 11, fontFamily: 'monospace', color: '#D97706' }}>
+                          <Typography sx={{ fontSize: 11, fontFamily: 'monospace', color: VAR.alerta }}>
                             {c.codigo ?? `CAPA-${c.id}`}
                           </Typography>
                         </TableCell>
@@ -443,7 +443,7 @@ export default function QMSNoConformidades() {
                         <TableCell sx={{ minWidth: 120 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <LinearProgress variant="determinate" value={avance} sx={{
-                              flex: 1, height: 6, borderRadius: 3, bgcolor: '#F1F5F9',
+                              flex: 1, height: 6, borderRadius: 3, bgcolor: VAR.fondoSutil,
                               '& .MuiLinearProgress-bar': { bgcolor: avance === 100 ? QMS_COLOR : '#D97706' },
                             }} />
                             <Typography sx={{ fontSize: 11, minWidth: 30 }}>{avance}%</Typography>
@@ -478,10 +478,10 @@ export default function QMSNoConformidades() {
                       <Box key={d.origen} sx={{ mb: 1.5 }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                           <Typography sx={{ fontSize: 12 }}>{d.origen}</Typography>
-                          <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#DC2626' }}>{d.count}</Typography>
+                          <Typography sx={{ fontSize: 12, fontWeight: 700, color: VAR.peligro }}>{d.count}</Typography>
                         </Box>
                         <LinearProgress variant="determinate" value={(d.count / maxOrigen) * 100}
-                          sx={{ height: 6, borderRadius: 3, bgcolor: '#F1F5F9',
+                          sx={{ height: 6, borderRadius: 3, bgcolor: VAR.fondoSutil,
                                 '& .MuiLinearProgress-bar': { bgcolor: '#DC2626' } }} />
                       </Box>
                     ))}
@@ -503,7 +503,7 @@ export default function QMSNoConformidades() {
                           </Box>
                           <LinearProgress variant="determinate"
                             value={ncs.length ? (d.count / ncs.length) * 100 : 0}
-                            sx={{ height: 6, borderRadius: 3, bgcolor: '#F1F5F9',
+                            sx={{ height: 6, borderRadius: 3, bgcolor: VAR.fondoSutil,
                                   '& .MuiLinearProgress-bar': { bgcolor: CLS_COLOR[d.clas] } }} />
                         </Box>
                       ))}

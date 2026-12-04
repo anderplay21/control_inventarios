@@ -23,7 +23,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const QMS_COLOR = COLOR_MODULO
 
 const TIPO_COLOR: Record<string, string> = {
@@ -264,7 +264,7 @@ export default function QMSQuejas() {
             <Paper sx={{ bgcolor: 'transparent' }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ '& th': { borderColor: '#E5E7EB', color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
+                  <TableRow sx={{ '& th': { borderColor: VAR.divisor, color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
                     <TableCell>Código</TableCell><TableCell>Tipo</TableCell>
                     <TableCell>Descripción</TableCell><TableCell>Cliente</TableCell>
                     <TableCell>Canal</TableCell><TableCell>Proceso</TableCell>
@@ -275,7 +275,7 @@ export default function QMSQuejas() {
                 </TableHead>
                 <TableBody>
                   {filtradas.map(q => (
-                    <TableRow key={q.id} hover sx={{ '& td': { borderColor: '#E5E7EB', fontSize: 12 } }}>
+                    <TableRow key={q.id} hover sx={{ '& td': { borderColor: VAR.divisor, fontSize: 12 } }}>
                       <TableCell>
                         <Typography sx={{ fontSize: 11, fontFamily: 'monospace', color: QMS_COLOR }}>
                           {q.codigo ?? `QRE-${q.id}`}
@@ -314,7 +314,7 @@ export default function QMSQuejas() {
                       <TableCell>
                         {q.satisfaccion_resultado
                           ? <Rating value={q.satisfaccion_resultado} readOnly size="small"
-                              sx={{ '& .MuiRating-iconFilled': { color: '#F59E0B' } }} />
+                              sx={{ '& .MuiRating-iconFilled': { color: VAR.alerta } }} />
                           : <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>—</Typography>}
                       </TableCell>
                       <TableCell>
@@ -324,7 +324,7 @@ export default function QMSQuejas() {
                         <IconButton size="small" onClick={() => {
                           if (window.confirm('¿Eliminar esta PQRS?')) mutBorrar.mutate(q.id)
                         }}>
-                          <DeleteForever sx={{ fontSize: 14, color: '#DC2626' }} />
+                          <DeleteForever sx={{ fontSize: 14, color: VAR.peligro }} />
                         </IconButton>
                       </TableCell>
                     </TableRow>
@@ -354,7 +354,7 @@ export default function QMSQuejas() {
                       {satisfaccion.promedio!.toFixed(1)}
                     </Typography>
                     <Rating value={satisfaccion.promedio!} precision={0.1} readOnly
-                      sx={{ mt: 1, '& .MuiRating-iconFilled': { color: '#F59E0B' } }} />
+                      sx={{ mt: 1, '& .MuiRating-iconFilled': { color: VAR.alerta } }} />
                     <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 1 }}>
                       sobre {satisfaccion.total} PQRS calificada(s) de {quejas.length}
                     </Typography>
@@ -376,7 +376,7 @@ export default function QMSQuejas() {
                           </Stack>
                           <LinearProgress variant="determinate"
                             value={(d.n / satisfaccion.total) * 100}
-                            sx={{ height: 6, borderRadius: 3, bgcolor: '#F1F5F9',
+                            sx={{ height: 6, borderRadius: 3, bgcolor: VAR.fondoSutil,
                                   '& .MuiLinearProgress-bar': { bgcolor: '#F59E0B' } }} />
                         </Box>
                       ))}
@@ -455,7 +455,7 @@ export default function QMSQuejas() {
                   onChange={(_e, v) => setForm(f => ({
                     ...f, satisfaccion_resultado: v != null ? String(v) : '',
                   }))}
-                  sx={{ '& .MuiRating-iconFilled': { color: '#F59E0B' } }} />
+                  sx={{ '& .MuiRating-iconFilled': { color: VAR.alerta } }} />
               </Grid>
             </Grid>
           </DialogContent>

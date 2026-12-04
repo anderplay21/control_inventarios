@@ -23,7 +23,7 @@ import { apiClient as api } from '@/api/client'
 import { Layout } from '@/components/layout/Layout'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
 const FT_COLOR = COLOR_MODULO
 
@@ -219,27 +219,27 @@ export default function FletesConductores() {
                           icon={<LinkedIcon sx={{ fontSize: 13 }} />}
                           label="Con acceso al sistema"
                           size="small"
-                          sx={{ bgcolor: alpha('#1A1A1A', 0.1), color: '#1A1A1A', fontSize: 10, height: 20 }}
+                          sx={{ bgcolor: alpha('#1A1A1A', 0.1), color: VAR.textoPrincipal, fontSize: 10, height: 20 }}
                         />
                       ) : (
                         <Chip
                           icon={<UnlinkedIcon sx={{ fontSize: 13 }} />}
                           label="Sin acceso al sistema"
                           size="small"
-                          sx={{ bgcolor: '#F3F4F6', color: '#9CA3AF', fontSize: 10, height: 20 }}
+                          sx={{ bgcolor: VAR.fondoSutil, color: VAR.textoTerciario, fontSize: 10, height: 20 }}
                         />
                       )}
                     </Stack>
                     <Stack direction="row" gap={2} mt={0.25} flexWrap="wrap">
                       {conductor.cedula && (
                         <Stack direction="row" gap={0.5} alignItems="center">
-                          <CedulaIcon sx={{ fontSize: 12, color: '#9CA3AF' }} />
+                          <CedulaIcon sx={{ fontSize: 12, color: VAR.textoTerciario }} />
                           <Typography fontSize={12} color="text.secondary">CC {conductor.cedula}</Typography>
                         </Stack>
                       )}
                       {conductor.telefono && (
                         <Stack direction="row" gap={0.5} alignItems="center">
-                          <PhoneIcon sx={{ fontSize: 12, color: '#9CA3AF' }} />
+                          <PhoneIcon sx={{ fontSize: 12, color: VAR.textoTerciario }} />
                           <Typography fontSize={12} color="text.secondary">{conductor.telefono}</Typography>
                         </Stack>
                       )}
@@ -251,7 +251,7 @@ export default function FletesConductores() {
                       icon={<VehiculoIcon sx={{ fontSize: 14 }} />}
                       label={`${vehiculos.length} vehículo${vehiculos.length !== 1 ? 's' : ''}`}
                       size="small"
-                      sx={{ bgcolor: alpha('#3B82F6', 0.1), color: '#3B82F6', fontSize: 11 }}
+                      sx={{ bgcolor: alpha('#3B82F6', 0.1), color: VAR.informacion, fontSize: 11 }}
                     />
                     <Button
                       size="small" variant="outlined"
@@ -265,7 +265,7 @@ export default function FletesConductores() {
                     >
                       Agregar vehículo
                     </Button>
-                    {isOpen ? <CollapseIcon sx={{ color: '#9CA3AF' }} /> : <ExpandIcon sx={{ color: '#9CA3AF' }} />}
+                    {isOpen ? <CollapseIcon sx={{ color: VAR.textoTerciario }} /> : <ExpandIcon sx={{ color: VAR.textoTerciario }} />}
                   </Stack>
                 </Stack>
 
@@ -297,12 +297,12 @@ export default function FletesConductores() {
                                 <Stack direction="row" gap={0.25}>
                                   <Tooltip title="Editar">
                                     <IconButton size="small" onClick={() => openVehDialog(conductor.id, veh)}>
-                                      <EditIcon sx={{ fontSize: 15, color: '#9CA3AF' }} />
+                                      <EditIcon sx={{ fontSize: 15, color: VAR.textoTerciario }} />
                                     </IconButton>
                                   </Tooltip>
                                   <Tooltip title="Eliminar">
                                     <IconButton size="small" onClick={() => setDeleteVeh(veh)}>
-                                      <DeleteIcon sx={{ fontSize: 15, color: '#EF4444' }} />
+                                      <DeleteIcon sx={{ fontSize: 15, color: VAR.peligro }} />
                                     </IconButton>
                                   </Tooltip>
                                 </Stack>

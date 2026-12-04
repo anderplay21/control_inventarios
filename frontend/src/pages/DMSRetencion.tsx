@@ -26,6 +26,7 @@ import {
   BORDE, DMS_COLOR, Encabezados, Estado, Panel,
   BarraVigencia, ChipEstado, IconoArchivo, fecha, legible, vigencia,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 /** «2 años» se lee; «730 días» hay que dividirlo mentalmente. */
 function plazo(dias?: number | null): string {
@@ -189,11 +190,11 @@ export default function DMSRetencion() {
                           {!p.activo && (
                             <Chip label="inactiva" size="small" sx={{
                               ml: 1, height: 17, fontSize: 9,
-                              bgcolor: '#F1F5F9', color: '#6B7280',
+                              bgcolor: VAR.fondoSutil, color: VAR.textoSecundario,
                             }} />
                           )}
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280' }}>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario }}>
                           {nombreTipo(p.tipo_documento_id)}
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 12.5, whiteSpace: 'nowrap' }}>
@@ -222,14 +223,14 @@ export default function DMSRetencion() {
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 11.5, maxWidth: 280 }}>
                           {p.normativa ? (
-                            <Typography sx={{ fontSize: 11.5, color: '#6B7280' }}>
+                            <Typography sx={{ fontSize: 11.5, color: VAR.textoSecundario }}>
                               {p.normativa}
                             </Typography>
                           ) : (
                             <Tooltip title="Sin norma citada, esta política no se puede defender ante un auditor">
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                <WarningAmber sx={{ fontSize: 14, color: '#EF4444' }} />
-                                <span style={{ color: '#B91C1C', fontWeight: 600 }}>
+                                <WarningAmber sx={{ fontSize: 14, color: VAR.peligro }} />
+                                <span style={{ color: VAR.peligroTexto, fontWeight: 600 }}>
                                   falta la norma
                                 </span>
                               </Box>

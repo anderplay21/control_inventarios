@@ -22,7 +22,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const QMS_COLOR = COLOR_MODULO
 
 interface TabPanelProps { children?: React.ReactNode; index: number; value: number }
@@ -234,7 +234,7 @@ export default function QMSRiesgos() {
         )}
 
         <TabPanel value={tab} index={0}>
-          <Card sx={{ bgcolor: '#fff', border: '1px solid #E5E7EB', borderRadius: 2 }}>
+          <Card sx={{ bgcolor: VAR.superficie, border: '1px solid #E5E7EB', borderRadius: 2 }}>
             <CardContent>
               <Typography sx={{ fontWeight: 700, mb: 2 }}>Matriz de riesgos 5×5</Typography>
               <Box sx={{ display: 'flex', gap: 2 }}>
@@ -304,7 +304,7 @@ export default function QMSRiesgos() {
           <Paper sx={{ bgcolor: 'transparent' }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ '& th': { borderColor: '#E5E7EB', color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
+                <TableRow sx={{ '& th': { borderColor: VAR.divisor, color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
                   <TableCell>Código</TableCell><TableCell>Nombre</TableCell>
                   <TableCell>Proceso</TableCell><TableCell>P</TableCell><TableCell>I</TableCell>
                   <TableCell>Nivel</TableCell><TableCell>Prioridad</TableCell>
@@ -314,7 +314,7 @@ export default function QMSRiesgos() {
               </TableHead>
               <TableBody>
                 {riesgos.map(r => (
-                  <TableRow key={r.id} hover sx={{ '& td': { borderColor: '#E5E7EB', fontSize: 12 } }}>
+                  <TableRow key={r.id} hover sx={{ '& td': { borderColor: VAR.divisor, fontSize: 12 } }}>
                     <TableCell>
                       <Typography sx={{ fontSize: 11, fontFamily: 'monospace', color: QMS_COLOR }}>
                         {r.codigo ?? `RSK-${r.id}`}
@@ -328,8 +328,8 @@ export default function QMSRiesgos() {
                       </Tooltip>
                     </TableCell>
                     <TableCell sx={{ fontSize: 11 }}>{nombreProceso(r.proceso_id)}</TableCell>
-                    <TableCell><Chip label={r.probabilidad} size="small" sx={{ fontSize: 10, height: 20, bgcolor: '#F1F5F9' }} /></TableCell>
-                    <TableCell><Chip label={r.impacto} size="small" sx={{ fontSize: 10, height: 20, bgcolor: '#F1F5F9' }} /></TableCell>
+                    <TableCell><Chip label={r.probabilidad} size="small" sx={{ fontSize: 10, height: 20, bgcolor: VAR.fondoSutil }} /></TableCell>
+                    <TableCell><Chip label={r.impacto} size="small" sx={{ fontSize: 10, height: 20, bgcolor: VAR.fondoSutil }} /></TableCell>
                     <TableCell>
                       <Typography sx={{ fontWeight: 800, color: nivelColor(r.nivel_riesgo), fontSize: 14 }}>
                         {r.nivel_riesgo}
@@ -356,7 +356,7 @@ export default function QMSRiesgos() {
                       <IconButton size="small" onClick={() => {
                         if (window.confirm(`¿Eliminar el riesgo "${r.nombre}"?`)) mutBorrar.mutate(r.id)
                       }}>
-                        <DeleteForever sx={{ fontSize: 14, color: '#DC2626' }} />
+                        <DeleteForever sx={{ fontSize: 14, color: VAR.peligro }} />
                       </IconButton>
                     </TableCell>
                   </TableRow>

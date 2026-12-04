@@ -22,7 +22,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient as api } from '@/api/client'
 import { SelectorCatalogo } from '@/components/catalogo/SelectorCatalogo'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const QMS_COLOR = COLOR_MODULO
 
 // Enum de la base: la tabla solo acepta estos valores.
@@ -274,7 +274,7 @@ export default function QMSMejora() {
             <Paper sx={{ bgcolor: 'transparent' }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ '& th': { borderColor: '#E5E7EB', color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
+                  <TableRow sx={{ '& th': { borderColor: VAR.divisor, color: 'text.secondary', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' } }}>
                     <TableCell>Código</TableCell><TableCell>Iniciativa</TableCell>
                     <TableCell>Proceso</TableCell><TableCell>Responsable</TableCell>
                     <TableCell>Impacto</TableCell><TableCell align="right">Ahorro est.</TableCell>
@@ -284,7 +284,7 @@ export default function QMSMejora() {
                 </TableHead>
                 <TableBody>
                   {mejoras.map(m => (
-                    <TableRow key={m.id} hover sx={{ '& td': { borderColor: '#E5E7EB', fontSize: 12 } }}>
+                    <TableRow key={m.id} hover sx={{ '& td': { borderColor: VAR.divisor, fontSize: 12 } }}>
                       <TableCell>
                         <Typography sx={{ fontSize: 11, fontFamily: 'monospace', color: QMS_COLOR }}>
                           {m.codigo ?? `MJR-${m.id}`}
@@ -316,7 +316,7 @@ export default function QMSMejora() {
                         <IconButton size="small" onClick={() => {
                           if (window.confirm(`¿Eliminar "${m.titulo}"?`)) mutBorrar.mutate(m.id)
                         }}>
-                          <DeleteForever sx={{ fontSize: 14, color: '#DC2626' }} />
+                          <DeleteForever sx={{ fontSize: 14, color: VAR.peligro }} />
                         </IconButton>
                       </TableCell>
                     </TableRow>

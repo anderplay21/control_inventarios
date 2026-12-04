@@ -25,6 +25,7 @@ import {
   BORDE, DMS_COLOR, COLOR_FIRMA, Encabezados, Estado, Panel,
   IconoArchivo, fechaHora, legible,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 export default function DMSFirmas() {
   const qc = useQueryClient()
@@ -153,7 +154,7 @@ export default function DMSFirmas() {
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 12.5, fontWeight: 600, maxWidth: 300 }}>
                           {d?.nombre ?? `Documento #${f.documento_id}`}
-                          <Box component="div" sx={{ fontSize: 11, color: '#6B7280', fontWeight: 400 }}>
+                          <Box component="div" sx={{ fontSize: 11, color: VAR.textoSecundario, fontWeight: 400 }}>
                             {d?.codigo}
                           </Box>
                         </td>
@@ -179,14 +180,14 @@ export default function DMSFirmas() {
                             lleva {espera} día(s)
                           </Box>}
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>
                           {fechaHora(f.fecha_firma)}
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 11, color: '#6B7280', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '10px 14px', fontSize: 11, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>
                           {f.ip_firma ? (
                             <Tooltip title={`Dispositivo: ${f.dispositivo || 'no registrado'}`}>
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                <Fingerprint sx={{ fontSize: 14, color: '#059669' }} />
+                                <Fingerprint sx={{ fontSize: 14, color: VAR.exito }} />
                                 <span style={{ fontFamily: 'ui-monospace, monospace' }}>
                                   {f.ip_firma}
                                 </span>
@@ -214,7 +215,7 @@ export default function DMSFirmas() {
                           )}
                           {f.observaciones && f.estado !== 'PENDIENTE' && (
                             <Tooltip title={f.observaciones}>
-                              <Typography sx={{ fontSize: 11, color: '#6B7280',
+                              <Typography sx={{ fontSize: 11, color: VAR.textoSecundario,
                                                 maxWidth: 160 }} noWrap>
                                 {f.observaciones}
                               </Typography>

@@ -29,6 +29,7 @@ import type { CampoEntidad } from '@/components/datos/FormularioEntidad'
 import {
   BORDE, DMS_COLOR, Encabezados, Estado, Panel, legible,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 const PALETA = ['#0EA5E9', '#7C3AED', '#059669', '#B91C1C', '#F59E0B',
                 '#EF4444', '#6B7280', '#2563EB'].map(v => ({ valor: v, etiqueta: v }))
@@ -185,7 +186,7 @@ export default function DMSCategorias() {
                     {!c.activo && (
                       <Chip label="inactiva" size="small" sx={{
                         mt: 1, height: 18, fontSize: 9.5,
-                        bgcolor: '#F1F5F9', color: '#6B7280',
+                        bgcolor: VAR.fondoSutil, color: VAR.textoSecundario,
                       }} />
                     )}
                   </Panel>
@@ -214,7 +215,7 @@ export default function DMSCategorias() {
                         <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 600 }}>
                           {c.nombre}
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280',
+                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario,
                                      fontFamily: 'ui-monospace, monospace' }}>
                           {c.ruta || '—'}
                         </td>
@@ -226,7 +227,7 @@ export default function DMSCategorias() {
                               color: c.es_publica ? '#059669' : '#B45309',
                             }} />
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280' }}>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario }}>
                           {c.descripcion || '—'}
                         </td>
                         <td style={{ padding: '4px 8px' }}>
@@ -258,39 +259,39 @@ export default function DMSCategorias() {
                         opacity: t.activo ? 1 : 0.55,
                       }}>
                         <td style={{ padding: '8px 6px 8px 14px', width: 30 }}>
-                          <Description sx={{ fontSize: 18, color: '#6B7280' }} />
+                          <Description sx={{ fontSize: 18, color: VAR.textoSecundario }} />
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 600 }}>
                           {t.nombre}
                           {!t.activo && (
                             <Chip label="inactivo" size="small" sx={{
                               ml: 1, height: 17, fontSize: 9,
-                              bgcolor: '#F1F5F9', color: '#6B7280',
+                              bgcolor: VAR.fondoSutil, color: VAR.textoSecundario,
                             }} />
                           )}
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280' }}>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario }}>
                           {nombreCategoria(t.categoria_id)}
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 11.5,
-                                     fontFamily: 'ui-monospace, monospace', color: '#6B7280' }}>
+                                     fontFamily: 'ui-monospace, monospace', color: VAR.textoSecundario }}>
                           {t.extensiones_permitidas || 'cualquiera'}
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 12, whiteSpace: 'nowrap' }}>
                           {t.dias_vigencia ? (
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                              <Schedule sx={{ fontSize: 14, color: '#F59E0B' }} />
+                              <Schedule sx={{ fontSize: 14, color: VAR.alerta }} />
                               {t.dias_vigencia >= 365
                                 ? `${Math.round(t.dias_vigencia / 365)} año(s)`
                                 : `${t.dias_vigencia} días`}
                             </Box>
-                          ) : <span style={{ color: '#9CA3AF' }}>no vence</span>}
+                          ) : <span style={{ color: VAR.textoTerciario }}>no vence</span>}
                         </td>
                         <td style={{ padding: '10px 14px' }}>
                           <Box sx={{ display: 'flex', gap: 0.5 }}>
                             {t.requiere_firma && (
                               <Tooltip title="Necesita firma antes de publicarse">
-                                <Draw sx={{ fontSize: 16, color: '#7C3AED' }} />
+                                <Draw sx={{ fontSize: 16, color: VAR.cat[3] }} />
                               </Tooltip>
                             )}
                             {t.requiere_aprobacion && (
@@ -305,7 +306,7 @@ export default function DMSCategorias() {
                             )}
                           </Box>
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280' }}>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario }}>
                           <CamposDelTipo id={t.id} />
                         </td>
                         <td style={{ padding: '4px 8px' }}>

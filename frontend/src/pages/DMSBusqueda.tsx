@@ -24,6 +24,7 @@ import {
   BORDE, DMS_COLOR, COLOR_EXPEDIENTE, Encabezados, Estado, Panel,
   BarraVigencia, ChipEstado, IconoArchivo, fecha, fechaHora, legible,
 } from '@/components/dms/comunes'
+import { VAR } from '@/config/marca'
 
 const ESTADOS = ['BORRADOR', 'EN_REVISION', 'APROBADO', 'PUBLICADO',
                  'OBSOLETO', 'ARCHIVADO']
@@ -160,13 +161,13 @@ export default function DMSBusqueda() {
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 11.5, color: DMS_COLOR, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{d.codigo || '—'}</td>
                         <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 600, maxWidth: 340 }}>{d.nombre}</td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{d.tipo_nombre || '—'}</td>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{d.tipo_nombre || '—'}</td>
                         <td style={{ padding: '10px 14px' }}><ChipEstado estado={d.estado} /></td>
                         <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
                           <BarraVigencia fin={d.fecha_vigencia_fin} />
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>{d.propietario_nombre || '—'}</td>
-                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{fecha(d.created_at)}</td>
+                        <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{d.propietario_nombre || '—'}</td>
+                        <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{fecha(d.created_at)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -226,8 +227,8 @@ export default function DMSBusqueda() {
                               </Typography>
                             </Box>
                           </td>
-                          <td style={{ padding: '10px 14px', fontSize: 12, color: '#6B7280' }}>{legible(e.estado)}</td>
-                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B7280', whiteSpace: 'nowrap' }}>{fecha(e.created_at)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 12, color: VAR.textoSecundario }}>{legible(e.estado)}</td>
+                          <td style={{ padding: '10px 14px', fontSize: 11.5, color: VAR.textoSecundario, whiteSpace: 'nowrap' }}>{fecha(e.created_at)}</td>
                         </tr>
                       )
                     })}

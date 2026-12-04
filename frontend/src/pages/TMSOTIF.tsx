@@ -22,7 +22,7 @@ import toast from 'react-hot-toast'
 import { Layout } from '@/components/layout/Layout'
 import { tmsApi, type ViajeOTIF } from '@/api/tms'
 
-import { COLOR_MODULO } from '@/config/marca'
+import { COLOR_MODULO, VAR } from '@/config/marca'
 const TMS_COLOR = COLOR_MODULO
 const fmtPct = (n: number | null) => (n == null ? '—' : `${n.toFixed(1)}%`)
 const fmtFecha = (s?: string | null) => (s ? new Date(s).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—')
@@ -105,7 +105,7 @@ export default function TMSOTIF() {
   const TablaGrupo = ({ filas, titulo }: { filas: ReturnType<typeof agrupar>; titulo: string }) => (
     <TableContainer>
       <Table size="small">
-        <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+        <TableHead sx={{ bgcolor: VAR.fondoSutil }}>
           <TableRow><TableCell><b>{titulo}</b></TableCell><TableCell align="center"><b>Viajes</b></TableCell><TableCell align="right"><b>A tiempo</b></TableCell>
             <TableCell align="right"><b>Completo</b></TableCell><TableCell align="right"><b>OTIF</b></TableCell><TableCell align="right"><b>Retraso prom.</b></TableCell><TableCell><b>Nivel</b></TableCell></TableRow>
         </TableHead>
@@ -165,7 +165,7 @@ export default function TMSOTIF() {
             {tab === 0 && (
               <TableContainer>
                 <Table size="small">
-                  <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+                  <TableHead sx={{ bgcolor: VAR.fondoSutil }}>
                     <TableRow><TableCell><b>Viaje</b></TableCell><TableCell><b>Cliente</b></TableCell><TableCell><b>Ruta</b></TableCell>
                       <TableCell><b>Programada</b></TableCell><TableCell><b>Real</b></TableCell><TableCell align="center"><b>A tiempo</b></TableCell>
                       <TableCell align="center"><b>Completo</b></TableCell><TableCell><b>Motivo</b></TableCell><TableCell /></TableRow>
