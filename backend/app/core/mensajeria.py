@@ -347,3 +347,33 @@ async def correo(para: str, asunto: str, texto: str, contenido: bytes, nombre: s
         await asyncio.to_thread(_correo_sync, para, asunto, texto, contenido, nombre, tipo)
     except (smtplib.SMTPException, OSError) as e:
         raise ErrorMensajeria(f"El servidor de correo respondió: {e}")
+
+
+def _correo_texto_sync(para: str, asunto: str, texto: str) -> None:
+    m = EmailMessage()
+    m["From"] = f"{settings.CORREO_NOMBRE} <{settings.CORREO_REMITENTE}>"
+    m["To"] = para
+    m["Subject"] = asunto
+    m.set_content(texto)
+    contexto = ssl.create_default_context()
+    if int(settings.SMTP_PUERTO) == 465:
+        with smtplib.SMTP_SSL(settings.SMTP_HOST, 465, context=contexto, timeout=60) as s:
+            if settings.SMTP_USUARIO:
+                s.login(settings.SMTP_USUARIO, settings.SMTP_CLAVE)
+            s.send_message(m)
+    else:
+        with smtplib.SMTP(settings.SMTP_HOST, int(settings.SMTP_PUERTO), timeout=60) as s:
+            s.starttls(context=contexto)
+            if settings.SMTP_USUARIO:
+                s.login(settings.SMTP_USUARIO, settings.SMTP_CLAVE)
+            s.send_message(m)
+
+
+async def correo_texto(para: str, asunto: str, texto: str) -> None:
+    """Envía un correo de texto plano (usado por alertas operativas TMS)."""
+    if not canales()["CORREO"]:
+        raise ErrorMensajeria("El correo de TittanWare no está configurado")
+    try:
+        await asyncio.to_thread(_correo_texto_sync, para, asunto, texto)
+    except (smtplib.SMTPException, OSError) as e:
+        raise ErrorMensajeria(f"El servidor de correo respondió: {e}")

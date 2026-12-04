@@ -143,31 +143,22 @@ async def _crear_alerta_sin_duplicar(
     nivel: str,
     mensaje: str,
 ) -> Optional[int]:
-    """Inserta en `tms_alerta` si la tabla existe y no hay alerta abierta idéntica."""
-    existe_tabla = (await db.execute(text("SELECT to_regclass('tms_alerta')"))).scalar_one_or_none()
-    if existe_tabla is None:
-        return None
-    abierta = (await db.execute(
-        text("""
-            SELECT id FROM tms_alerta
-            WHERE viaje_id = :vid AND tipo::text = :tipo AND leida = false
-            LIMIT 1
-        """),
-        {"vid": viaje_id, "tipo": tipo},
-    )).scalar_one_or_none()
-    if abierta is not None:
-        return int(abierta)
+    """Crea la alerta a través del servicio unificado del Centro de Alertas TMS."""
+    from app.core.tms_alertas_motor import crear_alerta_gestionada
 
-    alerta_id = (await db.execute(
-        text("""
-            INSERT INTO tms_alerta (tipo, nivel, mensaje, viaje_id, vehiculo_id, leida, fecha_alerta)
-            VALUES (CAST(:tipo AS tms_tipo_alerta_enum), CAST(:nivel AS tms_nivel_alerta_enum),
-                    :msg, :vid, :veh, false, now())
-            RETURNING id
-        """),
-        {"tipo": tipo, "nivel": nivel, "msg": mensaje[:500], "vid": viaje_id, "veh": vehiculo_id},
-    )).scalar_one()
-    return int(alerta_id)
+    tipo_unificado = "SIN_GPS" if tipo == "GPS_SIN_COMUNICACION" else tipo
+    alerta_id, _ = await crear_alerta_gestionada(
+        db,
+        tipo=tipo_unificado,
+        nivel=nivel,
+        mensaje=mensaje,
+        clave_dedup=f"{tipo_unificado}:viaje:{viaje_id}",
+        viaje_id=viaje_id,
+        vehiculo_id=vehiculo_id,
+        silencio_min=0,
+        notificar=False,
+    )
+    return alerta_id
 
 
 async def _cerrar_alertas_abiertas(db: AsyncSession, viaje_id: int, tipos: tuple[str, ...]) -> None:
@@ -177,7 +168,9 @@ async def _cerrar_alertas_abiertas(db: AsyncSession, viaje_id: int, tipos: tuple
     await db.execute(
         text("""
             UPDATE tms_alerta
-            SET leida = true
+            SET leida = true,
+                estado = CASE WHEN estado = 'NUEVA' THEN 'CERRADA' ELSE estado END,
+                cerrada_en = CASE WHEN estado = 'NUEVA' THEN now() ELSE cerrada_en END
             WHERE viaje_id = :vid AND leida = false AND tipo::text = ANY(:tipos)
         """),
         {"vid": viaje_id, "tipos": list(tipos)},

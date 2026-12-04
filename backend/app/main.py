@@ -2558,11 +2558,12 @@ async def _migrar_esquema(esquema: str) -> None:
         for columna, tipo in (("recogida_cantidad", "INTEGER"), ("recogida_remision", "VARCHAR(60)")):
             await conn.execute(text(f"ALTER TABLE tms_parada ADD COLUMN IF NOT EXISTS {columna} {tipo}"))
 
-    # 5b. TMS Geocercas en corredor: columnas escalares en tms_ruta / tms_viaje
-    #     y tablas espaciales PostGIS (solo si `ext_postgis` está disponible).
+    # 5b. TMS Geocercas en corredor y Centro de Alertas TMS.
     async with _conexion(esquema) as conn:
         from app.core.database import postgis_disponible
         from app.core.tms_trazado_vial import asegurar_tablas_trazado_vial
+        from app.core.tms_alertas_motor import asegurar_tablas_centro_alertas
+        await asegurar_tablas_centro_alertas(conn)
         if postgis_disponible():
             from app.core.tms_geocercas_service import asegurar_tablas_geocercas
             from app.core.tms_posiciones_service import asegurar_tablas_posiciones
@@ -2921,6 +2922,8 @@ async def lifespan(app: FastAPI):
     tareas.append(asyncio.create_task(admin_auto.ciclo_automatizaciones()))
     from app.core import tms_cumplimiento
     tareas.append(asyncio.create_task(tms_cumplimiento.ciclo_cumplimiento()))
+    from app.core import tms_alertas_motor
+    tareas.append(asyncio.create_task(tms_alertas_motor.ciclo_alertas_tms()))
     yield
     for t in tareas:
         t.cancel()

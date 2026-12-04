@@ -403,6 +403,7 @@ const TMS_NAV_ITEMS: NavItem[] = [
   { label: 'nav.planeacion',    icon: <TMSPlaneacionIconTMS    fontSize="small" />, path: '/tms/planeacion',    section: 'section.operacion' },
   { label: 'nav.despachos',     icon: <TMSDespachosIconTMS     fontSize="small" />, path: '/tms/despachos',     section: 'section.operacion' },
   { label: 'nav.tracking',      icon: <TMSTrackingIconTMS      fontSize="small" />, path: '/tms/tracking',      section: 'section.operacion' },
+  { label: 'nav.alertas',       icon: <AlertasIcon             fontSize="small" />, path: '/tms/alertas',       section: 'section.operacion' },
   { label: 'nav.vehiculos',     icon: <TMSVehiculosIconTMS     fontSize="small" />, path: '/tms/vehiculos',     section: 'section.recursos' },
   { label: 'nav.conductores',   icon: <TMSConductoresIconTMS   fontSize="small" />, path: '/tms/conductores',   section: 'section.recursos' },
   { label: 'nav.rutas',         icon: <TMSRutasIconTMS         fontSize="small" />, path: '/tms/rutas',         section: 'section.logistica' },

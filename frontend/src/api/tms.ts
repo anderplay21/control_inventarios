@@ -199,6 +199,145 @@ export const tmsApi = {
     }).then(r => r.data),
   ligarRutasMasivo: (aplicar = false) =>
     apiClient.post('/tms/viajes/ligar-rutas', null, { params: { aplicar } }).then(r => r.data),
+
+  // ── Centro de Alertas TMS (Profundidad Fase 1) ──
+  bandejaAlertas: (params?: Record<string, unknown>) =>
+    get<BandejaAlertasTMS>('/tms/alertas/bandeja', params),
+  detalleAlerta: (alerta_id: number) =>
+    get<DetalleAlertaTMS>(`/tms/alertas/${alerta_id}/detalle`),
+  accionAlerta: (alerta_id: number, body: {
+    accion: 'reconocer' | 'asignar' | 'comentar' | 'escalar' | 'cerrar' | 'descartar' | 'reabrir'
+    texto?: string
+    responsable_id?: number
+    causa_cierre_id?: number
+  }) => apiClient.post(`/tms/alertas/${alerta_id}/accion`, body).then(r => r.data),
+  accionAlertasMasivo: (body: {
+    alerta_ids: number[]
+    accion: 'reconocer' | 'asignar' | 'cerrar' | 'descartar'
+    responsable_id?: number
+    causa_cierre_id?: number
+    texto?: string
+  }) => apiClient.post('/tms/alertas/masivo', body).then(r => r.data),
+  reglasAlertas: () => get<ReglaAlertaTMS[]>('/tms/alertas/reglas'),
+  crearReglaAlerta: (body: Partial<ReglaAlertaTMS>) =>
+    apiClient.post<ReglaAlertaTMS>('/tms/alertas/reglas', body).then(r => r.data),
+  editarReglaAlerta: (id: number, body: Partial<ReglaAlertaTMS>) =>
+    apiClient.put(`/tms/alertas/reglas/${id}`, body).then(r => r.data),
+  eliminarReglaAlerta: (id: number) =>
+    apiClient.delete(`/tms/alertas/reglas/${id}`),
+  simularReglaAlerta: (id: number, dias = 7) =>
+    apiClient.post<SimulacionReglaTMS>(`/tms/alertas/reglas/${id}/simular`, null, { params: { dias } }).then(r => r.data),
+  evaluarReglasAhora: () =>
+    apiClient.post('/tms/alertas/reglas/evaluar-ahora').then(r => r.data),
+  causasCierreAlertas: () => get<CausaCierreTMS[]>('/tms/alertas/causas-cierre'),
+  crearCausaCierre: (body: { tipo_alerta?: string | null; codigo: string; nombre: string }) =>
+    apiClient.post<CausaCierreTMS>('/tms/alertas/causas-cierre', body).then(r => r.data),
+  parametrosGeocerca: () => get<ParametroGeocercaTMS[]>('/tms/alertas/parametros-geocerca'),
+  guardarParametrosGeocerca: (valores: Record<string, number>) =>
+    apiClient.put('/tms/alertas/parametros-geocerca', valores).then(r => r.data),
+}
+
+export interface AlertaBandejaItemTMS {
+  id: number
+  tipo: string
+  nivel: string
+  mensaje: string
+  estado: 'NUEVA' | 'RECONOCIDA' | 'EN_GESTION' | 'CERRADA' | 'DESCARTADA'
+  leida: boolean
+  fecha_alerta: string | null
+  viaje_id: number | null
+  vehiculo_id: number | null
+  conductor_id: number | null
+  responsable_id: number | null
+  responsable_nombre: string | null
+  vence_sla_en: string | null
+  sla_vencido: boolean
+  escalada: boolean
+  nivel_escalamiento: number
+  regla_id: number | null
+  causa_cierre_id: number | null
+  comentario_cierre: string | null
+  datos: Record<string, unknown>
+  viaje_codigo: string | null
+  origen_ciudad: string | null
+  destino_ciudad: string | null
+  vehiculo_placa: string | null
+}
+
+export interface BandejaAlertasTMS {
+  contadores: Record<string, number>
+  items: AlertaBandejaItemTMS[]
+  total: number
+}
+
+export interface DetalleAlertaTMS {
+  id: number
+  tipo: string
+  nivel: string
+  mensaje: string
+  estado: string
+  fecha_alerta: string | null
+  responsable_id: number | null
+  responsable_nombre: string | null
+  reconocida_en: string | null
+  cerrada_en: string | null
+  causa_cierre_id: number | null
+  causa_cierre_nombre: string | null
+  comentario_cierre: string | null
+  vence_sla_en: string | null
+  escalada: boolean
+  nivel_escalamiento: number
+  datos: Record<string, unknown>
+  viaje: { id: number; codigo: string; estado: string; origen_ciudad?: string | null; destino_ciudad?: string | null } | null
+  vehiculo: { id: number; placa: string; marca?: string | null; modelo?: string | null } | null
+  conductor: { id: number; num_licencia?: string | null; nombre: string; telefono?: string | null } | null
+  posicion: { lat: number; lng: number; timestamp?: string | null } | null
+  historial_viaje: { id: number; tipo: string; nivel: string; estado: string; mensaje: string; fecha_alerta: string | null }[]
+  bitacora: { id: number; accion: string; texto?: string | null; creado_en: string | null; usuario_nombre: string }[]
+}
+
+export interface ReglaAlertaTMS {
+  id: number
+  tipo: string
+  nombre: string
+  activa: boolean
+  severidad: 'CRITICA' | 'ALTA' | 'MEDIA' | 'BAJA' | 'INFO'
+  umbral: Record<string, unknown>
+  alcance: Record<string, unknown>
+  horario: Record<string, unknown>
+  silencio_min: number
+  sla_reconocer_min: number
+  sla_cerrar_min: number
+  escalar_a: unknown[]
+  canales: Record<string, unknown>
+  es_plantilla?: boolean
+  nota_disponibilidad?: string | null
+}
+
+export interface SimulacionReglaTMS {
+  regla_id: number
+  tipo: string
+  dias: number
+  total: number
+  ejemplos: { clave_dedup: string; mensaje: string; datos: Record<string, unknown> }[]
+}
+
+export interface CausaCierreTMS {
+  id: number
+  tipo_alerta: string | null
+  codigo: string
+  nombre: string
+  activo: boolean
+}
+
+export interface ParametroGeocercaTMS {
+  clave: string
+  etiqueta: string
+  valor: number
+  defecto: number
+  min: number
+  max: number
+  unidad: string
 }
 
 export type TipoTrazadoVialTMS =

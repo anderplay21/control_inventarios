@@ -104,6 +104,9 @@ PERMISOS_PERFIL: List[Permiso] = [
     # Aprobar una geocerca de corredor activa la vigilancia de cumplimiento en
     # los viajes que salgan con esa ruta; va aparte de ver/editar el catálogo.
     Permiso("tms_aprobar_geocerca", "Aprobar geocercas de rutas", "TMS"),
+    Permiso("tms.alertas.ver", "Ver centro de alertas TMS", "TMS"),
+    Permiso("tms.alertas.gestionar", "Gestionar y cerrar alertas TMS", "TMS"),
+    Permiso("tms.alertas.configurar", "Configurar reglas de alertas TMS", "TMS"),
 
     # ── Administración ────────────────────────────────────────────────────
     # Quien lo tenga puede crear usuarios y perfiles de su propia empresa, así
