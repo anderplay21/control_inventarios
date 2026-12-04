@@ -59,8 +59,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import toast from 'react-hot-toast'
 
-import { COLOR_MODULO, VAR } from '@/config/marca'
+import { COLOR_MODULO, ESTADO, VAR } from '@/config/marca'
 import { mensajeDeError } from '@/utils/errorApi'
+import { EditorGeocercaRutaDialog } from '@/components/tms/geocercas/EditorGeocercaRutaDialog'
 const TMS_COLOR = COLOR_MODULO
 
 // ─── Interfaces (alineadas con backend /tms/rutas) ────────────────────────────
@@ -84,6 +85,11 @@ interface Ruta {
   codigo: string | null
   origen: string
   destino: string
+  origenLat?: number | null
+  origenLng?: number | null
+  destinoLat?: number | null
+  destinoLng?: number | null
+  trazadoActivoId?: number | null
   distanciaKm: number
   tiempoEstimadoMin: number
   tipoServicio: TipoServicioRuta
@@ -113,6 +119,11 @@ function rutaFromApi(r: any): Ruta {
     codigo: r.codigo,
     origen: r.origen,
     destino: r.destino,
+    origenLat: r.origen_lat ?? null,
+    origenLng: r.origen_lng ?? null,
+    destinoLat: r.destino_lat ?? null,
+    destinoLng: r.destino_lng ?? null,
+    trazadoActivoId: r.trazado_activo_id ?? null,
     distanciaKm: r.distancia_km ?? 0,
     tiempoEstimadoMin: r.tiempo_estimado_min ?? 0,
     tipoServicio: (r.tipo_servicio ?? 'TERRESTRE_NACIONAL') as TipoServicioRuta,
@@ -502,9 +513,10 @@ interface Tab1Props {
   onToggleEstado: (id: number) => void
   onNew: () => void
   onVerDetalle: (ruta: Ruta) => void
+  onGeocerca: (ruta: Ruta) => void
 }
 
-function TabRutasRegistradas({ rutas, onEdit, onToggleEstado, onNew, onVerDetalle }: Tab1Props) {
+function TabRutasRegistradas({ rutas, onEdit, onToggleEstado, onNew, onVerDetalle, onGeocerca }: Tab1Props) {
   const [search, setSearch] = useState('')
   const [estadoFilter, setEstadoFilter] = useState<'TODAS' | 'ACTIVA' | 'INACTIVA'>('TODAS')
 
@@ -569,6 +581,7 @@ function TabRutasRegistradas({ rutas, onEdit, onToggleEstado, onNew, onVerDetall
               <TableCell sx={{ fontWeight: 700 }}>Tiempo Est.</TableCell>
               <TableCell sx={{ fontWeight: 700 }}>Tipo Servicio</TableCell>
               <TableCell sx={{ fontWeight: 700 }} align="right">Costo Ref.</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Geocerca</TableCell>
               <TableCell sx={{ fontWeight: 700 }}>Estado</TableCell>
               <TableCell sx={{ fontWeight: 700 }} align="center">Acciones</TableCell>
             </TableRow>
@@ -576,7 +589,7 @@ function TabRutasRegistradas({ rutas, onEdit, onToggleEstado, onNew, onVerDetall
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                <TableCell colSpan={10} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                   No se encontraron rutas
                 </TableCell>
               </TableRow>
@@ -612,9 +625,35 @@ function TabRutasRegistradas({ rutas, onEdit, onToggleEstado, onNew, onVerDetall
                       {formatCOP(ruta.costoReferencia)}
                     </Typography>
                   </TableCell>
+                  <TableCell>
+                    {ruta.trazadoActivoId ? (
+                      <Chip
+                        label="Aprobada"
+                        size="small"
+                        sx={{
+                          fontWeight: 600,
+                          fontSize: 11,
+                          color: ESTADO.exito,
+                          bgcolor: alpha(ESTADO.exito, 0.12),
+                        }}
+                      />
+                    ) : (
+                      <Chip
+                        label="Sin geocerca"
+                        size="small"
+                        variant="outlined"
+                        sx={{ fontSize: 11, color: VAR.textoSecundario }}
+                      />
+                    )}
+                  </TableCell>
                   <TableCell>{getEstadoChip(ruta.estado)}</TableCell>
-                  <TableCell align="center">
+                  <TableCell align="center" onClick={e => e.stopPropagation()}>
                     <Stack direction="row" spacing={0.5} justifyContent="center">
+                      <Tooltip title="Trazado y geocerca en mapa">
+                        <IconButton size="small" onClick={() => onGeocerca(ruta)} sx={{ color: TMS_COLOR }}>
+                          <MapOutlined fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                       <Tooltip title="Editar">
                         <IconButton size="small" onClick={() => onEdit(ruta)} sx={{ color: TMS_COLOR }}>
                           <Edit fontSize="small" />
@@ -861,6 +900,7 @@ export default function TMSRutas() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingRuta, setEditingRuta] = useState<Ruta | null>(null)
   const [verRuta, setVerRuta] = useState<Ruta | null>(null)
+  const [geocercaRuta, setGeocercaRuta] = useState<Ruta | null>(null)
   const [saving, setSaving] = useState(false)
 
   const { data: rutasApi = [], isLoading } = useQuery<any[]>({
@@ -1067,6 +1107,7 @@ export default function TMSRutas() {
                 onToggleEstado={handleToggleEstado}
                 onNew={handleNew}
                 onVerDetalle={setVerRuta}
+                onGeocerca={setGeocercaRuta}
               />
             )}
             {tab === 1 && <TabOptimizador />}
@@ -1094,6 +1135,13 @@ export default function TMSRutas() {
         open={!!verRuta}
         onClose={() => setVerRuta(null)}
         onEditar={() => { if (verRuta) { handleEdit(verRuta); setVerRuta(null) } }}
+        onGeocerca={() => { if (verRuta) { setGeocercaRuta(verRuta); setVerRuta(null) } }}
+      />
+
+      <EditorGeocercaRutaDialog
+        open={!!geocercaRuta}
+        ruta={geocercaRuta}
+        onClose={() => setGeocercaRuta(null)}
       />
     </Layout>
   )
@@ -1107,12 +1155,14 @@ function VerRutaDialog({
   open,
   onClose,
   onEditar,
+  onGeocerca,
 }: {
   ruta: Ruta | null
   puntos: PuntoRuta[]
   open: boolean
   onClose: () => void
   onEditar: () => void
+  onGeocerca: () => void
 }) {
   if (!ruta) return null
 
@@ -1166,6 +1216,9 @@ function VerRutaDialog({
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
         <Button onClick={onClose}>Cerrar</Button>
+        <Button variant="outlined" startIcon={<MapOutlined />} onClick={onGeocerca}>
+          Trazado y geocerca
+        </Button>
         <Button variant="contained" startIcon={<Edit />} onClick={onEditar} sx={{ bgcolor: TMS_COLOR, '&:hover': { bgcolor: '#025E91' } }}>
           Editar Ruta
         </Button>

@@ -142,6 +142,157 @@ export const tmsApi = {
   crearAlerta: (d: Partial<AlertaTMS> & { tipo: string; nivel: string; mensaje: string }) =>
     apiClient.post('/tms/alertas', d).then(r => r.data),
   leerAlerta: (id: number) => apiClient.put(`/tms/alertas/${id}/leer`).then(r => r.data),
+
+  // ── Geocercas en corredor y motor de rutas (Valhalla + PostGIS) ──
+  divipola: (q = '', limit = 20) => get<MunicipioDivipola[]>('/tms/divipola', { q, limit }),
+  valhallaEstado: () => get<EstadoValhalla>('/tms/valhalla/estado'),
+  generarTrazado: (ruta_id: number, body: {
+    puntos: { lat: number; lng: number; tipo?: string; etiqueta?: string }[]
+    perfil?: PerfilCamionTMS
+    alternativas?: number
+    excluir?: { lat: number; lng: number }[]
+  }) => apiClient.post<{ ruta_id: number; alternativas: AlternativaTrazadoTMS[] }>(
+    `/tms/rutas/${ruta_id}/trazados/generar`, body,
+  ).then(r => r.data),
+  guardarTrazado: (ruta_id: number, body: {
+    geojson_linea: GeoJSONLineString
+    distancia_m?: number
+    duracion_s?: number
+    perfil_vehiculo?: Record<string, unknown>
+    waypoints?: Record<string, unknown>[]
+    ancho_defecto_m?: number
+    fuente?: string
+    notas?: string
+    zonas?: ZonaRutaInputTMS[]
+  }) => apiClient.post<TrazadoDetalleTMS>(`/tms/rutas/${ruta_id}/trazados`, body).then(r => r.data),
+  trazadosRuta: (ruta_id: number) => get<TrazadoResumenTMS[]>(`/tms/rutas/${ruta_id}/trazados`),
+  trazadoDetalle: (trazado_id: number) => get<TrazadoDetalleTMS>(`/tms/trazados/${trazado_id}`),
+  tramosTrazado: (trazado_id: number, params?: { bbox?: string; limit?: number; offset?: number }) =>
+    get<TramoCorredorTMS[]>(`/tms/trazados/${trazado_id}/tramos`, params),
+  actualizarCorredor: (trazado_id: number, body: {
+    ancho_defecto_m?: number
+    tramos?: { secuencia: number; ancho_m?: number; velocidad_max_kmh?: number | null; tipo_zona?: string }[]
+    zonas?: ZonaRutaInputTMS[]
+    notas?: string
+  }) => apiClient.put<TrazadoDetalleTMS>(`/tms/trazados/${trazado_id}/corredor`, body).then(r => r.data),
+  aprobarTrazado: (trazado_id: number) =>
+    apiClient.post<TrazadoDetalleTMS>(`/tms/trazados/${trazado_id}/aprobar`).then(r => r.data),
+  duplicarTrazado: (trazado_id: number) =>
+    apiClient.post<TrazadoDetalleTMS>(`/tms/trazados/${trazado_id}/duplicar`).then(r => r.data),
+  exportarTrazado: (trazado_id: number, formato: 'geojson' | 'kml') =>
+    apiClient.get<Blob>(`/tms/trazados/${trazado_id}/exportar`, {
+      params: { formato },
+      responseType: 'blob',
+    }).then(r => r.data),
+}
+
+export interface MunicipioDivipola {
+  codigo: string
+  municipio: string
+  departamento: string
+  etiqueta: string
+  lat: number
+  lng: number
+}
+
+export interface EstadoValhalla {
+  configurado: boolean
+  disponible: boolean
+  postgis_disponible?: boolean
+  version?: string
+  error?: string
+}
+
+export interface PerfilCamionTMS {
+  altura_m?: number
+  ancho_m?: number
+  largo_m?: number
+  peso_t?: number
+  peso_eje_t?: number
+  hazmat?: boolean
+  evitar_peajes?: boolean
+  evitar_autopistas?: boolean
+}
+
+export interface GeoJSONLineString {
+  type: 'LineString'
+  coordinates: [number, number][]
+}
+
+export interface AlternativaTrazadoTMS {
+  indice: number
+  geojson_linea: GeoJSONLineString
+  distancia_m: number
+  duracion_s: number
+  resumen: string
+  tiene_peajes: boolean
+}
+
+export interface ZonaRutaInputTMS {
+  id?: number
+  nombre: string
+  tipo: 'ORIGEN' | 'DESTINO' | 'PARADA_AUTORIZADA' | 'ZONA_PROHIBIDA' | 'PEAJE'
+  lat?: number
+  lng?: number
+  radio_m?: number
+  permanencia_max_min?: number | null
+  geojson?: Record<string, unknown>
+}
+
+export interface TrazadoResumenTMS {
+  id: number
+  ruta_id: number
+  version: number
+  estado: 'BORRADOR' | 'APROBADA' | 'ARCHIVADA'
+  distancia_m: number
+  duracion_s: number
+  fuente: string
+  notas?: string | null
+  aprobado_en?: string | null
+  created_at?: string | null
+  corredor_id?: number | null
+  ancho_defecto_m: number
+  area_km2: number
+  total_tramos: number
+  total_zonas: number
+}
+
+export interface TrazadoDetalleTMS {
+  id: number
+  ruta_id: number
+  version: number
+  estado: 'BORRADOR' | 'APROBADA' | 'ARCHIVADA'
+  geojson_linea: GeoJSONLineString
+  distancia_m: number
+  duracion_s: number
+  perfil_vehiculo: PerfilCamionTMS
+  waypoints: { lat: number; lng: number; tipo?: string; etiqueta?: string }[]
+  fuente: string
+  notas?: string | null
+  aprobado_por_id?: number | null
+  aprobado_en?: string | null
+  created_at?: string | null
+  corredor: {
+    id: number
+    ancho_defecto_m: number
+    area_km2: number
+    version: number
+    geojson_corredor: Record<string, unknown> | null
+    total_tramos: number
+    zonas: (ZonaRutaInputTMS & { id: number; geojson: Record<string, unknown> })[]
+  } | null
+}
+
+export interface TramoCorredorTMS {
+  id: number
+  secuencia: number
+  km_inicio: number
+  km_fin: number
+  ancho_m: number
+  velocidad_max_kmh?: number | null
+  tipo_zona: string
+  geojson_linea: GeoJSONLineString
+  geojson_poligono: Record<string, unknown>
 }
 
 export interface ParadaTMS {

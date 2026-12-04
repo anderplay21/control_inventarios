@@ -95,6 +95,7 @@ interface NuevoViajeForm {
   destinoCiudad: string
   destinoDireccion: string
   distanciaKm: string
+  rutaId: string
   fechaCargue: string
   fechaEntrega: string
   vehiculoId: string
@@ -137,7 +138,7 @@ const STEPS = ['Servicio y Carga', 'Ruta y Tiempos', 'Recursos']
 
 const FORM_INIT: NuevoViajeForm = {
   tipoServicio: '', descripcionCarga: '', pesoKg: '', volumenM3: '', nEntregas: '1', valorFlete: '',
-  origenCiudad: '', origenDireccion: '', destinoCiudad: '', destinoDireccion: '', distanciaKm: '', fechaCargue: '', fechaEntrega: '',
+  origenCiudad: '', origenDireccion: '', destinoCiudad: '', destinoDireccion: '', distanciaKm: '', rutaId: '', fechaCargue: '', fechaEntrega: '',
   vehiculoId: '', conductorId: '', notas: '',
 }
 
@@ -147,6 +148,11 @@ function NuevoViajeDialog({ open, onClose, onCreado, vehiculos, conductores }: {
   const [step, setStep] = useState(0)
   const [form, setForm] = useState<NuevoViajeForm>(FORM_INIT)
   const [saving, setSaving] = useState(false)
+  const { data: rutasCatalogo = [] } = useQuery<any[]>({
+    queryKey: ['tms-rutas-activas-viaje'],
+    queryFn: () => apiClient.get('/tms/rutas', { params: { activo: true } }).then((r) => r.data),
+    enabled: open,
+  })
 
   const set = (k: keyof NuevoViajeForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((p) => ({ ...p, [k]: e.target.value }))
   const handleClose = () => { setStep(0); setForm(FORM_INIT); onClose() }
@@ -157,6 +163,7 @@ function NuevoViajeDialog({ open, onClose, onCreado, vehiculos, conductores }: {
     try {
       const payload: any = {
         tipo_servicio: form.tipoServicio,
+        ruta_id: form.rutaId ? Number(form.rutaId) : undefined,
         origen_ciudad: form.origenCiudad || undefined,
         origen_direccion: form.origenDireccion || undefined,
         destino_ciudad: form.destinoCiudad || undefined,
@@ -210,6 +217,34 @@ function NuevoViajeDialog({ open, onClose, onCreado, vehiculos, conductores }: {
 
         {step === 1 && (
           <Grid container spacing={2}>
+            <Grid size={{ xs: 12 }}>
+              <FormControl fullWidth size="small">
+                <InputLabel>Ruta autorizada del catálogo (opcional)</InputLabel>
+                <Select
+                  value={form.rutaId}
+                  label="Ruta autorizada del catálogo (opcional)"
+                  onChange={(e) => {
+                    const idStr = String(e.target.value)
+                    const sel = rutasCatalogo.find((r) => String(r.id) === idStr)
+                    setForm((p) => ({
+                      ...p,
+                      rutaId: idStr,
+                      origenCiudad: sel?.origen ?? p.origenCiudad,
+                      destinoCiudad: sel?.destino ?? p.destinoCiudad,
+                      distanciaKm: sel?.distancia_km != null ? String(sel.distancia_km) : p.distanciaKm,
+                    }))
+                  }}
+                >
+                  <MenuItem value="">— Sin ruta predefinida —</MenuItem>
+                  {rutasCatalogo.map((r) => (
+                    <MenuItem key={r.id} value={String(r.id)}>
+                      {r.codigo ? `${r.codigo} · ` : ''}{r.nombre} ({r.origen} → {r.destino})
+                      {r.trazado_activo_id ? ' · Geocerca aprobada' : ''}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
             <Grid size={{ xs: 6 }}><TextField label="Ciudad Origen" size="small" fullWidth value={form.origenCiudad} onChange={set('origenCiudad')} /></Grid>
             <Grid size={{ xs: 6 }}><TextField label="Ciudad Destino" size="small" fullWidth value={form.destinoCiudad} onChange={set('destinoCiudad')} /></Grid>
             <Grid size={{ xs: 6 }}><TextField label="Dirección Origen" size="small" fullWidth value={form.origenDireccion} onChange={set('origenDireccion')} /></Grid>

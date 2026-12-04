@@ -47,6 +47,12 @@ export function cargarLeaflet(): Promise<any> {
   return promesa
 }
 
-/** El fondo del mapa. OpenStreetMap no exige llave ni cuenta. */
-export const TESELAS = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
-export const ATRIBUCION = '&copy; OpenStreetMap'
+/** El fondo del mapa. Si se configura VITE_MAP_TILES_URL en producción se usa ese proveedor; en desarrollo cae a OpenStreetMap. */
+export const TESELAS =
+  (import.meta.env.VITE_MAP_TILES_URL as string | undefined)?.trim() ||
+  'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+export const ATRIBUCION =
+  (import.meta.env.VITE_MAP_TILES_ATTRIBUTION as string | undefined)?.trim() ||
+  '&copy; OpenStreetMap'
+export const TESELAS_OSM = TESELAS
+export const ATRIBUCION_OSM = ATRIBUCION
