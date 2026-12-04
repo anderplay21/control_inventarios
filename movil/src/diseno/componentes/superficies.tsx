@@ -12,6 +12,7 @@ import { CloudOff, RefreshCw, ScanLine, type LucideIcon } from 'lucide-react-nat
 import { useTema } from '../tema'
 import { ESPACIO, RADIO } from '../tokens'
 import { Boton, Texto } from './base'
+import { useMovimientoReducidoMovil } from './cinematografico'
 
 export function Pantalla({ titulo, subtitulo, accion, children, desplazable = true }: {
   titulo?: string; subtitulo?: string; accion?: ReactNode; children: ReactNode; desplazable?: boolean
@@ -38,14 +39,15 @@ export function Pantalla({ titulo, subtitulo, accion, children, desplazable = tr
 export function HojaInferior({ visible, onCerrar, titulo, children }: { visible: boolean; onCerrar: () => void; titulo?: string; children: ReactNode }) {
   const { color } = useTema()
   const borde = useSafeAreaInsets()
+  const reducido = useMovimientoReducidoMovil()
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onCerrar} statusBarTranslucent>
       {visible && (
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(100)} style={[StyleSheet.absoluteFill, { backgroundColor: color.velo }]}>
+          <Animated.View entering={FadeIn.duration(reducido ? 1 : 150)} exiting={FadeOut.duration(reducido ? 1 : 120)} style={[StyleSheet.absoluteFill, { backgroundColor: color.velo }]}>
             <Pressable accessibilityLabel="Cerrar" style={{ flex: 1 }} onPress={onCerrar} />
           </Animated.View>
-          <Animated.View entering={SlideInDown.duration(160)} exiting={SlideOutDown.duration(120)}
+          <Animated.View entering={reducido ? FadeIn.duration(1) : SlideInDown.duration(220)} exiting={reducido ? FadeOut.duration(1) : SlideOutDown.duration(150)}
             style={[estilos.hoja, { backgroundColor: color.elevada, paddingBottom: borde.bottom + ESPACIO.e4 }]}>
             <View style={[estilos.asa, { backgroundColor: color.bordeFuerte }]} />
             {titulo && <Texto variante="subtitulo" style={{ marginBottom: ESPACIO.e3 }}>{titulo}</Texto>}

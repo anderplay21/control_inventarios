@@ -11,7 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import {
   Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold, useFonts,
 } from '@expo-google-fonts/inter'
-import { CLARO, ProveedorTema, useTema } from '@/diseno'
+import { CLARO, ProveedorTema, useMovimientoReducidoMovil, useTema } from '@/diseno'
 import { ProveedorSesion } from '@/datos/sesion'
 import { ProveedorSesionAdmin } from '@/datos/adminSesion'
 import { ES_ADMIN } from '@/datos/variante'
@@ -44,10 +44,11 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 function Navegacion() {
   const { color, oscuro } = useTema()
+  const reducido = useMovimientoReducidoMovil()
   return (
     <>
       <StatusBar style={oscuro ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.fondo }, animation: 'slide_from_right' }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.fondo }, animation: reducido ? 'fade' : 'fade_from_bottom' }} />
     </>
   )
 }
