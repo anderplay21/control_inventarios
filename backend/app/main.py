@@ -22,6 +22,11 @@ from app.core.semillas_lubricacion import sembrar_lubricacion
 from app.infrastructure.models.rol import Rol, ROLES_DEFECTO
 from app.infrastructure.models.usuario import Usuario
 
+# El mismo registro que usa el resto del arranque. Sin esta definición, la
+# rama que tolera la falta de PostGIS lanzaba NameError y tumbaba el arranque
+# en producción (que no tiene PostGIS): justo el caso que debía tolerar.
+logger = logging.getLogger("uvicorn.error")
+
 # Catálogo estándar de esquemas de ejes/llantas (referencia de la industria del
 # transporte de carga). `layout` = cantidad de llantas por cada eje, en orden.
 ESQUEMAS_VEHICULO_SEED = """
