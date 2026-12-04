@@ -40,7 +40,7 @@ jobs:
       - name: Frontend (tipos y compilación)
         run: |
           docker run --rm -v "$PWD/frontend:/app" -w /app node:20-alpine \
-            sh -c "npm ci --no-audit --no-fund && npm run build"
+            sh -c "npm ci --no-audit --no-fund && node /app/tools/trinquete_colores.cjs && npm run build"
 
       - name: Frontend (prueba de humo en navegador)
         run: |
