@@ -27,7 +27,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { Link as RouterLink } from 'react-router-dom'
 import { tmsApi } from '@/api/tms'
-import { COLOR_MODULO, VAR } from '@/config/marca'
+import { MapaSeguimiento } from '@/components/mapa/MapaSeguimiento'
+import { ACENTO, COLOR_MODULO, VAR } from '@/config/marca'
 
 const TMS_COLOR = COLOR_MODULO
 
@@ -249,6 +250,7 @@ function TrackingTab({ viaje, editable, onCambioViaje }: { viaje: ViajeDetalleDa
 
   return (
     <Box mt={1}>
+      <MapaViajeDetalle viajeId={viaje.id} viajeCodigo={viaje.codigo} editable={editable} onCambioViaje={onCambioViaje} />
       {editable && (
         <Stack direction="row" justifyContent="flex-end" gap={1} mb={1}>
           <Button size="small" startIcon={<Add />} onClick={() => abrir('hito')} sx={{ color: TMS_COLOR }}>Registrar seguimiento</Button>
@@ -307,6 +309,64 @@ function TrackingTab({ viaje, editable, onCambioViaje }: { viaje: ViajeDetalleDa
           <Button variant="contained" disabled={!f.tipo || coordMal || faltaDescripcion || crear.isPending} onClick={() => crear.mutate()} sx={{ bgcolor: TMS_COLOR }}>Guardar</Button>
         </DialogActions>
       </Dialog>
+    </Box>
+  )
+}
+
+// ─── Mapa vial embebido en Detalle de Viaje ──────────────────────────────────
+function MapaViajeDetalle({
+  viajeId, viajeCodigo, editable, onCambioViaje,
+}: {
+  viajeId: number; viajeCodigo: string; editable: boolean; onCambioViaje: () => void
+}) {
+  const qc = useQueryClient()
+  const { data: trazado } = useQuery({
+    queryKey: ['tms-viaje-trazado-vial', viajeId],
+    queryFn: () => tmsApi.trazadoVialViaje(viajeId, true),
+    staleTime: 5 * 60_000,
+  })
+  const mutLigar = useMutation({
+    mutationFn: () => tmsApi.ligarRutaViaje(viajeId, trazado!.ruta_id!, trazado!.ruta_trazado_id),
+    onSuccess: () => {
+      toast.success(`Viaje ligado a la ruta ${trazado?.ruta_nombre ?? ''}`)
+      qc.invalidateQueries({ queryKey: ['tms-viaje-trazado-vial', viajeId] })
+      onCambioViaje()
+    },
+    onError: errorDe,
+  })
+  if (!trazado) return null
+  const actual = trazado.ultima_posicion
+    ? { lat: trazado.ultima_posicion.lat, lng: trazado.ultima_posicion.lng, etiqueta: viajeCodigo }
+    : null
+  return (
+    <Box mb={2}>
+      {editable && trazado.tipo === 'AUTORIZADA_SUGERIDA' && trazado.ruta_id && (
+        <Alert
+          severity="info"
+          sx={{ mb: 1, alignItems: 'center' }}
+          action={
+            <Button size="small" variant="contained" disabled={mutLigar.isPending} onClick={() => mutLigar.mutate()} sx={{ bgcolor: ACENTO.base }}>
+              Ligar a la ruta {trazado.ruta_nombre ?? ''}
+            </Button>
+          }
+        >
+          Ruta aprobada sugerida del catálogo disponible.
+        </Alert>
+      )}
+      <MapaSeguimiento
+        actual={actual}
+        tipoTrazado={trazado.tipo}
+        motivoLineaRecta={trazado.motivo}
+        trazadoGeoJSON={trazado.geojson_linea as Record<string, unknown> | null}
+        corredorGeoJSON={trazado.corredor_geojson}
+        restanteGeoJSON={trazado.restante?.geojson_linea as Record<string, unknown> | null}
+        zonasGeoJSON={trazado.zonas}
+        claveAjuste={viajeId}
+        altura={240}
+        marcaActual="camion"
+        avancePct={trazado.avance ? Math.round(trazado.avance.fraccion * 100) : undefined}
+        notaAvance={trazado.tipo !== 'LINEA_RECTA' ? 'Avance medido sobre la ruta por carretera' : undefined}
+      />
     </Box>
   )
 }

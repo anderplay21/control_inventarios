@@ -2562,6 +2562,7 @@ async def _migrar_esquema(esquema: str) -> None:
     #     y tablas espaciales PostGIS (solo si `ext_postgis` está disponible).
     async with _conexion(esquema) as conn:
         from app.core.database import postgis_disponible
+        from app.core.tms_trazado_vial import asegurar_tablas_trazado_vial
         if postgis_disponible():
             from app.core.tms_geocercas_service import asegurar_tablas_geocercas
             from app.core.tms_posiciones_service import asegurar_tablas_posiciones
@@ -2569,6 +2570,7 @@ async def _migrar_esquema(esquema: str) -> None:
             await asegurar_tablas_geocercas(conn)
             await asegurar_tablas_posiciones(conn)
             await asegurar_tablas_cumplimiento(conn)
+            await asegurar_tablas_trazado_vial(conn, con_postgis=True)
         else:
             for sql in (
                 "ALTER TABLE IF EXISTS tms_ruta ADD COLUMN IF NOT EXISTS origen_lat DOUBLE PRECISION",
@@ -2580,6 +2582,7 @@ async def _migrar_esquema(esquema: str) -> None:
                 "ALTER TABLE IF EXISTS tms_viaje ADD COLUMN IF NOT EXISTS ruta_trazado_id INTEGER",
             ):
                 await conn.execute(text(sql))
+            await asegurar_tablas_trazado_vial(conn, con_postgis=False)
     async with AsyncSession(engine) as db:
         await db.execute(text(f'SET search_path TO "{esquema}"'))
         try:

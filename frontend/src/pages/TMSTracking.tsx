@@ -1,7 +1,10 @@
 import React, { useState, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
 import {
+  Alert,
   Box,
+  Button,
   Card,
   CardContent,
   Typography,
@@ -44,7 +47,7 @@ import { apiClient as api } from '@/api/client'
 import { listaDe } from '@/utils/listaApi'
 import { MapaSeguimiento } from '@/components/mapa/MapaSeguimiento'
 import { tmsApi } from '@/api/tms'
-import { ESTADO } from '@/config/marca'
+import { ACENTO, ESTADO } from '@/config/marca'
 import { avanceSobreRuta, retrasoMinutos, duracionLegible } from '@/utils/geo'
 
 import { COLOR_MODULO, VAR } from '@/config/marca'
@@ -357,6 +360,8 @@ function EmptyDetail() {
   )
 }
 
+const UMBRAL_POSICION_VIEJA_MIN = 120
+
 function MapaDelViaje({ viaje, viajeId, eventos, paradas, entregaPrevista }: {
   viaje: ViajeTracking
   viajeId: number
@@ -364,10 +369,41 @@ function MapaDelViaje({ viaje, viajeId, eventos, paradas, entregaPrevista }: {
   paradas: ParadaAPI[]
   entregaPrevista: string | null
 }) {
+  const qc = useQueryClient()
+
+  // Trazado vial (autorizado, sugerido o referencial): se consulta una sola vez
+  // por viaje seleccionado (`staleTime` largo) para no llamar a Valhalla en cada refresco.
+  const { data: trazadoVial } = useQuery({
+    queryKey: ['tms-viaje-trazado-vial', viajeId],
+    queryFn: () => tmsApi.trazadoVialViaje(viajeId, true),
+    staleTime: 5 * 60_000,
+  })
+
   const { data: cumplimiento } = useQuery({
     queryKey: ['tms-viaje-cumplimiento', viajeId],
     queryFn: () => tmsApi.cumplimientoViaje(viajeId),
     refetchInterval: 20_000,
+  })
+
+  const { data: rutaRestante } = useQuery({
+    queryKey: ['tms-viaje-restante', viajeId],
+    queryFn: () => tmsApi.rutaRestanteViaje(viajeId),
+    refetchInterval: 60_000,
+    enabled: Boolean(trazadoVial && trazadoVial.tipo !== 'LINEA_RECTA'),
+  })
+
+  const mutLigar = useMutation({
+    mutationFn: () => tmsApi.ligarRutaViaje(
+      viajeId,
+      trazadoVial!.ruta_id!,
+      trazadoVial!.ruta_trazado_id,
+    ),
+    onSuccess: () => {
+      toast.success(`Viaje ligado a la ruta ${trazadoVial?.ruta_nombre ?? ''}`)
+      qc.invalidateQueries({ queryKey: ['tms-viaje-trazado-vial', viajeId] })
+      qc.invalidateQueries({ queryKey: ['tms-viaje-cumplimiento', viajeId] })
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.detail || 'No se pudo ligar la ruta'),
   })
 
   // El rastro son los puntos que reportó el vehículo, en orden (combina posiciones GPS de alta frecuencia si existen).
@@ -375,23 +411,43 @@ function MapaDelViaje({ viaje, viajeId, eventos, paradas, entregaPrevista }: {
     .filter(e => e.lat != null && e.lng != null)
     .slice()
     .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
-    .map(e => ({ lat: e.lat as number, lng: e.lng as number }))
-  const recorridoGps = (cumplimiento?.posiciones ?? []).map(p => ({ lat: p.lat, lng: p.lng }))
-  const recorrido = recorridoGps.length >= recorridoEventos.length ? recorridoGps : recorridoEventos
+    .map(e => ({ lat: e.lat as number, lng: e.lng as number, ts: e.timestamp }))
+  const recorridoGps = (cumplimiento?.posiciones ?? []).map(p => ({ lat: p.lat, lng: p.lng, ts: p.timestamp ?? '' }))
+  const recorridoConTs = recorridoGps.length >= recorridoEventos.length ? recorridoGps : recorridoEventos
+  const recorrido = recorridoConTs.map(({ lat, lng }) => ({ lat, lng }))
 
   const origen = paradas.find(p => p.secuencia === 1)
   const destino = paradas.length
     ? paradas.reduce((a, b) => (b.secuencia > a.secuencia ? b : a))
     : undefined
   const ultimo = recorrido.length ? recorrido[recorrido.length - 1] : null
+  const ultimoTs = trazadoVial?.ultima_posicion?.timestamp
+    ?? (recorridoConTs.length ? recorridoConTs[recorridoConTs.length - 1].ts : null)
+  const edadPosicionMin = ultimoTs && !Number.isNaN(Date.parse(ultimoTs))
+    ? Math.max(0, Math.round((Date.now() - Date.parse(ultimoTs)) / 60_000))
+    : null
+  const posicionVieja = edadPosicionMin != null && edadPosicionMin > UMBRAL_POSICION_VIEJA_MIN
 
   const puntoOrigen = origen && origen.lat != null && origen.lng != null
     ? { lat: origen.lat, lng: origen.lng } : null
   const puntoDestino = destino && destino.lat != null && destino.lng != null
     ? { lat: destino.lat, lng: destino.lng } : null
-  const avanceReal = cumplimiento?.tiene_geocerca && cumplimiento.fraccion_avance != null && cumplimiento.fraccion_avance > 0
-    ? Math.round(cumplimiento.fraccion_avance * 100)
-    : avanceSobreRuta(puntoOrigen, ultimo, puntoDestino)
+
+  const avanceVialPct = trazadoVial?.avance != null
+    ? Math.round(trazadoVial.avance.fraccion * 100)
+    : null
+  const avanceReal = avanceVialPct != null
+    ? avanceVialPct
+    : cumplimiento?.tiene_geocerca && cumplimiento.fraccion_avance != null && cumplimiento.fraccion_avance > 0
+      ? Math.round(cumplimiento.fraccion_avance * 100)
+      : avanceSobreRuta(puntoOrigen, ultimo, puntoDestino)
+
+  const restanteEfectivo = (rutaRestante?.disponible ? rutaRestante : trazadoVial?.restante) ?? null
+  const etaVialTexto = restanteEfectivo?.duracion_s != null
+    ? `${duracionLegible(Math.max(1, Math.round(restanteEfectivo.duracion_s / 60)))}${
+        restanteEfectivo.distancia_m != null ? ` · ${(restanteEfectivo.distancia_m / 1000).toFixed(0)} km` : ''
+      }`
+    : null
 
   const estadoCump = cumplimiento?.tiene_geocerca ? cumplimiento.estado : null
   const colorCump = estadoCump === 'DESVIO_CONFIRMADO' || estadoCump === 'EN_ZONA_PROHIBIDA'
@@ -400,8 +456,6 @@ function MapaDelViaje({ viaje, viajeId, eventos, paradas, entregaPrevista }: {
       ? ESTADO.alerta
       : ESTADO.exito
 
-  // El retraso es un dato aparte, y se dice aparte: un viaje puede ir al 40% del
-  // camino y con tres horas de retraso, y hay que poder leer las dos cosas.
   const retraso = retrasoMinutos(entregaPrevista)
 
   const cajas = [
@@ -409,6 +463,8 @@ function MapaDelViaje({ viaje, viajeId, eventos, paradas, entregaPrevista }: {
       valor: ultimo ? `${ultimo.lat.toFixed(4)}, ${ultimo.lng.toFixed(4)}` : '—' },
     { icono: <Speed sx={{ fontSize: 15 }} />, titulo: 'Velocidad',
       valor: viaje.velocidadActual ? `${viaje.velocidadActual} km/h` : '—' },
+    { icono: <Schedule sx={{ fontSize: 15 }} />, titulo: 'ETA por carretera',
+      valor: etaVialTexto ?? viaje.etaEstimada ?? '—' },
     { icono: <LocationOn sx={{ fontSize: 15 }} />, titulo: 'Destino',
       valor: viaje.destino },
   ]
@@ -450,6 +506,26 @@ function MapaDelViaje({ viaje, viajeId, eventos, paradas, entregaPrevista }: {
         </Stack>
       )}
 
+      {trazadoVial?.tipo === 'AUTORIZADA_SUGERIDA' && trazadoVial.ruta_id && (
+        <Alert
+          severity="info"
+          sx={{ mb: 1.5, alignItems: 'center' }}
+          action={
+            <Button
+              size="small"
+              variant="contained"
+              disabled={mutLigar.isPending}
+              onClick={() => mutLigar.mutate()}
+              sx={{ bgcolor: ACENTO.base, whiteSpace: 'nowrap', fontWeight: 700 }}
+            >
+              {mutLigar.isPending ? 'Ligando…' : `Ligar a la ruta ${trazadoVial.ruta_nombre ?? ''}`}
+            </Button>
+          }
+        >
+          Existe una ruta aprobada del catálogo para este origen y destino.
+        </Alert>
+      )}
+
       <MapaSeguimiento
         origen={origen && origen.lat != null && origen.lng != null
           ? { lat: origen.lat, lng: origen.lng, etiqueta: origen.ciudad } : null}
@@ -458,23 +534,41 @@ function MapaDelViaje({ viaje, viajeId, eventos, paradas, entregaPrevista }: {
         recorrido={recorrido}
         actual={ultimo
           ? { ...ultimo, etiqueta: `${viaje.codigo} · ${viaje.placa}` } : null}
-        trazadoGeoJSON={cumplimiento?.trazado_geojson as Record<string, unknown> | null}
-        corredorGeoJSON={cumplimiento?.corredor_geojson ?? null}
-        zonasGeoJSON={cumplimiento?.zonas ?? []}
+        tipoTrazado={trazadoVial?.tipo}
+        motivoLineaRecta={trazadoVial?.motivo}
+        trazadoGeoJSON={(trazadoVial?.geojson_linea ?? cumplimiento?.trazado_geojson) as Record<string, unknown> | null}
+        corredorGeoJSON={trazadoVial?.corredor_geojson ?? cumplimiento?.corredor_geojson ?? null}
+        restanteGeoJSON={restanteEfectivo?.geojson_linea as Record<string, unknown> | null}
+        zonasGeoJSON={trazadoVial?.zonas?.length ? trazadoVial.zonas : (cumplimiento?.zonas ?? [])}
         claveAjuste={viajeId}
         altura={330}
-        color="#60A5FA"
+        color={ACENTO.claro}
         marcaActual="camion"
         avancePct={avanceReal ?? undefined}
+        notaAvance={
+          trazadoVial && trazadoVial.tipo !== 'LINEA_RECTA'
+            ? `Avance medido sobre la ruta por carretera${
+                trazadoVial.avance
+                  ? ` (${trazadoVial.avance.km_recorridos} km recorridos · ${trazadoVial.avance.km_restantes} km restantes)`
+                  : ''
+              }`
+            : undefined
+        }
       />
 
-      {retraso > 0 && (
-        // Se dice el retraso con todas sus letras. Antes quedaba escondido
-        // dentro del porcentaje, que subía a 100% y se leía como «ya llegó».
+      {posicionVieja && edadPosicionMin != null ? (
         <Box sx={{ mt: 1.5, px: 1.75, py: 1.1, borderRadius: 1.5,
-                   bgcolor: 'rgba(239,68,68,.14)',
-                   border: '1px solid rgba(239,68,68,.35)' }}>
-          <Typography sx={{ color: '#FCA5A5', fontSize: 13, fontWeight: 700 }}>
+                   bgcolor: alpha(ESTADO.alerta, 0.14),
+                   border: `1px solid ${alpha(ESTADO.alerta, 0.35)}` }}>
+          <Typography sx={{ color: ESTADO.alerta, fontSize: 13, fontWeight: 700 }}>
+            Sin posición reciente (última hace {duracionLegible(edadPosicionMin)})
+          </Typography>
+        </Box>
+      ) : retraso > 0 && (
+        <Box sx={{ mt: 1.5, px: 1.75, py: 1.1, borderRadius: 1.5,
+                   bgcolor: alpha(ESTADO.peligro, 0.14),
+                   border: `1px solid ${alpha(ESTADO.peligro, 0.35)}` }}>
+          <Typography sx={{ color: ESTADO.peligro, fontSize: 13, fontWeight: 700 }}>
             {duracionLegible(retraso)} de retraso sobre la hora prevista de entrega
           </Typography>
         </Box>
@@ -482,8 +576,8 @@ function MapaDelViaje({ viaje, viajeId, eventos, paradas, entregaPrevista }: {
 
       {avanceReal == null && (
         <Box sx={{ mt: 1.5, px: 1.75, py: 1.1, borderRadius: 1.5,
-                   bgcolor: 'rgba(148,163,184,.12)' }}>
-          <Typography sx={{ color: '#CBD5E1', fontSize: 12.5 }}>
+                   bgcolor: VAR.fondoSutil }}>
+          <Typography sx={{ color: VAR.textoSecundario, fontSize: 12.5 }}>
             Sin posición reportada: no se puede calcular cuánto lleva recorrido.
           </Typography>
         </Box>
@@ -492,8 +586,9 @@ function MapaDelViaje({ viaje, viajeId, eventos, paradas, entregaPrevista }: {
       <Stack direction="row" alignItems="center" justifyContent="space-between"
              sx={{ mt: 1.5 }}>
         <Typography sx={{ color: VAR.textoTerciario, fontSize: 11 }}>
-          Avance medido sobre la distancia entre origen y destino, desde la
-          última posición reportada.
+          {trazadoVial && trazadoVial.tipo !== 'LINEA_RECTA'
+            ? 'Avance medido sobre la ruta por carretera.'
+            : 'Avance estimado entre origen y destino desde la última posición reportada.'}
         </Typography>
         <Typography sx={{ color: VAR.textoTerciario, fontSize: 11 }}>
           {viaje.ultimaActualizacion}

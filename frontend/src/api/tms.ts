@@ -188,6 +188,61 @@ export const tmsApi = {
     get<CumplimientoViajeTMS>(`/tms/viajes/${viaje_id}/cumplimiento`),
   torreControlCumplimiento: () =>
     get<TorreControlCumplimientoTMS>('/tms/torre-control/cumplimiento'),
+  trazadoVialViaje: (viaje_id: number, incluir_restante = true) =>
+    get<TrazadoVialViajeTMS>(`/tms/viajes/${viaje_id}/trazado-vial`, { incluir_restante }),
+  rutaRestanteViaje: (viaje_id: number) =>
+    get<RutaRestanteTMS>(`/tms/viajes/${viaje_id}/restante`),
+  ligarRutaViaje: (viaje_id: number, ruta_id: number, ruta_trazado_id?: number | null) =>
+    apiClient.put(`/tms/viajes/${viaje_id}`, {
+      ruta_id,
+      ...(ruta_trazado_id != null ? { ruta_trazado_id } : {}),
+    }).then(r => r.data),
+  ligarRutasMasivo: (aplicar = false) =>
+    apiClient.post('/tms/viajes/ligar-rutas', null, { params: { aplicar } }).then(r => r.data),
+}
+
+export type TipoTrazadoVialTMS =
+  | 'AUTORIZADA'
+  | 'AUTORIZADA_SUGERIDA'
+  | 'REFERENCIAL'
+  | 'LINEA_RECTA'
+
+export interface RutaRestanteTMS {
+  viaje_id?: number
+  disponible?: boolean
+  geojson_linea: GeoJSONLineString | null
+  distancia_m: number | null
+  duracion_s: number | null
+  eta_iso: string | null
+  calculado_en?: string | null
+  desde_cache?: boolean
+}
+
+export interface TrazadoVialViajeTMS {
+  viaje_id: number
+  tipo: TipoTrazadoVialTMS
+  ruta_id: number | null
+  ruta_nombre: string | null
+  ruta_trazado_id: number | null
+  geojson_linea: GeoJSONLineString | null
+  corredor_geojson: Record<string, unknown> | null
+  zonas: (ZonaRutaInputTMS & { id: number; geojson: Record<string, unknown> })[]
+  distancia_m: number | null
+  duracion_s: number | null
+  avance: {
+    fraccion: number
+    km_recorridos: number
+    km_restantes: number
+  } | null
+  restante: RutaRestanteTMS | null
+  ultima_posicion: {
+    lat: number
+    lng: number
+    velocidad_kmh?: number | null
+    timestamp?: string | null
+  } | null
+  motivo: string | null
+  desde_cache: boolean
 }
 
 export interface CumplimientoViajeTMS {
