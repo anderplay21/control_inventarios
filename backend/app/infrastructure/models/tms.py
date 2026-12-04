@@ -139,6 +139,12 @@ class TipoAlertaTMSEnum(str, enum.Enum):
     DESVIO_RUTA              = "DESVIO_RUTA"
     CONDUCTOR_SIN_DESCANSO   = "CONDUCTOR_SIN_DESCANSO"
     VEHICULO_FUERA_SERVICIO  = "VEHICULO_FUERA_SERVICIO"
+    # Nuevos tipos del motor de cumplimiento por geocerca en corredor (Fase 5)
+    SOSPECHA_DESVIO          = "SOSPECHA_DESVIO"
+    DESVIO_CONFIRMADO        = "DESVIO_CONFIRMADO"
+    REINCORPORACION          = "REINCORPORACION"
+    RETROCESO                = "RETROCESO"
+    GPS_SIN_COMUNICACION     = "GPS_SIN_COMUNICACION"
 
 
 # ─── Modelos ───────────────────────────────────────────────────────────────────

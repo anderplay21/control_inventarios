@@ -2560,8 +2560,10 @@ async def _migrar_esquema(esquema: str) -> None:
         if postgis_disponible():
             from app.core.tms_geocercas_service import asegurar_tablas_geocercas
             from app.core.tms_posiciones_service import asegurar_tablas_posiciones
+            from app.core.tms_cumplimiento import asegurar_tablas_cumplimiento
             await asegurar_tablas_geocercas(conn)
             await asegurar_tablas_posiciones(conn)
+            await asegurar_tablas_cumplimiento(conn)
         else:
             for sql in (
                 "ALTER TABLE IF EXISTS tms_ruta ADD COLUMN IF NOT EXISTS origen_lat DOUBLE PRECISION",
@@ -2909,6 +2911,8 @@ async def lifespan(app: FastAPI):
     # Automatizaciones programadas de estatus por Telegram y WhatsApp (Consola Admin).
     from app.core.admin_bot import automatizaciones as admin_auto
     tareas.append(asyncio.create_task(admin_auto.ciclo_automatizaciones()))
+    from app.core import tms_cumplimiento
+    tareas.append(asyncio.create_task(tms_cumplimiento.ciclo_cumplimiento()))
     yield
     for t in tareas:
         t.cancel()
