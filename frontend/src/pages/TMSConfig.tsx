@@ -26,6 +26,7 @@ import { Layout } from '@/components/layout/Layout'
 import { apiClient } from '@/api/client'
 import { AdminCatalogos } from '@/components/catalogo/AdminCatalogos'
 import { ReglasAlertasTab } from '@/components/tms/alertas/ReglasAlertasTab'
+import { MotivosNoCumplimientoTab } from '@/components/tms/config/MotivosNoCumplimientoTab'
 import { Encabezado, FormularioRegistro, TablaRegistros, useCrud, Etiqueta, legible, errorApi, type Campo } from '@/components/comun/Registro'
 import { COLOR_MODULO } from '@/config/marca'
 
@@ -164,18 +165,20 @@ export default function TMSConfig() {
       <Box sx={{ p: 3 }}>
         <Encabezado icono={<Settings sx={{ fontSize: 28 }} />} titulo="Configuración TMS" subtitulo="Zonas, tipos de servicio y parámetros" color={TMS_COLOR} />
         <Paper elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 2 }}>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ borderBottom: '1px solid #E2E8F0', px: 2 }}>
+          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ borderBottom: '1px solid #E2E8F0', px: 2 }}>
             <Tab label="Zonas" />
             <Tab label="Tipos de servicio" />
             <Tab label="Parámetros" />
             <Tab label="Reglas de alertas" />
+            <Tab label="Motivos de no cumplimiento" />
             <Tab label="Catálogos" />
           </Tabs>
           {tab === 0 && <Zonas />}
           {tab === 1 && <Servicios />}
           {tab === 2 && <Parametros />}
           {tab === 3 && <ReglasAlertasTab />}
-          {tab === 4 && <AdminCatalogos modulo="TMS" color={COLOR_MODULO} />}
+          {tab === 4 && <MotivosNoCumplimientoTab />}
+          {tab === 5 && <AdminCatalogos modulo="TMS" color={COLOR_MODULO} />}
         </Paper>
       </Box>
     </Layout>

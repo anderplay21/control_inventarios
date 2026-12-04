@@ -30,9 +30,20 @@ TIPOS_NOVEDAD_SEMILLA = [
     ("OTRO", "Otra novedad operativa", "BAJA"),
 ]
 
+MOTIVOS_NO_CUMPLIMIENTO_SEMILLA = [
+    ("CLIENTE_CERRADO", "Cliente cerrado / fuera de horario", "FALLIDA"),
+    ("RECHAZO_PARCIAL", "Rechazo parcial por el cliente", "PARCIAL"),
+    ("RECHAZO_TOTAL", "Rechazo total de mercancía", "FALLIDA"),
+    ("FALTA_DOCUMENTOS", "Documentación o cita incompleta", "AMBAS"),
+    ("CONGESTION_VIAL", "Congestión vial o cierre de carretera", "AMBAS"),
+    ("AVERIA_VEHICULO", "Falla mecánica del vehículo", "AMBAS"),
+    ("MERCANCIA_AVERIADA", "Mercancía averiada o faltante", "PARCIAL"),
+    ("OTRO", "Otro motivo de no cumplimiento", "AMBAS"),
+]
+
 
 async def asegurar_esquema_tms_torre(conn) -> None:
-    """Crea catálogo configurable de tipos de novedad y columnas de evidencia de forma idempotente."""
+    """Crea catálogos configurables de novedades y motivos de no cumplimiento de forma idempotente."""
     stmts = [
         """
         CREATE TABLE IF NOT EXISTS tms_catalogo_novedad (
@@ -40,6 +51,16 @@ async def asegurar_esquema_tms_torre(conn) -> None:
             codigo VARCHAR(50) NOT NULL UNIQUE,
             nombre VARCHAR(150) NOT NULL,
             severidad VARCHAR(20) NOT NULL DEFAULT 'MEDIA',
+            activo BOOLEAN NOT NULL DEFAULT true,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS tms_motivo_no_cumplimiento (
+            id SERIAL PRIMARY KEY,
+            codigo VARCHAR(50) NOT NULL UNIQUE,
+            nombre VARCHAR(180) NOT NULL,
+            aplica_a VARCHAR(20) NOT NULL DEFAULT 'AMBAS',
             activo BOOLEAN NOT NULL DEFAULT true,
             created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
@@ -65,6 +86,22 @@ async def asegurar_esquema_tms_torre(conn) -> None:
                         """
                     ),
                     {"c": cod, "n": nom, "s": sev},
+                )
+        except Exception:
+            pass
+
+    for cod, nom, apl in MOTIVOS_NO_CUMPLIMIENTO_SEMILLA:
+        try:
+            async with conn.begin_nested():
+                await conn.execute(
+                    text(
+                        """
+                        INSERT INTO tms_motivo_no_cumplimiento (codigo, nombre, aplica_a, activo)
+                        VALUES (:c, :n, :a, true)
+                        ON CONFLICT (codigo) DO NOTHING
+                        """
+                    ),
+                    {"c": cod, "n": nom, "a": apl},
                 )
         except Exception:
             pass
@@ -478,3 +515,187 @@ async def registrar_novedad_torre(
         )
     await db.commit()
     return {"ok": True, "viaje_id": viaje_id, "evidencia_url": evidencia_url}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 5 · CATÁLOGO CONFIGURABLE DE MOTIVOS DE NO CUMPLIMIENTO + CIERRE ENTREGA
+# ─────────────────────────────────────────────────────────────────────────────
+
+class MotivoNoCumplimientoBody(BaseModel):
+    codigo: str = Field(..., min_length=2, max_length=50)
+    nombre: str = Field(..., min_length=2, max_length=180)
+    aplica_a: str = Field(default="AMBAS", max_length=20)
+    activo: bool = True
+
+
+class MotivoNoCumplimientoUpdateBody(BaseModel):
+    nombre: Optional[str] = Field(default=None, min_length=2, max_length=180)
+    aplica_a: Optional[str] = Field(default=None, max_length=20)
+    activo: Optional[bool] = None
+
+
+class CierreEntregaBody(BaseModel):
+    resultado: str = Field(..., description="COMPLETA|PARCIAL|FALLIDA")
+    motivo_id: Optional[int] = None
+    observaciones: Optional[str] = Field(default=None, max_length=1000)
+    foto_base64: Optional[str] = None
+
+
+@router.get("/config/motivos-no-cumplimiento")
+async def listar_motivos_no_cumplimiento(
+    solo_activos: bool = False,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+) -> List[Dict[str, Any]]:
+    if not await _tabla_existe(db, "tms_motivo_no_cumplimiento"):
+        return [
+            {"id": i + 1, "codigo": c, "nombre": n, "aplica_a": a, "activo": True}
+            for i, (c, n, a) in enumerate(MOTIVOS_NO_CUMPLIMIENTO_SEMILLA)
+        ]
+    where = "WHERE activo = true" if solo_activos else ""
+    rows = (
+        await db.execute(text(f"SELECT id, codigo, nombre, aplica_a, activo FROM tms_motivo_no_cumplimiento {where} ORDER BY nombre ASC"))
+    ).mappings().all()
+    return [dict(r) for r in rows]
+
+
+@router.post("/config/motivos-no-cumplimiento")
+async def crear_motivo_no_cumplimiento(
+    body: MotivoNoCumplimientoBody,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+) -> Dict[str, Any]:
+    cod = body.codigo.strip().upper().replace(" ", "_")
+    apl = body.aplica_a.strip().upper()
+    if apl not in ("PARCIAL", "FALLIDA", "AMBAS"):
+        apl = "AMBAS"
+    row = (
+        await db.execute(
+            text(
+                """
+                INSERT INTO tms_motivo_no_cumplimiento (codigo, nombre, aplica_a, activo)
+                VALUES (:c, :n, :a, :act)
+                ON CONFLICT (codigo) DO UPDATE SET nombre = EXCLUDED.nombre, aplica_a = EXCLUDED.aplica_a, activo = EXCLUDED.activo
+                RETURNING id, codigo, nombre, aplica_a, activo
+                """
+            ),
+            {"c": cod, "n": body.nombre.strip(), "a": apl, "act": body.activo},
+        )
+    ).mappings().first()
+    await db.commit()
+    return dict(row)
+
+
+@router.put("/config/motivos-no-cumplimiento/{motivo_id}")
+async def actualizar_motivo_no_cumplimiento(
+    motivo_id: int,
+    body: MotivoNoCumplimientoUpdateBody,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+) -> Dict[str, Any]:
+    sets = []
+    params: Dict[str, Any] = {"mid": motivo_id}
+    if body.nombre is not None:
+        sets.append("nombre = :n")
+        params["n"] = body.nombre.strip()
+    if body.aplica_a is not None:
+        sets.append("aplica_a = :a")
+        params["a"] = body.aplica_a.strip().upper()
+    if body.activo is not None:
+        sets.append("activo = :act")
+        params["act"] = body.activo
+    if not sets:
+        raise HTTPException(status_code=400, detail="Sin cambios para aplicar")
+    row = (
+        await db.execute(
+            text(f"UPDATE tms_motivo_no_cumplimiento SET {', '.join(sets)} WHERE id = :mid RETURNING id, codigo, nombre, aplica_a, activo"),
+            params,
+        )
+    ).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Motivo no encontrado")
+    await db.commit()
+    return dict(row)
+
+
+@router.post("/torre/viajes/{viaje_id}/cierre-entrega")
+async def cerrar_entrega_viaje(
+    viaje_id: int,
+    body: CierreEntregaBody,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+) -> Dict[str, Any]:
+    res_tipo = body.resultado.strip().upper()
+    if res_tipo not in ("COMPLETA", "PARCIAL", "FALLIDA"):
+        raise HTTPException(status_code=400, detail="Resultado debe ser COMPLETA, PARCIAL o FALLIDA")
+
+    viaje = (
+        await db.execute(
+            text("SELECT id, estado::text AS estado, fecha_programada_entrega FROM tms_viaje WHERE id = :vid AND deleted_at IS NULL"),
+            {"vid": viaje_id},
+        )
+    ).mappings().first()
+    if not viaje:
+        raise HTTPException(status_code=404, detail="Viaje no encontrado")
+
+    motivo_nombre: Optional[str] = None
+    if res_tipo in ("PARCIAL", "FALLIDA"):
+        if not body.motivo_id:
+            raise HTTPException(status_code=400, detail="Debes seleccionar un motivo de no cumplimiento para entregas parciales o fallidas")
+        if await _tabla_existe(db, "tms_motivo_no_cumplimiento"):
+            m = (
+                await db.execute(text("SELECT nombre FROM tms_motivo_no_cumplimiento WHERE id = :mid"), {"mid": body.motivo_id})
+            ).mappings().first()
+            if not m:
+                raise HTTPException(status_code=404, detail="Motivo de no cumplimiento no encontrado")
+            motivo_nombre = m["nombre"]
+
+    now = datetime.now(timezone.utc)
+    eta = viaje["fecha_programada_entrega"]
+    on_time = True
+    if eta is not None:
+        eta_utc = eta if eta.tzinfo else eta.replace(tzinfo=timezone.utc)
+        on_time = now <= eta_utc
+
+    in_full = res_tipo == "COMPLETA"
+    nuevo_estado = "ENTREGADO" if res_tipo in ("COMPLETA", "PARCIAL") else "CANCELADO"
+
+    await db.execute(
+        text(
+            """
+            UPDATE tms_viaje
+            SET estado = :est,
+                fecha_real_entrega = :now,
+                otif_on_time = :ot,
+                otif_in_full = :inf,
+                otif_motivo = :mot,
+                updated_at = :now
+            WHERE id = :vid
+            """
+        ),
+        {"est": nuevo_estado, "now": now, "ot": on_time, "inf": in_full, "mot": motivo_nombre, "vid": viaje_id},
+    )
+
+    detalle = f"Cierre de entrega: {res_tipo}" + (f" · Motivo: {motivo_nombre}" if motivo_nombre else "") + (f" · {body.observaciones}" if body.observaciones else "")
+    if await _tabla_existe(db, "tms_viaje_historial"):
+        await db.execute(
+            text(
+                """
+                INSERT INTO tms_viaje_historial (viaje_id, evento, estado_anterior, estado_nuevo, detalle, usuario_id, created_at, updated_at)
+                VALUES (:vid, 'CIERRE_ENTREGA', :prev, :est, :det, :uid, :now, :now)
+                """
+            ),
+            {"vid": viaje_id, "prev": viaje["estado"], "est": nuevo_estado, "det": detalle, "uid": _user_id(current_user), "now": now},
+        )
+    if await _tabla_existe(db, "tms_evento"):
+        await db.execute(
+            text(
+                """
+                INSERT INTO tms_evento (viaje_id, tipo_evento, descripcion, timestamp, created_at, updated_at)
+                VALUES (:vid, 'ENTREGA', :det, :now, :now, :now)
+                """
+            ),
+            {"vid": viaje_id, "det": detalle, "now": now},
+        )
+    await db.commit()
+    return {"ok": True, "viaje_id": viaje_id, "estado": nuevo_estado, "otif_in_full": in_full, "otif_motivo": motivo_nombre}

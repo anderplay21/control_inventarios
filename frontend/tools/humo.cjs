@@ -34,9 +34,10 @@ function extraerRutasWorkspaces() {
     rutas.push({ id: m[1], path: m[2] })
   }
   if (rutas.length === 0) throw new Error('WORKSPACES vacío en WorkspacePanel.tsx')
-  // Pantallas profundas añadidas al humo (TMS Profundidad Fases 1-4)
+  // Pantallas profundas añadidas al humo (TMS Profundidad Fases 1-5)
   rutas.push({ id: 'tms_alertas', path: '/tms/alertas' })
   rutas.push({ id: 'tms_torre', path: '/tms/torre-control' })
+  rutas.push({ id: 'tms_tracking', path: '/tms/tracking' })
   rutas.push({ id: 'tms_360_viaje', path: '/tms/viajes?viaje=1' })
   rutas.push({ id: 'tms_360_vehiculo', path: '/tms/vehiculos?vehiculo=1' })
   return rutas
@@ -107,6 +108,7 @@ function respuestaApiMock(urlStr) {
     }
   }
   if (p.includes('/tms/torre/tipos-novedad')) return { status: 200, body: [] }
+  if (p.includes('/tms/config/motivos-no-cumplimiento')) return { status: 200, body: [] }
   if (p.includes('/tms/alertas/bandeja')) {
     return { status: 200, body: { contadores: { NUEVA: 0, RECONOCIDA: 0, EN_GESTION: 0, CERRADA: 0, DESCARTADA: 0, SLA_VENCIDO: 0 }, items: [], total: 0 } }
   }

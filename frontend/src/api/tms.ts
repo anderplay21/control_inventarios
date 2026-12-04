@@ -266,6 +266,24 @@ export const tmsApi = {
     apiClient.post<TipoNovedadTorreTMS>('/tms/torre/tipos-novedad', body).then(r => r.data),
   registrarNovedadTorre: (viajeId: number, body: { tipo_codigo: string; descripcion: string; foto_base64?: string | null; latitud?: number; longitud?: number }) =>
     apiClient.post(`/tms/torre/viajes/${viajeId}/novedad`, body).then(r => r.data),
+
+  // Seguimiento accionable y motivos de no cumplimiento (Fase 5)
+  motivosNoCumplimiento: (solo_activos = false) =>
+    get<MotivoNoCumplimientoTMS[]>('/tms/config/motivos-no-cumplimiento', { solo_activos }),
+  crearMotivoNoCumplimiento: (body: { codigo: string; nombre: string; aplica_a: 'PARCIAL' | 'FALLIDA' | 'AMBAS'; activo?: boolean }) =>
+    apiClient.post<MotivoNoCumplimientoTMS>('/tms/config/motivos-no-cumplimiento', body).then(r => r.data),
+  actualizarMotivoNoCumplimiento: (id: number, body: { nombre?: string; aplica_a?: 'PARCIAL' | 'FALLIDA' | 'AMBAS'; activo?: boolean }) =>
+    apiClient.put<MotivoNoCumplimientoTMS>(`/tms/config/motivos-no-cumplimiento/${id}`, body).then(r => r.data),
+  cerrarEntregaViaje: (viajeId: number, body: { resultado: 'COMPLETA' | 'PARCIAL' | 'FALLIDA'; motivo_id?: number; observaciones?: string; foto_base64?: string | null }) =>
+    apiClient.post(`/tms/torre/viajes/${viajeId}/cierre-entrega`, body).then(r => r.data),
+}
+
+export interface MotivoNoCumplimientoTMS {
+  id: number
+  codigo: string
+  nombre: string
+  aplica_a: 'PARCIAL' | 'FALLIDA' | 'AMBAS'
+  activo: boolean
 }
 
 export interface TipoNovedadTorreTMS {
