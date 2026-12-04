@@ -85,6 +85,10 @@ services:
       # Postgres solo acepta 120: bajo carga, los últimos recibían un error.
       # 10 + 15 = 25 por proceso; con 4 procesos son 100 y queda margen.
       DATABASE_MAX_OVERFLOW: ${DATABASE_MAX_OVERFLOW:-15}
+      # Motor de rutas Valhalla (TMS geocercas). Vacío = apagado sin afectar el
+      # resto de la app. Al activar el perfil `valhalla`, apuntar en .env.prod a
+      # http://valhalla:8002.
+      VALHALLA_URL: ${VALHALLA_URL:-}
     # Varios procesos para aprovechar los núcleos. Regla práctica: 2 por vCPU.
     command: >
       uvicorn app.main:app --host 0.0.0.0 --port 8000
@@ -150,6 +154,33 @@ services:
       sh -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot
       --quiet; sleep 12h & wait $${!}; done"
 
+  # Motor de rutas por carretera para camión (TMS geocercas en corredor).
+  # Solo red interna (sin `ports`): el backend lo consulta por http://valhalla:8002.
+  # Los tiles de Colombia se compilan fuera del servidor (deploy/valhalla/build_tiles.sh)
+  # y se montan en el volumen `valhalla_tiles`. Se activa con `--profile valhalla`
+  # para que un despliegue sin tiles aún cargados no reinicie este contenedor en bucle.
+  valhalla:
+    image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest
+    container_name: prod_valhalla
+    profiles: ["valhalla"]
+    restart: unless-stopped
+    environment:
+      serve_tiles: "True"
+      build_elevation: "False"
+      build_admins: "False"
+      build_time_zones: "False"
+      force_rebuild: "False"
+      server_threads: "2"
+    volumes:
+      - valhalla_tiles:/custom_files
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8002/status || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
 volumes:
   pgdata:
   # El data/ del backend principal (archivos del DMS, entre otros): sobrevive
@@ -157,3 +188,4 @@ volumes:
   backend_data:
   redisdata:
   uploads:
+  valhalla_tiles:

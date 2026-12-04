@@ -150,6 +150,12 @@ class Settings(BaseSettings):
     SAP_PASSWORD: str = ""
     SAP_ENABLED: bool = False
 
+    # ── TMS · Motor de rutas Valhalla (geocercas en corredor) ────────────────
+    # Vacío = apagado sin afectar el resto de la aplicación; los endpoints de
+    # generación de trazado responden 503 con mensaje claro.
+    VALHALLA_URL: str = ""
+    VALHALLA_TIMEOUT_S: float = 15.0
+
     class Config:
         env_file = ".env"
         case_sensitive = True

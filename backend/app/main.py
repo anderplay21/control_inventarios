@@ -119,13 +119,63 @@ async def _seed_roles_and_migrate(db: AsyncSession) -> None:
 @asynccontextmanager
 async def _conexion(esquema: str):
     """Conexión ya apuntando al esquema del cliente, creándolo si hace falta."""
+    from app.core.database import ESQUEMA_POSTGIS, postgis_disponible
     async with engine.begin() as conn:
         await conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{esquema}"'))
-        # Solo el esquema del cliente: si "public" quedara detrás, create_all
-        # encontraría allí las tablas y no crearía las de este cliente, y un
-        # ALTER sin calificar caería sobre las de otro.
-        await conn.execute(text(f'SET search_path TO "{esquema}"'))
+        # Solo el esquema del cliente (y `ext_postgis` si PostGIS está activo):
+        # si "public" quedara detrás, create_all encontraría allí las tablas y
+        # no crearía las de este cliente, y un ALTER sin calificar caería sobre
+        # las de otro.
+        if postgis_disponible():
+            await conn.execute(text(f'SET search_path TO "{esquema}", "{ESQUEMA_POSTGIS}"'))
+        else:
+            await conn.execute(text(f'SET search_path TO "{esquema}"'))
         yield conn
+
+
+async def _preparar_postgis() -> None:
+    """Detecta o activa PostGIS en el esquema dedicado `ext_postgis`.
+
+    Si PostgreSQL no tiene los binarios de PostGIS instalados (p. ej. una
+    instalación local con `postgres:16-alpine`), deja constancia en el log y no
+    bloquea el arranque del resto de la plataforma.
+    """
+    from app.core.database import ESQUEMA_POSTGIS, marcar_postgis_disponible
+    try:
+        async with engine.begin() as conn:
+            ext_schema = (await conn.execute(text(
+                "SELECT n.nspname FROM pg_extension e "
+                "JOIN pg_namespace n ON n.oid = e.extnamespace "
+                "WHERE e.extname = 'postgis'"
+            ))).scalar_one_or_none()
+            if ext_schema is None:
+                await conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{ESQUEMA_POSTGIS}"'))
+                await conn.execute(text(
+                    f'CREATE EXTENSION IF NOT EXISTS postgis SCHEMA "{ESQUEMA_POSTGIS}"'
+                ))
+                ext_schema = ESQUEMA_POSTGIS
+            elif ext_schema != ESQUEMA_POSTGIS:
+                # Si ya existía en otro esquema (p. ej. public), aseguramos el
+                # esquema dedicado y logueamos para mantenimiento si no es relocatable.
+                logger.warning(
+                    "PostGIS ya está instalado en el esquema '%s' (esperado '%s').",
+                    ext_schema, ESQUEMA_POSTGIS,
+                )
+            srid_ok = (await conn.execute(text(
+                f'SELECT 1 FROM "{ext_schema}".spatial_ref_sys WHERE srid = 9377'
+            ))).scalar_one_or_none()
+            if srid_ok is None:
+                logger.warning("EPSG:9377 no encontrado en %s.spatial_ref_sys", ext_schema)
+            if ext_schema == ESQUEMA_POSTGIS:
+                marcar_postgis_disponible(True)
+                logger.info("PostGIS disponible en esquema %s (EPSG:9377=%s)", ESQUEMA_POSTGIS, bool(srid_ok))
+    except Exception as exc:
+        marcar_postgis_disponible(False)
+        logger.warning(
+            "PostGIS no disponible en esta instancia PostgreSQL (%s). "
+            "Las funciones espaciales de geocercas TMS quedarán desactivadas.",
+            exc,
+        )
 
 
 async def _preparar_registro_clientes() -> None:
@@ -2846,6 +2896,8 @@ async def lifespan(app: FastAPI):
 
 
 async def _migrar_todo() -> None:
+    # Detectar/activar PostGIS en `ext_postgis` antes de migrar esquemas.
+    await _preparar_postgis()
     # Antes que nada: la tabla particionada del historial de gestión. Tiene que
     # existir antes de que `create_all` pase por ahí, o la crearía sin
     # particiones.
